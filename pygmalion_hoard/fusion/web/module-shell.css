@@ -6,5 +6,7 @@
 .fusion-bar img { border-radius: 5px; }
 .fusion-bar a:hover { text-decoration: underline; }
 .fusion-bar .fusion-functions { margin-left: auto; font-weight: 600; }
+html:lang(en) .fusion-bar [lang="es"],
+html:not(:lang(en)) .fusion-bar [lang="en"] { display: none; }
 .fusion-bar a:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
-@media (max-width: 550px) { .fusion-bar { gap: 12px; padding: 6px 12px; font-size: 12px; } .fusion-bar span { display: none; } .fusion-bar a:first-child { font-size: 12px; } }
+@media (max-width: 550px) { .fusion-bar { gap: 12px; padding: 6px 12px; font-size: 12px; } .fusion-bar > span { display: none; } .fusion-bar a:first-child { font-size: 12px; } }

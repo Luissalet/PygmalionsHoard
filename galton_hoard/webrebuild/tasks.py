@@ -43,6 +43,8 @@ def public(task: dict[str, Any], *, full: bool = False) -> dict[str, Any]:
     checks = sum(1 for c in task["cases"] for s in c["steps"] if any(k in s for k in wf.CHECKS))
     out = {"id": task["id"], "title": task.get("title") or task["id"], "summary": task.get("summary", ""), "level": task.get("level", ""), "kind": task["kind"],
            "cases": len(task["cases"]), "checkpoints": checkpoints, "checks": checks, "url": task.get("url", "")}
+    if "english" in task:
+        out["english"] = dict(task["english"])
     if full:
         out["case_list"] = task["cases"]
     return out

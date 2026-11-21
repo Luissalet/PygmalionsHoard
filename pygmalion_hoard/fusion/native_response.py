@@ -16,12 +16,15 @@ class NativeResponse(Response):
         key, path, product, name = self.module.spec["id"], self.path, self.product, self.name
         ctype = headers.get("content-type", "")
         if "text/html" in ctype:
+            module_name = self.module.spec["name"]
+            name_en = {"training": "Training", "evaluation": "Evaluation"}.get(key, module_name)
             body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
             extra = b'<link rel="stylesheet" href="/static/product-theme.css"><link rel="stylesheet" href="/static/module-shell.css">'
             body = body.replace(b"</head>", extra + b"</head>", 1)
             bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">{name}</a>'
-                   f'<span>{self.module.spec["name"]}</span><a class="fusion-functions" href="/">Funciones</a></nav>').encode()
+                   f'<span lang="es">{module_name}</span><span lang="en">{name_en}</span><a class="fusion-functions" href="/">'
+                   '<span lang="es">Funciones</span><span lang="en">Functions</span></a></nav>').encode()
             body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)
             body = body.replace(b'"/api/copilot/', f'"/{key}/api/copilot/'.encode()).replace(b"'/api/copilot/", f"'/{key}/api/copilot/".encode())
         if path == "manifest.webmanifest" and "json" in ctype:
