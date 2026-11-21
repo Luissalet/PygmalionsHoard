@@ -70,7 +70,10 @@ def test_the_shared_bridge_lists_and_calls_the_tools_of_the_running_app(running_
 
     tools, overview, missing = asyncio.run(go())
     waits = {t["name"]: t.get("x-timeout-s") for t in tools}
-    assert len(tools) >= 38 and waits["run_start"] == waits["galton_run"] == waits["judge_run"] == 660.0 and waits["models_list"] is None
+    from galton_hoard.agent_tools import TOOLS
+
+    assert sorted(t["name"] for t in tools) == sorted(t.name for t in TOOLS)
+    assert waits["run_start"] == waits["galton_run"] == waits["judge_run"] == 660.0 and waits["models_list"] is None
     assert not overview.is_error and overview.body["counts"]["suites"] == 13
     assert missing.is_error and missing.body["code"] == "not_found" and missing.body["hint"] and missing.body["key"]
 

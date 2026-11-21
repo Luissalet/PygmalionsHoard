@@ -7,6 +7,7 @@ import time
 import pytest
 
 from evaluation_tests.helpers import add_gguf
+from galton_hoard.agent_tools import TOOLS
 
 
 def ui(client, name, /, **arguments):
@@ -73,7 +74,8 @@ def test_agent_bridge_needs_the_token(client):
     assert agent(client, "does_not_exist").status_code == 404
     assert agent(client, "model_get", model="zzz").status_code == 404
     listing = client.get("/api/agent/tools").json()
-    assert len(listing["tools"]) >= 38 and "Galton" in listing["instructions"]
+    assert "Galton" in listing["instructions"]
+    assert sorted(t["name"] for t in listing["tools"]) == sorted(t.name for t in TOOLS)
 
 
 def test_agent_results_are_capped_ui_results_are_not(client):

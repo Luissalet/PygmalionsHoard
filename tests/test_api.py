@@ -7,6 +7,7 @@ import json
 
 from tests.conftest import needs_posix
 from pygmalion_hoard import SERVICE, __version__
+from pygmalion_hoard.agent_tools import TOOLS
 from pygmalion_hoard.main import STATIC_DIR
 
 
@@ -64,7 +65,8 @@ def test_agent_needs_the_token(client):
 
 def test_agent_tool_listing_has_instructions_and_short_first_lines(client):
     body = client.get("/api/agent/tools").json()
-    assert "Pygmalion" in body["instructions"] and len(body["tools"]) == 50
+    assert "Pygmalion" in body["instructions"]
+    assert sorted(t["name"] for t in body["tools"]) == sorted(t.name for t in TOOLS)
     assert all(len(t["description"].splitlines()[0]) <= 110 and t["inputSchema"]["type"] == "object" for t in body["tools"])
     names = {t["name"] for t in body["tools"]}
     assert {"train_start", "quantize_start", "evaluate_start", "publish_ollama", "lineage_graph"} <= names
