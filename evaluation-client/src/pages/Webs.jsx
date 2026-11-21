@@ -14,7 +14,7 @@ const IMG = { width: "100%", borderRadius: 6, border: "1px solid var(--border)",
 
 // ------------------------------------------------------------------ the form
 function NewRun({ catalog }) {
-  const { t, version, changed, notify } = useApp();
+  const { t, lang, version, changed, notify } = useApp();
   const modelsLoad = useLoad(() => api.call("models_list", { enabled: true, limit: 200 }), [version]);
   const [sites, setSites] = useState(["ficha", "precios"]);
   const [url, setUrl] = useState("");
@@ -60,16 +60,19 @@ function NewRun({ catalog }) {
       <div className="panel space-y-4">
         <Field label={t("wr_sites")} hint={t("wr_sites_hint")}>
           <div className="grid gap-2 sm:grid-cols-2">
-            {(catalog?.tasks || []).map((s) => (
-              <label key={s.id} className="panel panel-tight flex gap-2" style={{ cursor: "pointer" }}>
-                <input type="checkbox" checked={sites.includes(s.id)} onChange={() => toggle(sites, setSites, s.id)} />
-                <span className="space-y-1" style={{ minWidth: 0 }}>
-                  <b>{s.title}</b> {s.level && <Chip>{s.level}</Chip>}
-                  <span className="help block" style={{ overflowWrap: "anywhere" }}>{s.summary}</span>
-                  <span className="help block num">{t("wr_site_counts", { cases: s.cases, checkpoints: s.checkpoints, checks: s.checks })}</span>
-                </span>
-              </label>
-            ))}
+            {(catalog?.tasks || []).map((s) => {
+              const { title, summary, level } = lang === "en" && s.english ? s.english : s;
+              return (
+                <label key={s.id} className="panel panel-tight flex gap-2" style={{ cursor: "pointer" }}>
+                  <input type="checkbox" checked={sites.includes(s.id)} onChange={() => toggle(sites, setSites, s.id)} />
+                  <span className="space-y-1" style={{ minWidth: 0 }}>
+                    <b>{title}</b> {level && <Chip>{level}</Chip>}
+                    <span className="help block" style={{ overflowWrap: "anywhere" }}>{summary}</span>
+                    <span className="help block num">{t("wr_site_counts", { cases: s.cases, checkpoints: s.checkpoints, checks: s.checks })}</span>
+                  </span>
+                </label>
+              );
+            })}
           </div>
         </Field>
         <Field label={t("wr_url")} hint={t("wr_url_hint")}><input className="field" type="url" placeholder="http://127.0.0.1:8080" value={url} onChange={(e) => setUrl(e.target.value)} /></Field>

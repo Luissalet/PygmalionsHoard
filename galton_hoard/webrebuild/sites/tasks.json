@@ -5,6 +5,11 @@
       "title": "Ficha de producto",
       "summary": "Una página de producto con cabecera, foto, precio y un botón que suma a la cesta.",
       "level": "fácil",
+      "english": {
+        "title": "Product page",
+        "summary": "A product page with a header, a photo, a price and a button that adds the product to the basket.",
+        "level": "easy"
+      },
       "cases": [
         {"id": "ficha-inicio", "steps": [{"goto": "/"}, {"expect_text": "Tetera de hierro"}, {"expect_text": "Cesta (0)"}, {"checkpoint": "inicio"}]},
         {"id": "ficha-cesta", "steps": [{"goto": "/"}, {"click": "text=Añadir a la cesta"}, {"expect_text": "Cesta (1)"}, {"expect_text": "Añadida a la cesta"}, {"checkpoint": "cesta"}]},
@@ -16,6 +21,11 @@
       "title": "Página de precios",
       "summary": "Tres planes con un selector mensual o anual que cambia los precios.",
       "level": "fácil",
+      "english": {
+        "title": "Pricing page",
+        "summary": "Three plans with a monthly or yearly switch that changes the prices.",
+        "level": "easy"
+      },
       "cases": [
         {"id": "precios-mensual", "steps": [{"goto": "/"}, {"expect_text": "29 €"}, {"expect_text": "Más elegido"}, {"checkpoint": "mensual"}]},
         {"id": "precios-anual", "steps": [{"goto": "/"}, {"click": "text=Anual"}, {"expect_text": "290 €"}, {"expect_text": "por año"}, {"checkpoint": "anual"}]},
@@ -27,6 +37,11 @@
       "title": "Lista de tareas",
       "summary": "Añadir tareas, marcarlas como hechas y filtrar entre todas, pendientes y hechas.",
       "level": "media",
+      "english": {
+        "title": "To-do list",
+        "summary": "Add tasks, mark them as done and filter by all, pending or done.",
+        "level": "medium"
+      },
       "cases": [
         {"id": "tareas-vacia", "steps": [{"goto": "/"}, {"expect_text": "No hay tareas"}, {"expect_text": "0 pendientes"}, {"checkpoint": "vacia"}]},
         {"id": "tareas-anadir", "steps": [{"goto": "/"}, {"fill": "input[type=text]", "text": "Comprar pan"}, {"press": "Enter", "on": "input[type=text]"}, {"fill": "input[type=text]", "text": "Regar el huerto"}, {"press": "Enter", "on": "input[type=text]"}, {"expect_count": "li", "n": 2}, {"expect_text": "2 pendientes"}, {"checkpoint": "dos"}]},
@@ -38,6 +53,11 @@
       "title": "Blog de dos páginas",
       "summary": "Un índice de notas con enlaces a cada artículo y una página de artículo con vuelta al índice.",
       "level": "media",
+      "english": {
+        "title": "Two-page blog",
+        "summary": "An index with links to each article and an article page with a link back to the index.",
+        "level": "medium"
+      },
       "cases": [
         {"id": "blog-indice", "steps": [{"goto": "/"}, {"expect_text": "Últimas notas"}, {"expect_count": "article", "n": 3}, {"checkpoint": "indice"}]},
         {"id": "blog-articulo", "steps": [{"goto": "/"}, {"click": "text=Los almendros del barranco"}, {"expect_url": "/articulo-1.html"}, {"expect_text": "Volveré dentro de diez días"}, {"checkpoint": "articulo"}]},

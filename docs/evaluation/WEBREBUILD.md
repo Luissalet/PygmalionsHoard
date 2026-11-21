@@ -15,6 +15,8 @@ The catalogue (`webrebuild_catalog`, `galton_hoard/webrebuild/sites/`) has four 
 - `tareas`: a to-do list: add, mark as done, filter all/pending/done, a counter.
 - `blog`: an index of notes with links to each article and an article page with a link back.
 
+The Websites page shows the built-in titles, descriptions and difficulty in the selected interface language. The catalogue keeps its existing fields and supplies English metadata in `english` for the local references. Case IDs, steps and reference content are shared between the two interface languages.
+
 Any other reference that is already running is given by URL (`urls`: `{url, title, routes | cases}`): without cases, one picture of each
 route is compared.
 
