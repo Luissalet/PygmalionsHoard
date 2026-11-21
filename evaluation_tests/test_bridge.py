@@ -13,6 +13,8 @@ from pathlib import Path
 import httpx
 import pytest
 
+from mcp_server import catalog
+
 ROOT = Path(__file__).resolve().parent.parent
 
 
@@ -72,7 +74,7 @@ def test_bridge_roundtrip(server):
         tools = rpc(proc, {"jsonrpc": "2.0", "id": 2, "method": "tools/list"})["result"]["tools"]
         names = {t["name"] for t in tools}
         assert {"galton_overview", "models_list", "run_start", "leaderboard", "compare", "recommend", "routes_publish", "gpu_status"} <= names
-        assert len(names) >= 38
+        assert sorted(t["name"] for t in tools) == sorted(t["name"] for t in catalog())
         overview = call(proc, 3, "galton_overview", {})
         assert overview["counts"]["suites"] == 13
         made = call(proc, 4, "suite_create", {"name": "Puente", "category": "custom", "cases": [{"title": "Uno", "prompt": "Di hola", "expected": "hola"}]})

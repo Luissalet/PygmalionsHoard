@@ -41,13 +41,18 @@ def test_catalog_complete_and_static_without_engines(client, app):
     from pygmalion_hoard.agent_tools import tool_catalog as training
     from galton_hoard.agent_tools import tool_catalog as evaluation
     tools=client.get('/api/agent/tools').json()['tools']
-    assert len(tools)==len(training())+len(evaluation())+2==188
-    assert len({t['name'] for t in tools})==188
+    training_names = {t['name'] for t in training()}
+    evaluation_names = [
+        'evaluation_' + t['name'] if t['name'] in training_names else t['name']
+        for t in evaluation()
+    ]
+    expected = [*training_names, *evaluation_names, 'pygmalion_modules', 'pygmalion_set_module']
+    assert sorted(t['name'] for t in tools) == sorted(expected)
     by_name={t['name']:t for t in tools}
     for original in training(): assert by_name[original['name']]==original
     for original in evaluation():
         name=original['name']
-        if name in {t['name'] for t in training()}:name='evaluation_'+name
+        if name in training_names:name='evaluation_'+name
         assert by_name[name]=={**original,'name':name}
     assert all(m.app is None for m in app.state.modules.values())
     assert not list(app.state.data_dir.rglob('*.db'))
@@ -140,10 +145,17 @@ async def test_stopping_drains_native_calls_before_database_close(monkeypatch,tm
 
 def test_stdio_catalog_has_no_engine_import_side_effects(tmp_path):
     import subprocess,sys,os
-    code='import mcp_server,sys; print(len(mcp_server.catalog())); assert "galton_hoard.services" not in sys.modules; assert "pygmalion_hoard.services" not in sys.modules'
+    code = '''
+import json, mcp_server, sys
+print(json.dumps([tool["name"] for tool in mcp_server.catalog()]))
+assert "galton_hoard.services" not in sys.modules
+assert "pygmalion_hoard.services" not in sys.modules
+'''
     result=subprocess.run([sys.executable,'-c',code],cwd=ROOT,capture_output=True,text=True,timeout=30,env={**os.environ,'PYGMALION_DATA_DIR':str(tmp_path)})
     assert result.returncode==0,result.stderr
-    assert result.stdout.strip()=='188'
+    native = json.loads((ROOT / 'pygmalion_hoard/fusion/catalog.json').read_text(encoding='utf-8'))
+    expected = [*(tool['name'] for tool in native), 'pygmalion_modules', 'pygmalion_set_module']
+    assert sorted(json.loads(result.stdout)) == sorted(expected)
     assert list(tmp_path.iterdir())==[]
 
 @pytest.mark.asyncio

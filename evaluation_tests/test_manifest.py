@@ -45,7 +45,8 @@ def test_the_tool_count_in_the_docs_is_right():
     for name in ("README.md", "README.es.md"):
         text = (ROOT / "docs" / "evaluation" / name).read_text(encoding="utf-8")
         assert f"({len(TOOLS)}):" in text, name
-    assert "41 tools" in (ROOT / "docs" / "evaluation" / "ARCHITECTURE.md").read_text(encoding="utf-8") or f"{len(TOOLS)} tools" in (ROOT / "docs" / "evaluation" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    architecture = (ROOT / "docs" / "evaluation" / "ARCHITECTURE.md").read_text(encoding="utf-8")
+    assert f"one catalogue ({len(TOOLS)} tools)" in architecture
 
 
 def test_every_tool_is_listed_in_both_readmes_and_documented():

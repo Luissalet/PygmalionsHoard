@@ -31,8 +31,10 @@ class Runner:
 
 def test_the_catalogue_is_well_formed():
     names = [t.name for t in TOOLS]
-    assert len(names) == len(set(names)) == 50
-    for entry in tool_catalog():
+    assert len(names) == len(set(names))
+    published = tool_catalog()
+    assert sorted(t["name"] for t in published) == sorted(names)
+    for entry in published:
         assert entry["description"].splitlines()[0] and entry["inputSchema"]["type"] == "object"
         assert set(entry["annotations"]) == {"readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"}
     deleting = {"dataset_delete", "job_delete", "artifact_delete", "unpublish"}

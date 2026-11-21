@@ -8,7 +8,7 @@ import pytest
 
 from evaluation_tests.conftest import tool
 from evaluation_tests.helpers import add_gguf, run_inline
-from galton_hoard.agent_tools import TOOLS, TOOLS_BY_NAME, uncapped
+from galton_hoard.agent_tools import TOOLS, TOOLS_BY_NAME, tool_catalog, uncapped
 from galton_hoard.errors import GaltonError
 
 CALLED: set[str] = set()
@@ -21,7 +21,8 @@ def call(svc, name, /, **args):
 
 def test_the_catalogue_has_unique_names_and_valid_schemas():
     names = [t.name for t in TOOLS]
-    assert len(names) == len(set(names)) >= 38
+    assert len(names) == len(set(names))
+    assert sorted(t["name"] for t in tool_catalog()) == sorted(names)
     for t in TOOLS:
         schema = t.input_model.model_json_schema()
         assert schema["type"] == "object"
