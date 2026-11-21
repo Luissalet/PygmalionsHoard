@@ -28,6 +28,8 @@ OFF is saved before waiting. Native API requests share a lifetime and tracked st
 
 Run `python -m pytest tests evaluation_tests fusion_tests --import-mode=importlib` for the CPU suite with fake workers and synthetic data. The stdio and shared bridge tests compare the catalogues with the running studio. The fusion tests verify catalogue coverage against both native registries.
 
+The command-engine speech bench test launches a Python process for each of two synthetic WAV files. Its 90-second deadline covers both 30-second command timeouts with time for startup and result writes. The test checks both transcripts completed successfully and the corpus word error rate is zero.
+
 Build both native clients with `npm run build` and check both API docs generators. Inspect Functions on desktop and mobile, and navigate to each native page after explicitly enabling its module. A source regression does not certify inference quality of a real model.
 
 ## Assistant conversation spaces

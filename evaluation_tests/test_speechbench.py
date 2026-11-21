@@ -76,12 +76,16 @@ def _fake_whisper(python, engine, items, *, language, device, compute, models_di
 
 
 def _wait(bench, run_id):
-    for _ in range(200):
+    # The two command-engine processes can each take up to 30 seconds.
+    deadline = time.monotonic() + 90
+    while True:
         out = bench.get(run_id)
-        if out["run"]["state"] not in ("queued", "running"):
+        run = out["run"]
+        if run["state"] not in ("queued", "running"):
             return out
-        time.sleep(0.02)
-    raise AssertionError("the run did not finish")
+        if time.monotonic() >= deadline:
+            raise AssertionError(f"Speech run {run_id} did not finish in 90 s: {run}")
+        time.sleep(0.1)
 
 
 def test_service_run_scores_and_times(tmp_path, monkeypatch):
@@ -116,7 +120,9 @@ def test_tools_and_ui_route(svc, client, tmp_path, monkeypatch):
     assert tool(svc, "speechbench_corpus", folder=str(folder))["files"] == 2
     card = tool(svc, "speechbench_start", folder=str(folder), engines=["cmd:echo"], accents=False)
     done = _wait(svc.speechbench, card["id"])
-    assert done["run"]["summary"]["cmd:echo"]["wer"] == 0.0
+    assert done["run"]["state"] == "done", done
+    summary = done["run"]["summary"]["cmd:echo"]
+    assert summary["files_done"] == 2 and summary["failures"] == 0 and summary["wer"] == 0.0
     assert tool(svc, "speechbench_result", run=card["id"], items=True)["items"][0]["text"]
     r = client.post("/api/ui/call", json={"name": "speechbench_list", "arguments": {}})
     assert r.status_code == 200 and "runs" in r.json()
