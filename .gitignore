@@ -12,3 +12,12 @@ __pycache__/
 *.log
 docs/screens-dev/
 !galton_hoard/videobench/data/
+# Local agent and tool state (created per user at runtime)
+.faustus/
+.odysseus/
+.claude/
+.agents/
+.codex/
+.playwright-mcp/
+.hoard-integration.json
+.impeccable/
