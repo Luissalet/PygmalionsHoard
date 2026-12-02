@@ -20,7 +20,7 @@ It runs on your PC, uses `data/` by default, works in the browser and can be dri
 - **Merging.** An adapter into its base without loading the whole model, or several models of the same architecture with linear, SLERP, TIES or DARE, after a compatibility check.
 - **Context extension.** A copy of a model with YaRN RoPE scaling. Choose a preset (2×, 4× or 8×) or specify a larger context with `ctx_extend_start`. The studio estimates KV-cache memory by context length and can run a needle-in-a-haystack evaluation.
 - **GGUF and quantization.** Conversion with the installed llama.cpp, importance matrix on a leased GPU, several quantization types at once (Q8_0 to IQ3_M) and perplexity with its error.
-- **Evaluation of results.** For a fine-tuning comparison, the reference is the training base in the result's quantization and calibration. For a plain quantization, it is the source GGUF. You can also choose an explicit reference with `against`. The pipeline can build a missing reference and stores the verdict and its interval on the evaluated artifact.
+- **Evaluation of results.** An explicit `against` takes priority. When the intent is to measure a fine-tune, the studio uses the training base if known, matching the result's quantization and any calibration used. The pipeline can build that reference. When that base is unknown or the intent is to measure a plain quantization, the studio uses the nearest comparable ancestor and reports an error if none exists. The artifact records the verdict (better, worse, no clear difference, or no data) and the score difference interval when available.
 - **Capture.** While Training is enabled, configure and start the chat-completions proxy on the Capture page. It exposes `/capture/v1/chat/completions` and session-specific URLs for agents using a llama.cpp or vLLM upstream. It records token IDs and log probabilities when available, builds a call tree per session and exports filtered training data with loss masks and any recorded rewards.
 - **Publishing.** A Modelfile and `ollama create` with the tag `pyg-<name>:<tag>`, or a llama.cpp server entry in the hub's backend list (never started automatically). Unpublishing asks for confirmation.
 - **Jobs.** Two lanes, `gpu` and `cpu`. Pipelines chain train, merge, convert, matrix, quantize, perplexity, publish and evaluate; a failure stops the rest and the pipeline can be resumed. Cancelling a training saves a checkpoint; jobs found running after a restart are marked interrupted.
@@ -80,7 +80,7 @@ The default data root contains the Training database (`pygmalion.db`), dataset v
 
 ## Connection with Faustus and Hoard Hub
 
-- `faustus-plugin.json` is the manifest. Run `python mcp_server.py` for the `pygmalion-hoard` stdio bridge. It lists the static catalogue without opening databases or starting modules. Calls go to the running app with its MCP token. Set `PYGMALION_URL` for a different loopback URL and match `PYGMALION_DATA_DIR` to the app's data root or set `PYGMALION_TOKEN_FILE` for a separate token file.
+- `faustus-plugin.json` is the manifest. Run `python mcp_server.py` for the `pygmalion-hoard` stdio bridge. It lists the static catalogue without opening databases or starting modules. Calls go to the running app with its MCP token. The bridge looks for `mcp-token` in the configured data directory. With the default directory, the path is `data/mcp-token`. Set `PYGMALION_URL` for a different loopback URL and match `PYGMALION_DATA_DIR` to the app's data root or set `PYGMALION_TOKEN_FILE` for a separate token file.
 - Training tools that accept `wait_s` wait for at most 150 seconds. Evaluation tools have their own limits in their argument schemas. Training delete tools require `confirm=true`. Allowing a GPU reserved for the computer's owner requires `confirm_reserved=true` and the owner's permission.
 - A "Faustus" button opens the family's shared assistant panel, carrying the base model, dataset, job or artifact on screen and unsaved training fields; lists refresh after each turn.
 - GPU leases and the configured global model service come from the hub. The app carries skills for connected agents (`model-finetune-and-eval`, `eval-harness`, `prompt-optimizer`, `measured-improvement`, `cross-model-review`).
@@ -121,5 +121,7 @@ python scripts/gen_api_doc.py --check                        # check the Trainin
 python scripts/evaluation/gen_api_doc.py --check             # check the Evaluation API reference
 npm run build                                              # rebuild both web clients
 ```
+
+To regenerate the Training API reference in `docs/API.md`, run `python scripts/gen_api_doc.py`.
 
 FastAPI, SQLite (WAL) and a two-lane job manager; React 19, Vite and Tailwind for the UI. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [AGENTS.md](AGENTS.md). Licence: MIT.
