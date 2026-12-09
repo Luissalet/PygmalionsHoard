@@ -80,6 +80,8 @@ La carpeta de datos predeterminada contiene la base de datos de Entrenamiento (`
 
 ## Conexión con Faustus y el Hoard Hub
 
+**Direcciones de familia.** `faustus-plugin.json` declara `x-family.open`, de modo que la paleta y la búsqueda del Hub abren el elemento exacto: un trabajo (`hoard://pygmalion/job/<id>`), un modelo base (`.../model/<id>`), un artefacto producido (`.../artifact/<id>`), un dataset (`.../dataset/<id>`) y una sesión de captura (`.../capture/<id>`) se abren en `/training/`, y el trabajo del módulo Evaluación alojado se abre en `/evaluation/` (`hoard://galton/run/<id>`, `suite`, `matrix`, `brief-run`, `web-run`, `video-run`, `agent-campaign`).
+
 - `faustus-plugin.json` es el manifiesto. Ejecuta `python mcp_server.py` para usar el puente MCP por stdio `pygmalion-hoard`. Enumera el catálogo estático sin abrir bases de datos ni arrancar módulos. Envía las llamadas a la app en marcha con su token MCP. El puente busca `mcp-token` en la carpeta de datos configurada. Con la carpeta predeterminada, la ruta es `data/mcp-token`. Usa `PYGMALION_URL` si la dirección local es distinta y ajusta `PYGMALION_DATA_DIR` a la carpeta de datos de la app o indica un fichero de token aparte mediante `PYGMALION_TOKEN_FILE`.
 - Las herramientas de Entrenamiento que aceptan `wait_s` esperan hasta 150 segundos. Cada herramienta de Evaluación indica su límite en el esquema de argumentos. Las herramientas de borrado de Entrenamiento requieren `confirm=true`. Permitir una GPU reservada al propietario requiere `confirm_reserved=true` y su permiso.
 - Un botón «Faustus» abre el panel de asistente común de la familia, con el modelo base, dataset, trabajo o artefacto en pantalla y los campos de entrenamiento sin guardar; las listas se refrescan tras cada turno.

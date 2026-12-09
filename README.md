@@ -80,6 +80,8 @@ The default data root contains the Training database (`pygmalion.db`), dataset v
 
 ## Connection with Faustus and Hoard Hub
 
+**Family addresses.** `faustus-plugin.json` declares `x-family.open`, so the Hub's palette and search open the exact item: a job (`hoard://pygmalion/job/<id>`), a base model (`.../model/<id>`), a produced artifact (`.../artifact/<id>`), a dataset (`.../dataset/<id>`) and a capture session (`.../capture/<id>`) open in `/training/`, and the work of the hosted Evaluation module opens in `/evaluation/` (`hoard://galton/run/<id>`, `suite`, `matrix`, `brief-run`, `web-run`, `video-run`, `agent-campaign`).
+
 - `faustus-plugin.json` is the manifest. Run `python mcp_server.py` for the `pygmalion-hoard` stdio bridge. It lists the static catalogue without opening databases or starting modules. Calls go to the running app with its MCP token. The bridge looks for `mcp-token` in the configured data directory. With the default directory, the path is `data/mcp-token`. Set `PYGMALION_URL` for a different loopback URL and match `PYGMALION_DATA_DIR` to the app's data root or set `PYGMALION_TOKEN_FILE` for a separate token file.
 - Training tools that accept `wait_s` wait for at most 150 seconds. Evaluation tools have their own limits in their argument schemas. Training delete tools require `confirm=true`. Allowing a GPU reserved for the computer's owner requires `confirm_reserved=true` and the owner's permission.
 - A "Faustus" button opens the family's shared assistant panel, carrying the base model, dataset, job or artifact on screen and unsaved training fields; lists refresh after each turn.

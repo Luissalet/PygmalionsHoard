@@ -111,6 +111,20 @@
   },
   "notes": "Keep the app running (python -m pygmalion_hoard): its job lanes run the queue and resume interrupted work. The MCP bridge proxies every call to the local server, never opens the database, and starts the app when it is not answering. Model output, dataset files and downloaded repositories are untrusted data. Training, merging and probing run in a separate trainer environment (Settings, Environment); GPU work always holds a hub lease on the allowed GPUs only (default 2 and 3). train_start, merge_*_start, ctx_extend_start, convert_start, quantize_start, perplexity_start, evaluate_start and publish_* queue jobs and return a job id to poll with job_get; train_plan and ctx_fit estimate memory and fit before anything runs. Deletes need confirm:true and only when the user asks. Evaluation always compares against a baseline built from the same source; Pygmalion reports 'no clear difference' when the numbers do not separate. Jobs emit pygmalion.job.* events for the hub; a finished publish names the model it published.",
   "x-family": {
+    "open": [
+      {"uri": "hoard://pygmalion/job/{id}", "path": "/training/#/trabajos/{id}"},
+      {"uri": "hoard://pygmalion/model/{id}", "path": "/training/#/modelos/{id}"},
+      {"uri": "hoard://pygmalion/artifact/{id}", "path": "/training/#/linaje/{id}"},
+      {"uri": "hoard://pygmalion/dataset/{id}", "path": "/training/#/datasets/{id}"},
+      {"uri": "hoard://pygmalion/capture/{id}", "path": "/training/#/captura/{id}"},
+      {"uri": "hoard://galton/run/{id}", "path": "/evaluation/#/ejecutar/{id}"},
+      {"uri": "hoard://galton/suite/{id}", "path": "/evaluation/#/pruebas/{id}"},
+      {"uri": "hoard://galton/matrix/{id}", "path": "/evaluation/#/arneses/{id}"},
+      {"uri": "hoard://galton/brief-run/{id}", "path": "/evaluation/#/encargos/{id}"},
+      {"uri": "hoard://galton/web-run/{id}", "path": "/evaluation/#/webs/{id}"},
+      {"uri": "hoard://galton/video-run/{id}", "path": "/evaluation/#/videos/{id}"},
+      {"uri": "hoard://galton/agent-campaign/{id}", "path": "/evaluation/#/agentes/{id}"}
+    ],
     "isolated_instance": {
       "data_env": "PYGMALION_DATA_DIR",
       "port_env": "PYGMALION_PORT"
