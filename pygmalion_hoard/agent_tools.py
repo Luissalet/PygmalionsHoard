@@ -77,6 +77,10 @@ class DatasetRef(BaseModel):
     n: Optional[int] = Field(None, ge=1, description="Version number; the latest when omitted.")
 
 
+class DatasetGetArgs(DatasetRef):
+    include_dataset: bool = Field(False, description="Include the parent dataset when looking up a version by id.")
+
+
 class DatasetCreateArgs(BaseModel):
     name: str = Field("", max_length=80, description="Name of a new dataset (letters, digits, spaces, dots and hyphens).")
     dataset: str = Field("", max_length=120, description="Add a new version to this existing dataset instead of creating one.")
@@ -451,13 +455,21 @@ def run_datasets_list(svc: Services, _: Empty) -> dict[str, Any]:
     return {"datasets": svc.datasets.list()}
 
 
-def run_dataset_get(svc: Services, a: DatasetRef) -> dict[str, Any]:
+def run_dataset_get(svc: Services, a: DatasetGetArgs) -> dict[str, Any]:
     if a.dataset.startswith("dv_"):
-        return {"version": svc.datasets.get_version(a.dataset)}
+        version = svc.datasets.get_version(a.dataset)
+        if a.include_dataset:
+            dataset = svc.datasets.get(version["dataset_id"])
+            return {"dataset": dataset, "version": version}
+        return {"version": version}
     out: dict[str, Any] = {"dataset": svc.datasets.get(a.dataset)}
     if out["dataset"]["versions"]:
         out["version"] = svc.datasets.get_version(a.dataset, a.n)
     return out
+
+
+def run_dataset_build_suite(svc: Services, a: DatasetRef) -> dict[str, Any]:
+    return svc.evaluator.suite_for_version(a.dataset, a.n)
 
 
 def run_dataset_create(svc: Services, a: DatasetCreateArgs) -> dict[str, Any]:
@@ -672,7 +684,11 @@ TOOLS: list[Tool] = [
     Tool("datasets_list", _d("List datasets with their versions, record counts and tokens. Lista de datasets.", synonyms="mis datos, conjuntos de entrenamiento, corpus"),
          Empty, ann(True), run_datasets_list),
     Tool("dataset_get", _d("One dataset with its versions, stats, recipe and split. Detalle de un dataset.",
-                           synonyms="histograma de longitudes, balance de roles, versiones, receta, PII"), DatasetRef, ann(True), run_dataset_get),
+                           synonyms="histograma de longitudes, balance de roles, versiones, receta, PII"), DatasetGetArgs, ann(True), run_dataset_get),
+    Tool("dataset_build_suite", _d("Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.",
+                                  "Requires Evaluation. Builds or reuses the suite for this version without launching a model.",
+                                  "apartados, partición de evaluación, crear prueba"),
+         DatasetRef, ann(False, idempotent=True), run_dataset_build_suite),
     Tool("dataset_create", _d("Build a dataset version from files, folders, JSONL/CSV, family apps or a teacher model. Crear dataset.",
                               "Sources combine in one build; operations (dedupe, length, language, PII) run in order; the split is seeded. Immutable versions.",
                               "preparar datos, juntar textos, destilar, sintético, importar JSONL, usar mis escritos"), DatasetCreateArgs, ann(False, idempotent=False), run_dataset_create),

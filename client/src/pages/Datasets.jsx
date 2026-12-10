@@ -410,18 +410,20 @@ function Records({ dataset, n, pending, onChanged }) {
 
 function DatasetDetail({ id, onGone }) {
   const { t, lang, notify, confirm, changed, version } = useApp();
-  const [n, setN] = useState("");
   const [busy, run] = useBusy();
   const [ops, setOps] = useState(defaultOps());
   const [showOps, setShowOps] = useState(false);
   const [newVersion, setNewVersion] = useState(false);
-  useCopilotObject("dataset", id, { n: n || undefined });
-  const { data, error, reload } = useLoad(() => api.call("dataset_get", { dataset: id, n: n || undefined }), [id, n, version]);
-  useEffect(() => { setN(""); }, [id]);
+  useCopilotObject("dataset", id, {});
+  const { data, error } = useLoad(() => api.call("dataset_get", { dataset: id, include_dataset: true }), [id, version]);
   if (!data && isFamilyMissing(error)) return <FamilyMissing t={t} href="#/datasets" />;
   if (!data) return <div className="help">{error ? <ErrorBox error={error} /> : t("loading")}</div>;
   const ds = data.dataset;
   const v = data.version;
+  const buildSuite = () => run("suite", async () => {
+    const { suite } = await api.call("dataset_build_suite", { dataset: v.id });
+    window.location.href = "/evaluation/#/pruebas/" + encodeURIComponent(suite.id);
+  });
   const remove = async () => {
     if (!(await confirm({ title: t("delete_dataset"), message: t("delete_dataset_msg", { name: ds.name }) }))) return;
     run("d", async () => { await api.call("dataset_delete", { dataset: ds.id, confirm: true }); notify(t("deleted")); changed(); onGone(); });
@@ -431,7 +433,7 @@ function DatasetDetail({ id, onGone }) {
     notify(t("ops_applied", { n: r.version?.n ?? "" }));
     setShowOps(false);
     changed();
-    setN("");
+    if (r.version?.id) window.location.hash = "#/datasets/" + encodeURIComponent(r.version.id);
   });
   return (
     <div className="space-y-4">
@@ -440,7 +442,10 @@ function DatasetDetail({ id, onGone }) {
         <Chip>{ds.kind}</Chip>
         <Rel ts={ds.updated_ts} />
         <div className="ml-auto flex flex-wrap gap-2">
-          <select className="field" style={{ width: "auto" }} value={n || v.n} onChange={(e) => setN(e.target.value)} aria-label={t("version")}>
+          <select className="field" style={{ width: "auto" }} value={v.n} onChange={(e) => {
+            const next = ds.version_list.find((entry) => entry.n === Number(e.target.value));
+            if (next) window.location.hash = "#/datasets/" + encodeURIComponent(next.id);
+          }} aria-label={t("version")}>
             {ds.version_list.map((x) => <option key={x.id} value={x.n}>v{x.n} · {x.usable} {t("records_short")}</option>)}
           </select>
           <button type="button" className="btn btn-sm" onClick={() => setNewVersion(true)}><Icon d={ICONS.plus} size={13} />{t("new_version")}</button>
@@ -463,16 +468,17 @@ function DatasetDetail({ id, onGone }) {
           <h3>{t("recipe")}</h3>
           <KV items={[
             [t("version"), `v${v.n}`], [t("hash"), <span className="mono">{String(v.sha256).slice(0, 16)}…</span>],
-            [t("split"), data.splits ? `${data.splits.eval_pct} % · min ${data.splits.min_eval} · seed ${data.splits.seed}` : ""],
+            [t("split"), v.splits ? `${v.splits.eval_pct} % · min ${v.splits.min_eval} · seed ${v.splits.seed}` : ""],
             [t("train_eval"), `${v.train} / ${v.eval}`],
           ]} />
-          <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(data.recipe, null, 2)}</pre></details>
+          {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
+          <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(v.recipe, null, 2)}</pre></details>
         </div>
       </div>
       <Section id="records" title={t("records")} count={v.records}>
         <Records dataset={ds.id} n={v.n} pending={v.pending} />
       </Section>
-      {newVersion && <Builder existing={ds} onClose={() => setNewVersion(false)} onDone={() => { setNewVersion(false); setN(""); }} />}
+      {newVersion && <Builder existing={ds} onClose={() => setNewVersion(false)} onDone={(r) => { setNewVersion(false); if (r.result?.version?.id) window.location.hash = "#/datasets/" + encodeURIComponent(r.result.version.id); }} />}
     </div>
   );
 }
@@ -492,7 +498,7 @@ export default function Datasets({ param }) {
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-2">
             {list.map((d) => (
-              <button key={d.id} type="button" className="panel pick space-y-1" aria-pressed={selected === d.id} onClick={() => setSelected(d.id)}>
+              <button key={d.id} type="button" className="panel pick space-y-1" aria-pressed={selected === d.id} onClick={() => { window.location.hash = "#/datasets/" + encodeURIComponent(d.id); }}>
                 <div className="font-semibold" style={{ overflowWrap: "anywhere" }}>{d.name}</div>
                 <div className="help flex flex-wrap gap-x-3">
                   <span>{d.kind}</span>

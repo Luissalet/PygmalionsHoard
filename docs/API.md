@@ -99,6 +99,21 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `dataset` (string) | yes | Dataset id or name (or a version id). |
 | `n` (integer/null) | no | Version number; the latest when omitted. |
+| `include_dataset` (boolean) | no | Include the parent dataset when looking up a version by id. |
+
+## `dataset_build_suite`
+
+Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.
+
+Requires Evaluation. Builds or reuses the suite for this version without launching a model.
+Sinónimos: apartados, partición de evaluación, crear prueba
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dataset` (string) | yes | Dataset id or name (or a version id). |
+| `n` (integer/null) | no | Version number; the latest when omitted. |
 
 ## `dataset_create`
 

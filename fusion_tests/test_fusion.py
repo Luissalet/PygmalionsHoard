@@ -89,6 +89,32 @@ def test_training_and_evaluation_independent_native_bridge(client, app):
     switch(client,'training',False)
     assert not any(m.app is not None for m in app.state.modules.values())
 
+def test_build_suite_from_exact_held_out_version(client, app):
+    switch(client, "training")
+    switch(client, "evaluation")
+    created = call(client, "dataset_create", {
+        "name": "Synthetic sums",
+        "sources": [{"type": "jsonl", "text": "\n".join(
+            json.dumps({"prompt": f"Add one to {i}", "response": str(i + 1)}) for i in range(10)
+        )}],
+        "split": {"eval_pct": 20, "min_eval": 2},
+    })
+    assert created.status_code == 200
+    dataset, = call(client, "datasets_list").json()["datasets"]
+    assert dataset["latest"]["eval"] == 2
+    version = dataset["latest"]["id"]
+    response = call(client, "dataset_build_suite", {"dataset": version})
+    assert response.status_code == 200, response.text
+    result = response.json()
+    assert result["suite"]["created"] and result["suite"]["cases"] == 2
+    assert result["source"] == f"hoard://pygmalion/dataset-version/{version}"
+    detail = call(client, "suite_get", {"suite": result["suite"]["id"]}).json()["suite"]
+    assert result["source"] in detail["description"]
+    repeated = call(client, "dataset_build_suite", {"dataset": version}).json()["suite"]
+    assert not repeated["created"] and repeated["id"] == result["suite"]["id"]
+    assert call(client, "dataset_get", {"dataset": version, "include_dataset": True}).json()["dataset"]["id"] == dataset["id"]
+
+
 def test_a_page_the_evaluation_module_marks_as_content_goes_through_the_shell_untouched(client, app, tmp_path):
     switch(client,'evaluation')
     ev=app.state.modules['evaluation'].app.state.services

@@ -20,6 +20,7 @@ CASES = [
     ("hoard://pygmalion/job/j_12ab", None, "/training/#/trabajos/j_12ab"),
     ("hoard://pygmalion/model/a_77", None, "/training/#/modelos/a_77"),
     ("hoard://pygmalion/artifact/a_78", None, "/training/#/linaje/a_78"),
+    ("hoard://pygmalion/dataset-version/dv_1", None, "/training/#/datasets/dv_1"),
     ("hoard://pygmalion/dataset/d_1", None, "/training/#/datasets/d_1"),
     ("hoard://pygmalion/capture/s%201", None, "/training/#/captura/s%201"),
     ("hoard://galton/run/r_9", None, "/evaluation/#/ejecutar/r_9"),

@@ -115,6 +115,7 @@
       {"uri": "hoard://pygmalion/job/{id}", "path": "/training/#/trabajos/{id}"},
       {"uri": "hoard://pygmalion/model/{id}", "path": "/training/#/modelos/{id}"},
       {"uri": "hoard://pygmalion/artifact/{id}", "path": "/training/#/linaje/{id}"},
+      {"uri": "hoard://pygmalion/dataset-version/{id}", "path": "/training/#/datasets/{id}"},
       {"uri": "hoard://pygmalion/dataset/{id}", "path": "/training/#/datasets/{id}"},
       {"uri": "hoard://pygmalion/capture/{id}", "path": "/training/#/captura/{id}"},
       {"uri": "hoard://galton/run/{id}", "path": "/evaluation/#/ejecutar/{id}"},

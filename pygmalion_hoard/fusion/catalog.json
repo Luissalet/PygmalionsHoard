@@ -230,6 +230,53 @@
           "default": null,
           "description": "Version number; the latest when omitted.",
           "title": "N"
+        },
+        "include_dataset": {
+          "default": false,
+          "description": "Include the parent dataset when looking up a version by id.",
+          "title": "Include Dataset",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "DatasetGetArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "dataset_build_suite",
+    "description": "Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.\nRequires Evaluation. Builds or reuses the suite for this version without launching a model.\nSinónimos: apartados, partición de evaluación, crear prueba",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "description": "Dataset id or name (or a version id).",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Version number; the latest when omitted.",
+          "title": "N"
         }
       },
       "required": [

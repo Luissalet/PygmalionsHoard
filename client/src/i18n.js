@@ -199,6 +199,7 @@ const D = {
   before: ["Antes", "Before"],
   after: ["Después", "After"],
   changed: ["Cambiados", "Changed"],
+  dataset_build_suite: ["Crear suite de evaluación ({n} registros)", "Create evaluation suite ({n} records)"],
   recipe: ["Receta", "Recipe"],
   split: ["Reparto", "Split"],
   train_eval: ["Entrenamiento / evaluación", "Train / eval"],

@@ -308,6 +308,7 @@ class Evaluator:
         self.galton = galton
         self.settings = settings
         self.datasets = datasets
+        self._suite_creation = threading.Lock()
         self.references = references or Reference(store, lineage)
 
     # ------------------------------------------------------------------ planning
@@ -319,13 +320,21 @@ class Evaluator:
                 continue
             try:
                 version = self.store.version(vid)
-                dataset = self.store.dataset(version["dataset_id"])
+                return self._version_info(version)
             except PygmalionError:
                 return None
-            held = list((version.get("splits") or {}).get("eval") or [])
-            return {"version": version["id"], "n": version["n"], "dataset": dataset["name"], "kind": version["kind"], "records": len(held),
-                    "sha": version["sha256"], "suite": suite_name(dataset["name"], version["n"])}
         return None
+
+    def _version_info(self, version: dict[str, Any]) -> dict[str, Any]:
+        dataset = self.store.dataset(version["dataset_id"])
+        held = (version.get("splits") or {}).get("eval") or []
+        return {"version": version["id"], "n": version["n"], "dataset": dataset["name"], "kind": version["kind"], "records": len(held),
+                "sha": version["sha256"], "suite": suite_name(dataset["name"], version["n"])}
+
+    def suite_for_version(self, ref: str, n: Optional[int] = None) -> dict[str, Any]:
+        info = self._version_info(self.store.find_version(ref, n))
+        suite = self.ensure_suite(info)
+        return {"suite": suite, "source": f"hoard://pygmalion/dataset-version/{info['version']}"}
 
     def plan(self, ref: str, against: str = "", intent: str = "", suites: Optional[list[str]] = None, regression: bool = True) -> dict[str, Any]:
         """What an evaluation will do: the suites, and the reference (``plan["reference"]``, see ``reference.py``). ``plan["parent"]`` is the file
@@ -374,6 +383,10 @@ class Evaluator:
     def ensure_suite(self, info: dict[str, Any], log: Callable[[str], None] = lambda m: None) -> dict[str, Any]:
         """Galton's suite with the held-out records of a dataset version: reused when one built from the same version (same content hash and
         number of cases) exists, built otherwise. Returns ``{id, name, cases, created, skipped, capped}``."""
+        with self._suite_creation:
+            return self._ensure_suite(info, log)
+
+    def _ensure_suite(self, info: dict[str, Any], log: Callable[[str], None]) -> dict[str, Any]:
         if self.datasets is None:
             raise PygmalionError("invalid", "eval_no_records", name=info["dataset"])
         version = self.store.version(info["version"])
@@ -402,7 +415,8 @@ class Evaluator:
                 self.galton.call("suite_remove", {"suite": card.get("id") or candidate, "confirm": True})
                 break
         created = self.galton.call("suite_create", {"name": name, "category": "custom", "max_tokens": answer_tokens(rows),
-                                                    "description": f"Pygmalion: held-out records of {info['dataset']} v{info['n']}. {key}"})
+                                                    "description": f"Pygmalion: held-out records of {info['dataset']} v{info['n']}. {key}\n\n"
+                                                                   f"hoard://pygmalion/dataset-version/{info['version']}"})
         suite_id = first_key(created, "id") or name
         imported = self.galton.call("cases_import", {"suite": suite_id, "format": "jsonl", "text": "\n".join(json.dumps(r, ensure_ascii=False) for r in rows)})
         added = int(first_key(imported, "added") or 0)
