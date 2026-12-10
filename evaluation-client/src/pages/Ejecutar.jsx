@@ -12,15 +12,19 @@ import { ACTIVE_STATES, CATEGORIES, EFFORTS, RESUMABLE_STATES as RESUMABLE } fro
 import { duration, elapsed, gb, num, shortClock } from "../format.js";
 
 // ------------------------------------------------------------------ the form
+const EMPTY_SELECTION = [];
 const DEFAULT_RUN_SETTINGS = { repeats: 1, temperature: 0, effort: "", device: "auto", context: "", max_tokens: "", timeout_s: "" };
 
-function NewRun({ query }) {
+function NewRun({ query, saved }) {
   const { t, lang, version, changed, notify } = useApp();
   const suitesLoad = useLoad(() => api.call("suites_list", {}), [version]);
   const modelsLoad = useLoad(() => api.call("models_list", { enabled: true, limit: 200 }), [version]);
-  const [suites, setSuites] = useState(() => new Set(query.get("suite") ? [query.get("suite")] : []));
-  const [models, setModels] = useState(() => new Set(query.get("model") ? [query.get("model")] : []));
-  const [settings, setSettings] = useState(DEFAULT_RUN_SETTINGS);
+  const [suites, setSuites] = useState(() => new Set(saved ? saved.suites.map((s) => s.id) : (query.get("suite") ? [query.get("suite")] : [])));
+  const [models, setModels] = useState(() => new Set(saved ? saved.contestants.map((m) => m.id) : (query.get("model") ? [query.get("model")] : [])));
+  const [settings, setSettings] = useState(() => ({
+    ...DEFAULT_RUN_SETTINGS,
+    ...Object.fromEntries(Object.entries(saved?.settings || {}).filter(([key, value]) => key in DEFAULT_RUN_SETTINGS && value != null)),
+  }));
   const [plan, setPlan] = useState(null);
   const [planError, setPlanError] = useState(null);
   const [busy, run] = useBusy();
@@ -38,8 +42,8 @@ function NewRun({ query }) {
     window.addEventListener("galton:context-request", provide);
     return () => window.removeEventListener("galton:context-request", provide);
   }, []);
-  const allSuites = suitesLoad.data?.suites || [];
-  const allModels = modelsLoad.data?.models || [];
+  const allSuites = suitesLoad.data?.suites || EMPTY_SELECTION;
+  const allModels = modelsLoad.data?.models || EMPTY_SELECTION;
 
   // The query may carry a suite slug (rapida) instead of its id: resolve once the list is there.
   useEffect(() => {
@@ -53,14 +57,18 @@ function NewRun({ query }) {
   // A server entry whose address now serves another model cannot be measured: it stays in the list with the reason and cannot be ticked.
   const blocked = useMemo(() => new Set(allModels.filter((m) => m.not_served).map((m) => m.id)), [allModels]);
   const args = useMemo(() => {
-    const s = {};
+    const s = Object.fromEntries(Object.entries(saved?.settings || {}).filter(([key]) => !(key in DEFAULT_RUN_SETTINGS)));
     if (settings.repeats && Number(settings.repeats) !== 1) s.repeats = Number(settings.repeats);
     if (settings.temperature !== "" && Number(settings.temperature) !== 0) s.temperature = Number(settings.temperature);
     if (settings.effort) s.effort = settings.effort;
     if (settings.device && settings.device !== "auto") s.device = settings.device;
     for (const k of ["context", "max_tokens", "timeout_s"]) if (settings[k] !== "") s[k] = Number(settings[k]);
-    return { suites: [...suites], contestants: [...models].filter((id) => !blocked.has(id)), settings: s };
-  }, [suites, models, settings, blocked]);
+    return {
+      suites: [...suites].filter((id) => allSuites.some((suite) => suite.id === id)),
+      contestants: [...models].filter((id) => allModels.some((model) => model.id === id) && !blocked.has(id)),
+      settings: s,
+    };
+  }, [allSuites, allModels, suites, models, settings, blocked]);
 
   // Estimate (memory, where each model would run, how many cases) whenever the selection changes.
   useEffect(() => {
@@ -82,12 +90,19 @@ function NewRun({ query }) {
   });
   const set = (k) => (e) => setSettings((s) => ({ ...s, [k]: e.target.value }));
   const totalCases = plan?.total_cases;
+  const unavailable = [
+    ...(suitesLoad.data ? (saved?.suites || []).filter((suite) => !allSuites.some(({ id }) => id === suite.id)) : []),
+    ...(modelsLoad.data ? (saved?.contestants || []).filter((model) => !allModels.some(({ id }) => id === model.id) || blocked.has(model.id)) : []),
+  ];
 
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <Section title={t("suites")} count={suites.size || undefined}>
         <div className="panel space-y-1" style={{ maxHeight: 360, overflowY: "auto" }}>
           {suitesLoad.loading && !suitesLoad.data && <Spinner />}
+          <ErrorBox error={suitesLoad.error} />
+          {suitesLoad.error && <button className="btn btn-sm" type="button" onClick={suitesLoad.reload}>{t("retry")}</button>}
+          {suitesLoad.data && !allSuites.length && <div className="help">{t("run_no_suites")} <a className="link" href="#/pruebas">{t("nav_tests")}</a></div>}
           {allSuites.map((s) => (
             <label key={s.id} className="flex items-start gap-2" style={{ cursor: "pointer" }}>
               <input type="checkbox" checked={suites.has(s.id)} onChange={() => toggle(suites, setSuites, s.id)} style={{ marginTop: 4 }} />
@@ -99,7 +114,9 @@ function NewRun({ query }) {
       <Section title={t("models")} count={models.size || undefined}>
         <div className="panel space-y-1" style={{ maxHeight: 360, overflowY: "auto" }}>
           {modelsLoad.loading && !modelsLoad.data && <Spinner />}
-          {!allModels.length && modelsLoad.data && <div className="help">{t("models_empty")}</div>}
+          <ErrorBox error={modelsLoad.error} />
+          {modelsLoad.error && <button className="btn btn-sm" type="button" onClick={modelsLoad.reload}>{t("retry")}</button>}
+          {modelsLoad.data && !allModels.length && <div className="help">{t("models_empty")} <a className="link" href="#/modelos">{t("nav_models")}</a></div>}
           {allModels.map((m) => {
             const p = planFor(m.id);
             return (
@@ -135,10 +152,11 @@ function NewRun({ query }) {
             <Field label={t("timeout_s")}><input className="field" type="number" min="5" value={settings.timeout_s} onChange={set("timeout_s")} placeholder="120" /></Field>
           </div>
         </Section>
+        {!!unavailable.length && <p className="banner banner-warn">{t("run_unavailable", { names: unavailable.map((item) => item.name).join(", ") })}</p>}
         <ErrorBox error={planError} />
         {plan?.problems?.map((p, i) => <Problem key={i} p={p} />)}
         <div className="flex flex-wrap items-center gap-3">
-          <Busy className="btn btn-primary" busy={busy.start} disabled={!suites.size || !args.contestants.length || !!planError} onClick={start}><Icon d={ICONS.run} size={14} />{t("start_run")}</Busy>
+          <Busy className="btn btn-primary" busy={busy.start} disabled={!args.suites.length || !args.contestants.length || !!planError} onClick={start}><Icon d={ICONS.run} size={14} />{t("start_run")}</Busy>
           {totalCases != null && <span className="help num">{t("total_cases", { n: totalCases })}</span>}
         </div>
       </div>
@@ -347,6 +365,7 @@ function RunDetail({ id }) {
         {run.pending_judge > 0 && <Busy className="btn" busy={busy.judge} onClick={judge}>{t("judge_now", { n: run.pending_judge })}</Busy>}
         {active && <Busy className="btn btn-danger" busy={busy.cancel} onClick={cancel}><Icon d={ICONS.stop} size={14} />{t("cancel_run")}</Busy>}
         {RESUMABLE.has(run.state) && !run.discarded && <Busy className="btn btn-primary" busy={busy.resume} onClick={resume}><Icon d={ICONS.run} size={14} />{t("resume_run")}</Busy>}
+        <a className="btn" href={"#/ejecutar?from=" + encodeURIComponent(id)}>{t("run_copy_settings")}</a>
         {!active && !run.discarded && <button type="button" className="btn" onClick={() => setDiscarding(true)}>{t("discard_run")}</button>}
         {run.discarded && <Busy className="btn" busy={busy.restore} onClick={restore}>{t("restore_run")}</Busy>}
       </div>
@@ -360,7 +379,9 @@ function RunDetail({ id }) {
           <span>{run.progress.done}/{run.progress.total} · {num(run.progress.pct, 0, lang)} %</span>
           <span>{t("created")} {shortClock(run.created_ts, lang)}</span>
           {run.finished_ts && <span>{t("finished")} {shortClock(run.finished_ts, lang)}</span>}
-          <span>{run.suites.map((s) => s.name).join(", ")}</span>
+          {run.suites.map((suite) => (
+            <a key={suite.id} className="link" href={"#/pruebas/" + encodeURIComponent(suite.id)}>{suite.name}</a>
+          ))}
         </div>
         <Progress done={run.progress.done} total={run.progress.total} tone={run.state === "failed" ? "bad" : run.state === "done" ? "ok" : undefined} />
       </div>
@@ -404,17 +425,26 @@ function RunDetail({ id }) {
   );
 }
 
+function NewRunFromSaved({ id, query }) {
+  const { t } = useApp();
+  const saved = useLoad(() => api.call("run_status", { run: id }), [id]);
+  if (saved.error) return <div className="space-y-2"><ErrorBox error={saved.error} /><button className="btn" type="button" onClick={saved.reload}>{t("retry")}</button></div>;
+  if (!saved.data) return <Spinner />;
+  return <NewRun query={query} saved={saved.data.run} />;
+}
+
 export default function Ejecutar({ param, query }) {
   const { t } = useApp();
   if (param && param.startsWith("lj_")) return <LogitRunDetail key={param} id={param} />;
   if (param) return <RunDetail key={param} id={param} />;
   const mode = query.get("judge") === "logit" ? "logit" : "suites";
+  const from = query.get("from");
   const setMode = (m) => { window.location.hash = m === "logit" ? "#/ejecutar?judge=logit" : "#/ejecutar"; };
   return (
     <div className="space-y-5">
       <h1>{t("nav_run")}</h1>
       <Tabs tabs={[{ id: "suites", label: t("mode_suites") }, { id: "logit", label: t("mode_logit") }]} value={mode} onChange={setMode} />
-      {mode === "logit" ? <LogitForm /> : <NewRun query={query} />}
+      {mode === "logit" ? <LogitForm /> : from ? <NewRunFromSaved key={from} id={from} query={query} /> : <NewRun query={query} />}
       <History />
     </div>
   );
