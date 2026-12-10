@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
-import { FamilyArrival, FamilyMissing, FamilyRelated, FamilyText, isFamilyMissing } from "../../../client/src/components/family.jsx";
+import { FamilyArrival, FamilyCopy, FamilyMissing, FamilyRelated, FamilyText, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { answers, changedFields, rebase, registerOpen } from "../copilot-context.js";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -138,7 +138,10 @@ function CaseEditor({ suite, caseId, onClose, onSaved, resultHref }) {
   const draft = () => ({ prompt: form.text, system: form.system, expected: form.expected, ...(form.checker.trim() ? { checker: checkerArg() } : {}) });
   return (
     <Drawer title={caseId ? form.title : t("new_case")} onClose={onClose}>
-      {resultHref && <a className="btn btn-sm" href={resultHref}>{t("back_to_result")}</a>}
+      <div className="flex flex-wrap gap-2">
+        {caseId && <FamilyCopy key={caseId} owner="galton" kind="case" id={caseId} t={t} />}
+        {resultHref && <a className="btn btn-sm" href={resultHref}>{t("back_to_result")}</a>}
+      </div>
       {!editable && <div className="banner banner-info">{t("builtin_readonly")}</div>}
       {c?.generated && <div className="banner banner-info">{t("generated_case")}</div>}
       <fieldset disabled={!editable} className="space-y-3" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -412,6 +415,7 @@ function SuiteDetail({ id, focusCase, resultHref }) {
         <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{suite?.name || "…"}{suite && <FamilyArrival id={id} title={suite.name} t={t} />}</h1>
         {suite && (
           <>
+            <FamilyCopy key={suite.id} owner="galton" kind="suite" id={suite.id} t={t} />
             <button type="button" className="btn" onClick={duplicate}><Icon d={ICONS.copy} size={14} />{t("duplicate")}</button>
             {!suite.builtin && <button type="button" className="btn" onClick={() => setImporting(true)}><Icon d={ICONS.upload} size={14} />{t("import_cases")}</button>}
             {!suite.builtin && <button type="button" className="btn btn-primary" onClick={() => setEditing(null)}><Icon d={ICONS.plus} size={14} />{t("add_case")}</button>}

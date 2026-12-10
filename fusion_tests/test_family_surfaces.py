@@ -142,7 +142,7 @@ def test_family_details_and_links_headless(live_family, monkeypatch):
                             dialog = page.get_by_role("alertdialog")
                             pw_api.expect(dialog).to_be_visible()
                             assert not opened
-                            dialog.get_by_role("button", name="Start", exact=True).click()
+                            dialog.get_by_role("button", name="Start and open", exact=True).click()
                             pw_api.expect(dialog).to_have_count(0)
                             assert opened == [("hoard://galton/suite/rapida", True)]
 

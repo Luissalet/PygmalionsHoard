@@ -38,4 +38,3 @@ export default function RegressionSuite({ runId, runLabel, model, modelName }) {
     </div>
   );
 }
-

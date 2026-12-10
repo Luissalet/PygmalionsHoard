@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { FamilyArrival, FamilyMissing, isFamilyMissing, FamilyText } from "../components/family.jsx";
+import { FamilyArrival, FamilyMissing, isFamilyMissing, FamilyCopy, FamilyText } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { compact, num, seconds, splitList } from "../format.js";
@@ -459,47 +459,54 @@ function DatasetDetail({ id, onGone }) {
         <Chip>{ds.kind}</Chip>
         <Rel ts={ds.updated_ts} />
         <div className="ml-auto flex flex-wrap gap-2">
-          <select className="field" style={{ width: "auto" }} value={v.n} onChange={(e) => {
+          {v && <select className="field" style={{ width: "auto" }} value={v.n} onChange={(e) => {
             const next = ds.version_list.find((entry) => entry.n === Number(e.target.value));
             if (next) window.location.hash = "#/datasets/" + encodeURIComponent(next.id);
           }} aria-label={t("version")}>
             {ds.version_list.map((x) => <option key={x.id} value={x.n}>v{x.n} · {x.usable} {t("records_short")}</option>)}
-          </select>
+          </select>}
           <button type="button" className="btn btn-sm" onClick={() => setNewVersion(true)}><Icon d={ICONS.plus} size={13} />{t("new_version")}</button>
-          <button type="button" className="btn btn-sm" onClick={() => setShowOps(!showOps)}>{t("apply_ops")}</button>
-          <a className="btn btn-sm btn-primary" href={`#/entrenar?dataset=${ds.id}`}><Icon d={ICONS.bolt} size={13} />{t("train_with")}</a>
+          {v && <>
+            <button type="button" className="btn btn-sm" onClick={() => setShowOps(!showOps)}>{t("apply_ops")}</button>
+            <a className="btn btn-sm btn-primary" href={`#/entrenar?dataset=${encodeURIComponent(ds.id)}&n=${v.n}`}><Icon d={ICONS.bolt} size={13} />{t("train_with")}</a>
+          </>}
           <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove} aria-label={t("delete")}><Icon d={ICONS.trash} size={13} /></Busy>
         </div>
       </div>
       {ds.description && <p className="help"><FamilyText text={ds.description} lang={lang} /></p>}
-      {showOps && (
+      {v && showOps && (
         <div className="panel space-y-3">
           <OpsForm value={ops} onChange={setOps} />
           <div className="flex gap-2"><Busy className="btn btn-primary" busy={busy.a} onClick={apply}>{t("apply_ops")}</Busy><button type="button" className="btn" onClick={() => setShowOps(false)}>{t("cancel")}</button></div>
           <p className="help">{t("ops_new_version_hint")}</p>
         </div>
       )}
-      <Stats stats={v.stats} />
-      <div className="grid gap-3 md:grid-cols-2">
-        <div className="panel space-y-1">
-          <h3>{t("recipe")}</h3>
-          <KV items={[
-            [t("version"), `v${v.n}`], [t("hash"), <span className="mono">{String(v.sha256).slice(0, 16)}…</span>],
-            [t("split"), v.splits ? `${v.splits.eval_pct} % · min ${v.splits.min_eval} · seed ${v.splits.seed}` : ""],
-            [t("train_eval"), `${v.train} / ${v.eval}`],
-          ]} />
-          <div className="flex flex-wrap gap-2">
-            {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
-            <Busy className="btn btn-sm" busy={busy.export} disabled={!v.train} onClick={() => downloadPartition("train")}>{t("dataset_export_train")}</Busy>
-            <Busy className="btn btn-sm" busy={busy.export} disabled={!v.eval} onClick={() => downloadPartition("eval")}>{t("dataset_export_eval")}</Busy>
-            <Busy className="btn btn-sm" busy={busy.publish} onClick={publishVersion}>{t("dataset_publish")}</Busy>
+      {v ? (
+        <>
+          <Stats stats={v.stats} />
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="panel space-y-1">
+              <h3>{t("recipe")}</h3>
+              <KV items={[
+                [t("version"), `v${v.n}`], [t("hash"), <span className="mono">{String(v.sha256).slice(0, 16)}…</span>],
+                [t("split"), v.splits ? `${v.splits.eval_pct} % · min ${v.splits.min_eval} · seed ${v.splits.seed}` : ""],
+                [t("train_eval"), `${v.train} / ${v.eval}`],
+              ]} />
+              <div className="flex flex-wrap gap-2">
+                <FamilyCopy key={v.id} owner="pygmalion" kind="dataset-version" id={v.id} t={t} />
+                {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
+                <Busy className="btn btn-sm" busy={busy.export} disabled={!v.train} onClick={() => downloadPartition("train")}>{t("dataset_export_train")}</Busy>
+                <Busy className="btn btn-sm" busy={busy.export} disabled={!v.eval} onClick={() => downloadPartition("eval")}>{t("dataset_export_eval")}</Busy>
+                <Busy className="btn btn-sm" busy={busy.publish} onClick={publishVersion}>{t("dataset_publish")}</Busy>
+              </div>
+              <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(v.recipe, null, 2)}</pre></details>
+            </div>
           </div>
-          <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(v.recipe, null, 2)}</pre></details>
-        </div>
-      </div>
-      <Section id="records" title={t("records")} count={v.records}>
-        <Records dataset={ds.id} n={v.n} pending={v.pending} />
-      </Section>
+          <Section id="records" title={t("records")} count={v.records}>
+            <Records dataset={ds.id} n={v.n} pending={v.pending} />
+          </Section>
+        </>
+      ) : <Empty>{t("dataset_no_versions")}</Empty>}
       {newVersion && <Builder existing={ds} onClose={() => setNewVersion(false)} onDone={(r) => { setNewVersion(false); if (r.result?.version?.id) window.location.hash = "#/datasets/" + encodeURIComponent(r.result.version.id); }} />}
     </div>
   );

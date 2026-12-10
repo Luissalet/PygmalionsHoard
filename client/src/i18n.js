@@ -23,6 +23,9 @@ const D = {
   family_arrived: ["Abierto desde la familia: {title}", "Opened from the family: {title}"],
   family_missing: ["Este elemento ya no está", "This item is no longer available"],
   family_list: ["Volver a la lista", "Back to the list"],
+  family_copy: ["Copiar dirección", "Copy address"],
+  family_copied: ["Dirección copiada.", "Address copied."],
+  family_address: ["Dirección de la familia", "Family address"],
   family_count: ["Relacionado ({count})", "Related ({count})"],
   language: ["English", "Español"],
   unreachable: ["No se pudo contactar con Pygmalion", "Could not reach Pygmalion"],
@@ -178,6 +181,7 @@ const D = {
   // datasets
   datasets_sub: ["Construye datasets con versiones inmutables, límpialos y revísalos registro a registro.", "Build datasets with immutable versions, clean them and review them record by record."],
   new_dataset: ["Nuevo dataset", "New dataset"],
+  dataset_no_versions: ["Este conjunto todavía no tiene versiones.", "This dataset has no versions yet."],
   new_version: ["Nueva versión", "New version"],
   new_version_of: ["Nueva versión de {name}", "New version of {name}"],
   no_datasets: ["Todavía no hay datasets.", "No datasets yet."],

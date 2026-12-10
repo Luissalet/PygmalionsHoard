@@ -1,4 +1,4 @@
-﻿import React, { useState } from "react";
+import React, { useState } from "react";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { FamilyText } from "../../../client/src/components/family.jsx";
@@ -68,4 +68,3 @@ export default function RunReport({ runId }) {
     </details>
   );
 }
-

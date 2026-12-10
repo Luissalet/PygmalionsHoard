@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
+import { FamilyArrival, FamilyCopy, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { answers, changedFields } from "../copilot-context.js";
 import { useApp } from "../context.js";
@@ -386,6 +386,7 @@ function RunDetail({ id, query }) {
         <a href="#/ejecutar" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_run")}</a>
         <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}<FamilyArrival id={id} title={t.msg(run.label)} t={t} /></h1>
         <StateChip state={run.state} />
+        <FamilyCopy key={id} owner="galton" kind="run" id={id} t={t} />
         {run.discarded && <Chip className="chip-danger">{t("discarded_run")}</Chip>}
         {run.pending_judge > 0 && <Busy className="btn" busy={busy.judge} onClick={judge}>{t("judge_now", { n: run.pending_judge })}</Busy>}
         {active && <Busy className="btn btn-danger" busy={busy.cancel} onClick={cancel}><Icon d={ICONS.stop} size={14} />{t("cancel_run")}</Busy>}

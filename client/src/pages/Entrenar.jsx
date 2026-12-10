@@ -25,7 +25,7 @@ export default function Entrenar({ query }) {
   const defaults = settings.data?.defaults || {};
   const [base, setBase] = useState(query.get("base") || "");
   const [dataset, setDataset] = useState(query.get("dataset") || "");
-  const [datasetN, setDatasetN] = useState("");
+  const [datasetN, setDatasetN] = useState(query.get("n") || "");
   const [method, setMethod] = useState("");
   const [values, setValues] = useState({});
   const [trainOn, setTrainOn] = useState("");

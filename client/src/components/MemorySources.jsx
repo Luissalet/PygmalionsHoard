@@ -4,6 +4,8 @@ import { useApp } from "../context.js";
 import { FamilyText } from "./family.jsx";
 import { Busy, Field } from "./ui.jsx";
 
+const UNAVAILABLE = new Set(["hub_down", "app_down", "app_missing"]);
+
 export default function MemorySources({ onAdd, sources }) {
   const { t, lang } = useApp();
   const [query, setQuery] = useState("");
@@ -33,7 +35,7 @@ export default function MemorySources({ onAdd, sources }) {
         <Busy className="btn" busy={busy} disabled={!query.trim()} onClick={search}>{t("search")}</Busy>
       </div>
       {answer && !answer.ok && <p className="banner banner-danger" role="alert">
-        {t(["hub_down", "app_down", "app_missing"].includes(answer.reason) ? "memory_unavailable" : "memory_failed")}
+        {t(UNAVAILABLE.has(answer.reason) ? "memory_unavailable" : "memory_failed")}
       </p>}
       {answer?.ok && !answer.items.length && <p className="help" role="status">{t("memory_empty")}</p>}
       {answer?.items?.map((item) => {
@@ -55,4 +57,3 @@ export default function MemorySources({ onAdd, sources }) {
     </details>
   );
 }
-

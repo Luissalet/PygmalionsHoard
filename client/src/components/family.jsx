@@ -125,6 +125,26 @@ export function FamilyRelated({ owner, kind, id, lang, t }) {
   );
 }
 
+export function FamilyCopy({ owner, kind, id, t }) {
+  const [status, setStatus] = useState("");
+  const uri = `hoard://${owner}/${kind}/${encodeURIComponent(id)}`;
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(uri);
+      setStatus("copied");
+    } catch {
+      setStatus("select");
+    }
+  };
+  return (
+    <div className="flex min-w-0 flex-wrap items-center gap-2">
+      <button className="btn btn-sm" type="button" onClick={copy}>{t("family_copy")}</button>
+      {status === "copied" && <span className="help" role="status">{t("family_copied")}</span>}
+      {status === "select" && <input className="field" aria-label={t("family_address")} value={uri} readOnly onFocus={(event) => event.target.select()} />}
+    </div>
+  );
+}
+
 export function FamilyText({ text, lang }) {
   if (typeof text !== "string" || !text.includes("hoard://")) return text;
   return <hoard-links key={text} lang={lang} describe="false"><span>{text}</span></hoard-links>;
