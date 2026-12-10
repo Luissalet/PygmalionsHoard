@@ -61,7 +61,7 @@ function formOfCase(c) {
   return { title: c.title, text: p.text, system: p.system, expected: c.reference || "", checker: JSON.stringify(c.checker), weight: c.weight, tags: (c.tags || []).join(", "), notes: c.notes || "", messages: p.messages };
 }
 
-function CaseEditor({ suite, caseId, onClose, onSaved }) {
+function CaseEditor({ suite, caseId, onClose, onSaved, resultHref }) {
   const { t, notify, confirm, version } = useApp();
   const editable = !suite.builtin;
   const { data, error, loading } = useLoad(() => (caseId ? api.call("case_get", { case: caseId }) : Promise.resolve(null)), [caseId, version]);
@@ -138,6 +138,7 @@ function CaseEditor({ suite, caseId, onClose, onSaved }) {
   const draft = () => ({ prompt: form.text, system: form.system, expected: form.expected, ...(form.checker.trim() ? { checker: checkerArg() } : {}) });
   return (
     <Drawer title={caseId ? form.title : t("new_case")} onClose={onClose}>
+      {resultHref && <a className="btn btn-sm" href={resultHref}>{t("back_to_result")}</a>}
       {!editable && <div className="banner banner-info">{t("builtin_readonly")}</div>}
       {c?.generated && <div className="banner banner-info">{t("generated_case")}</div>}
       <fieldset disabled={!editable} className="space-y-3" style={{ border: 0, padding: 0, margin: 0, minWidth: 0 }}>
@@ -373,10 +374,10 @@ function AnswerCheckModal({ onClose }) {
 }
 
 // ------------------------------------------------------------------ suite detail
-function SuiteDetail({ id }) {
+function SuiteDetail({ id, focusCase, resultHref }) {
   const { t, lang, version, changed, notify, confirm } = useApp();
   const [page, setPage] = useState(0);
-  const [editing, setEditing] = useState(undefined);
+  const [editing, setEditing] = useState(focusCase);
   const [importing, setImporting] = useState(false);
   const [busy, run] = useBusy();
   const limit = 100;
@@ -384,6 +385,10 @@ function SuiteDetail({ id }) {
   const suite = data?.suite;
   const cases = data?.cases || [];
   const after = () => { changed(); reload(); };
+  const closeEditor = () => {
+    if (focusCase) window.location.hash = "#/pruebas/" + encodeURIComponent(id);
+    else setEditing(undefined);
+  };
 
   const duplicate = () => run("dup", async () => {
     const r = await api.call("suite_duplicate", { suite: id });
@@ -453,7 +458,7 @@ function SuiteDetail({ id }) {
             </div>
           )}
           {suite.builtin && editing === undefined && !importing && <FamilyRelated owner="galton" kind="suite" id={suite.id} lang={lang} t={t} />}
-          {editing !== undefined && <CaseEditor suite={suite} caseId={editing} onClose={() => setEditing(undefined)} onSaved={after} />}
+          {editing !== undefined && <CaseEditor suite={suite} caseId={editing} onClose={closeEditor} onSaved={after} resultHref={resultHref} />}
           {importing && <ImportModal suite={suite} onClose={() => setImporting(false)} onDone={after} />}
         </>
       )}
@@ -462,13 +467,26 @@ function SuiteDetail({ id }) {
 }
 
 // ------------------------------------------------------------------ list
-export default function Pruebas({ param }) {
+function CaseRoute({ id, query }) {
+  const { t } = useApp();
+  const { data, error, reload } = useLoad(() => api.call("case_get", { case: id }), [id]);
+  if (isFamilyMissing(error)) return <FamilyMissing href="#/pruebas" t={t} />;
+  if (error) return <div className="space-y-2"><ErrorBox error={error} /><button className="btn" type="button" onClick={reload}>{t("retry")}</button></div>;
+  if (!data) return <Spinner />;
+  const run = query.get("run");
+  const target = new URLSearchParams({ case: id, model: query.get("model") || "", repeat: query.get("repeat") || "0" });
+  const resultHref = run ? "#/ejecutar/" + encodeURIComponent(run) + "?" + target : undefined;
+  return <SuiteDetail id={data.case.suite_id} focusCase={id} resultHref={resultHref} />;
+}
+
+export default function Pruebas({ param, query }) {
   const { t, version, changed } = useApp();
   const [category, setCategory] = useState("");
   const [creating, setCreating] = useState(false);
   const [benchmark, setBenchmark] = useState(false);
   const [checking, setChecking] = useState(false);
   const { data, error, loading } = useLoad(() => api.call("suites_list", {}), [version]);
+  if (param && query?.get("item") === "case") return <CaseRoute id={param} query={query} />;
   if (param) return <SuiteDetail id={param} />;
   const suites = (data?.suites || []).filter((s) => !category || s.category === category);
   return (

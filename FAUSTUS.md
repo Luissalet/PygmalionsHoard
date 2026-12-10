@@ -9,6 +9,7 @@ El catálogo MCP reúne entrenamiento, evaluación y controles de los módulos. 
 - El detalle de una ejecución permite preparar otra con la selección y los ajustes guardados. Las herramientas `run_status` y `run_start` ofrecen esos datos y el arranque por MCP.
 - `dataset_memory_search` recupera extractos con sus direcciones de origen. `dataset_publish` envía una ficha de la versión con su dirección, tipo, huella y recuentos, sin enviar los registros.
 - `run_report_targets` lista los proyectos disponibles y los informes vinculados a una ejecución. `run_report_save` guarda un resumen Markdown en el proyecto y devuelve su dirección de familia.
+- Cada caso de evaluación tiene una dirección de familia. Desde una fila de resultados se llega al caso y se vuelve a la misma medición.
 - Los resultados guardados pueden descargarse en CSV o JSON mediante `run_results_export`.
 
 Los argumentos de las herramientas están en [la documentación de la API](docs/API.md) y [la API de evaluación](docs/evaluation/API.md).

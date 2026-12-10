@@ -441,6 +441,8 @@ const D = {
   run_report_targets_fail: ["No se han podido consultar los proyectos.", "Projects could not be loaded."],
   run_report_saved: ["Informe guardado", "Report saved"],
   run_report_unlinked: ["El informe está guardado. No se pudo enlazar desde la ejecución.", "The report is saved. It could not be linked from the run."],
+  open_source_case: ["Abrir caso original", "Open original case"],
+  back_to_result: ["Volver al resultado", "Back to result"],
   run_copy_settings: ["Preparar otra ejecución", "Prepare another run"],
   run_unavailable: ["Ya no disponibles: {names}", "No longer available: {names}"],
   run_no_suites: ["Aún no hay suites.", "There are no suites yet."],

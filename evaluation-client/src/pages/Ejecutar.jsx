@@ -203,29 +203,47 @@ function History() {
 }
 
 // ------------------------------------------------------------------ one run
-function ResultRow({ r, runId }) {
+function ResultRow({ r, runId, targeted }) {
   const { t, lang } = useApp();
   const [open, setOpen] = useState(false);
   const [full, setFull] = useState(null);
   const [error, setError] = useState(null);
-  const expand = async () => {
-    const next = !open;
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const row = useRef(null);
+  const expand = async (next = !open) => {
     setOpen(next);
-    if (next && !full) {
+    if (next && !loaded && !loading) {
+      setLoading(true);
+      setError(null);
       try {
         const res = await api.call("run_results", { run: runId, model: r.contestant, case: r.case, include_output: true, limit: 50 });
-        setFull(res.results.find((x) => x.id === r.id) || res.results[0] || null);
+        setFull(res.results.find((result) => result.case === r.case && result.contestant === r.contestant && result.repeat === r.repeat) || null);
+        setLoaded(true);
       } catch (e) {
         setError(e);
+      } finally {
+        setLoading(false);
       }
     }
   };
+  useEffect(() => {
+    if (!targeted) return undefined;
+    expand(true);
+    const frame = requestAnimationFrame(() => {
+      row.current?.scrollIntoView({ block: "center" });
+      row.current?.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [targeted]); // eslint-disable-line react-hooks/exhaustive-deps
+  const back = new URLSearchParams({ run: runId, model: r.contestant, repeat: String(r.repeat) });
+  const caseHref = "#/pruebas/" + encodeURIComponent(r.case) + "?item=case&" + back;
   const verdict = r.skipped ? "skip" : r.unavailable ? "unavailable" : r.judge_pending ? "judge" : r.error ? "error" : r.truncated ? "truncated" : r.passed ? "pass" : "fail";
   const chip = { pass: "chip-ok", fail: "chip-danger", error: "chip-danger", skip: "", unavailable: "chip-amber", judge: "chip-amber", truncated: "chip-amber" }[verdict];
   return (
     <>
-      <tr>
-        <td style={{ overflowWrap: "anywhere" }}><button type="button" className="btn-link" style={{ textAlign: "left" }} onClick={expand} aria-expanded={open}>{r.title}</button></td>
+      <tr ref={row} tabIndex={targeted ? -1 : undefined}>
+        <td style={{ overflowWrap: "anywhere" }}><button type="button" className="btn-link" style={{ textAlign: "left" }} onClick={() => expand()} aria-expanded={open}>{r.title}</button></td>
         <td className="help">{r.contestant_name}</td>
         <td><Chip className={chip} title={r.truncated ? t("truncated_hint") : undefined}>{t(`res_${verdict}`)}</Chip>{r.self_judged && <Chip className="chip-amber">{t("self_judged")}</Chip>}</td>
         <td className="r num">{r.skipped ? "—" : num(r.score, 2, lang)}</td>
@@ -237,9 +255,12 @@ function ResultRow({ r, runId }) {
         <tr>
           <td colSpan={7}>
             <div className="space-y-2">
+              <a className="btn btn-sm" href={caseHref}>{t("open_source_case")}</a>
               <ErrorBox error={error} />
               {r.error && <Failure m={r.error} className="banner banner-danger" />}
-              {!full && !error && <Spinner />}
+              {loading && <Spinner />}
+              {loaded && !full && <p className="help" role="status">{t("no_results")}</p>}
+              {error && <button className="btn btn-sm" type="button" onClick={() => expand(true)}>{t("retry")}</button>}
               {full && (
                 <>
                   <div className="pre">{full.output || t("empty_output")}{full.output_truncated ? "\n…" : ""}</div>
@@ -298,7 +319,7 @@ function DiscardModal({ run, onClose, onDone }) {
   );
 }
 
-function RunDetail({ id }) {
+function RunDetail({ id, query }) {
   const { t, lang, changed, notify, confirm, version } = useApp();
   const [discarding, setDiscarding] = useState(false);
   const [run, setRun] = useState(null);
@@ -350,6 +371,10 @@ function RunDetail({ id }) {
   const restore = () => act("restore", async () => { await api.call("run_restore", { run: id }); notify(t("run_restored")); changed(); pull(); });
 
   const shown = useMemo(() => results.filter((r) => (!filter.contestant || r.contestant === filter.contestant) && (!filter.failed || (!r.passed && !r.skipped))), [results, filter]);
+  const target = query.get("case") && shown.find((result) =>
+    result.case === query.get("case") && result.contestant === query.get("model") && String(result.repeat) === query.get("repeat"));
+  const visible = shown.slice(-600);
+  if (target && !visible.includes(target)) visible.unshift(target);
 
   if (!run && isFamilyMissing(error)) return <FamilyMissing href="#/ejecutar" t={t} />;
   if (!run) return <div className="space-y-3"><a href="#/ejecutar" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_run")}</a><ErrorBox error={error} />{!error && <Spinner />}</div>;
@@ -415,7 +440,7 @@ function RunDetail({ id }) {
           <div className="panel scroll-x" style={{ padding: 0 }}>
             <table className="tbl">
               <thead><tr><th>{t("case")}</th><th>{t("model")}</th><th>{t("status")}</th><th className="r">{t("score")}</th><th className="r">{t("latency")}</th><th className="r">tok/s</th><th className="r">tokens</th></tr></thead>
-              <tbody>{shown.slice(-600).map((r) => <ResultRow key={r.id} r={r} runId={id} />)}</tbody>
+              <tbody>{visible.map((r) => <ResultRow key={r.id} r={r} runId={id} targeted={r === target} />)}</tbody>
             </table>
           </div>
         )}
@@ -436,7 +461,7 @@ function NewRunFromSaved({ id, query }) {
 export default function Ejecutar({ param, query }) {
   const { t } = useApp();
   if (param && param.startsWith("lj_")) return <LogitRunDetail key={param} id={param} />;
-  if (param) return <RunDetail key={param} id={param} />;
+  if (param) return <RunDetail key={param} id={param} query={query} />;
   const mode = query.get("judge") === "logit" ? "logit" : "suites";
   const from = query.get("from");
   const setMode = (m) => { window.location.hash = m === "logit" ? "#/ejecutar?judge=logit" : "#/ejecutar"; };

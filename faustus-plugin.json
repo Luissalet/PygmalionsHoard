@@ -119,6 +119,7 @@
       {"uri": "hoard://pygmalion/dataset/{id}", "path": "/training/#/datasets/{id}"},
       {"uri": "hoard://pygmalion/capture/{id}", "path": "/training/#/captura/{id}"},
       {"uri": "hoard://galton/run/{id}", "path": "/evaluation/#/ejecutar/{id}"},
+      {"uri": "hoard://galton/case/{id}", "path": "/evaluation/#/pruebas/{id}?item=case"},
       {"uri": "hoard://galton/suite/{id}", "path": "/evaluation/#/pruebas/{id}"},
       {"uri": "hoard://galton/matrix/{id}", "path": "/evaluation/#/arneses/{id}"},
       {"uri": "hoard://galton/brief-run/{id}", "path": "/evaluation/#/encargos/{id}"},

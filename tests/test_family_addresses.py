@@ -24,6 +24,7 @@ CASES = [
     ("hoard://pygmalion/dataset/d_1", None, "/training/#/datasets/d_1"),
     ("hoard://pygmalion/capture/s%201", None, "/training/#/captura/s%201"),
     ("hoard://galton/run/r_9", None, "/evaluation/#/ejecutar/r_9"),
+    ("hoard://galton/case/k_3", None, "/evaluation/#/pruebas/k_3?item=case"),
     ("hoard://galton/suite/rapida", None, "/evaluation/#/pruebas/rapida"),
     ("hoard://galton/matrix/m_1", None, "/evaluation/#/arneses/m_1"),
     ("hoard://galton/brief-run/b_1", None, "/evaluation/#/encargos/b_1"),
