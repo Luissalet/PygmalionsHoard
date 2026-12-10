@@ -507,6 +507,34 @@ Annotations: readOnlyHint, idempotentHint.
 | `model` (string) | no | Model id or name; empty selects every model. |
 | `only_failed` (boolean) | no | Match the run page: not passed and not skipped, including pending/unavailable. |
 
+## `run_report_targets`
+
+Find projects and previous evaluation reports. Buscar destinos del informe.
+
+Lists projects available to this app and reports already linked to the run.
+Sinónimos: proyectos, informes de evaluación, archivos
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `run` (string) | no | Run id (r_…). Empty: the running one, else the latest. |
+
+## `run_report_save`
+
+Save an evaluation report in a family project. Guardar informe en un proyecto.
+
+Uploads a Markdown summary, registers the file and links it to the saved run.
+Sinónimos: enviar informe, guardar evaluación, crear nota técnica
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `run` (string) | no | Run id (r_…). Empty: the running one, else the latest. |
+| `project` (string) | yes | Atlas project id to receive the report. |
+| `lang` (es \| en) | no | Language of the report headings. |
+
 ## `run_regression_suite`
 
 Create a regression suite from scored failures. Crear una suite de regresión.

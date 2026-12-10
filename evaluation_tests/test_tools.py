@@ -861,6 +861,43 @@ def test_results_export_all_selected_rows_and_native_precision(svc):
     assert list(csv.DictReader(io.StringIO(zero["csv_text"]))) == []
 
 
+def test_save_run_report_in_family_project(svc, monkeypatch):
+    import base64
+
+    from galton_hoard.hoard_link import fam_refs, fam_workspace
+
+    run = svc.store.create_run(label="Synthetic comparison", state="done")
+    origin = f"hoard://galton/run/{run['id']}"
+    destination = "hoard://atlas/file/synthetic-report"
+    calls = []
+
+    def workspace(tool, args, **kwargs):
+        if tool == "projects":
+            return {"projects": [{"id": "p_synthetic", "name": "Synthetic project"}]}
+        assert tool == "file_upload"
+        calls.append(args)
+        return {"ok": True, "file": {"id": "synthetic-report", "uri": destination}}
+
+    links = []
+    def link(source, target, rel, **kwargs):
+        links.append({"from": source, "to": target, "rel": rel})
+        return {"ok": True}
+
+    monkeypatch.setattr(fam_workspace, "call", workspace)
+    monkeypatch.setattr(fam_refs, "link", link)
+    monkeypatch.setattr(fam_refs, "around", lambda uri, **kwargs: {"ok": True, "edges": links})
+    args = {"run": run["id"], "project": "p_synthetic"}
+    result = call(svc, "run_report_save", **args)
+    assert result["ok"] and result["linked"] and result["result"]["uri"] == destination
+    assert call(svc, "run_report_save", **args)["result"] == result["result"]
+    first, second = calls
+    assert first["upload_id"] == second["upload_id"]
+    text = base64.b64decode(first["data"]).decode()
+    assert origin in text and "Synthetic comparison" in text and "Aprobados: 0" in text
+    listed = call(svc, "run_report_targets", run=run["id"])
+    assert destination in listed["reports"] and listed["projects"][0]["id"] == args["project"]
+
+
 def test_regression_suite_copies_each_scored_failure_with_the_current_case(svc):
     model = add_gguf(svc, "Example")
     other = add_gguf(svc, "Other")

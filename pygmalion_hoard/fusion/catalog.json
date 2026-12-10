@@ -5503,6 +5503,73 @@
     "module": "evaluation"
   },
   {
+    "name": "run_report_targets",
+    "description": "Find projects and previous evaluation reports. Buscar destinos del informe.\nLists projects available to this app and reports already linked to the run.\nSinónimos: proyectos, informes de evaluación, archivos",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "run": {
+          "default": "",
+          "description": "Run id (r_…). Empty: the running one, else the latest.",
+          "maxLength": 60,
+          "title": "Run",
+          "type": "string"
+        }
+      },
+      "title": "RunRef",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "run_report_save",
+    "description": "Save an evaluation report in a family project. Guardar informe en un proyecto.\nUploads a Markdown summary, registers the file and links it to the saved run.\nSinónimos: enviar informe, guardar evaluación, crear nota técnica",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "run": {
+          "default": "",
+          "description": "Run id (r_…). Empty: the running one, else the latest.",
+          "maxLength": 60,
+          "title": "Run",
+          "type": "string"
+        },
+        "project": {
+          "description": "Atlas project id to receive the report.",
+          "minLength": 1,
+          "title": "Project",
+          "type": "string"
+        },
+        "lang": {
+          "default": "es",
+          "description": "Language of the report headings.",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Lang",
+          "type": "string"
+        }
+      },
+      "required": [
+        "project"
+      ],
+      "title": "RunReportArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
     "name": "run_regression_suite",
     "description": "Create a regression suite from scored failures. Crear una suite de regresión.\nCopies the current saved cases once each, including their checkers and references. Excludes execution errors, discarded runs, skipped cases and cases still waiting for a judge. Returns a null suite when no saved case qualifies.\nSinónimos: suite de regresión, repetir fallos, casos suspendidos",
     "annotations": {

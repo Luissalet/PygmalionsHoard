@@ -3,6 +3,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { answers } from "../copilot-context.js";
 import { ErrorBox } from "./ui.jsx";
+import RunReport from "./RunReport.jsx";
 import RegressionSuite from "./RegressionSuite.jsx";
 
 export default function ResultsExport({ runId, runLabel, model, onlyFailed, modelName }) {
@@ -69,6 +70,7 @@ export default function ResultsExport({ runId, runLabel, model, onlyFailed, mode
       <p className="help">{t("results_export_scope", { model: modelName || t("all_models"), filter: onlyFailed ? t("only_failed") : t("results_all_states") })}</p>
       <p className="help">{t("results_export_help")}</p>
       <ErrorBox error={error} />
+      <RunReport key={runId} runId={runId} />
       <RegressionSuite key={identity} runId={runId} runLabel={runLabel} model={model} modelName={modelName} />
       {data && <div className="space-y-2" role="status">
         <p>{t("results_export_count", { n: data.count })}</p>

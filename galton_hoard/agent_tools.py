@@ -5,7 +5,9 @@ Everything a model wrote, and every imported file, is untrusted data: tools retu
 
 from __future__ import annotations
 
+import base64
 import contextlib
+import hashlib
 import contextvars
 from pathlib import Path
 from typing import Any, Callable, Literal, Optional, Union
@@ -22,6 +24,7 @@ from .routes import TASKS
 from .runner import RUN_DEFAULTS
 from .services import Services
 from .store import LIVE, OUTPUT_CAP
+from .hoard_link import fam_refs, fam_workspace
 from .suites import CATEGORIES
 from .watch import SMOKE_SUITE
 
@@ -304,6 +307,11 @@ class RunRegressionSuiteArgs(BaseModel):
     run: str = Field(..., min_length=1, max_length=60, description="Saved evaluation run id.")
     model: str = Field("", description="Contestant id from that run; empty uses every contestant.")
     name: str = Field("", max_length=120, description="Name for the new regression suite.")
+
+
+class RunReportArgs(RunRef):
+    project: str = Field(..., min_length=1, description="Atlas project id to receive the report.")
+    lang: Literal["es", "en"] = Field("es", description="Language of the report headings.")
 
 
 class MeasureNewArgs(BaseModel):
@@ -749,6 +757,51 @@ def run_run_regression_suite(svc: Services, a: RunRegressionSuiteArgs) -> dict[s
                 reference=case["reference"], max_tokens=row["max_tokens"], min_context=case["min_context"],
             )
     return {"suite": svc.suite_card({**suite, "cases": len(rows)}), "count": len(rows)}
+
+
+def run_report_targets(svc: Services, a: RunRef) -> dict[str, Any]:
+    run = _run(svc, a.run)
+    uri = f"hoard://galton/run/{run['id']}"
+    targets = fam_workspace.call("projects", {"state": "active"}, timeout_s=6)
+    if not targets.get("ok", True):
+        return {"ok": False, "reason": targets.get("kind"), "projects": [], "reports": []}
+    references = fam_refs.around(uri, depth=1)
+    reports = [
+        edge["to"] for edge in references.get("edges", [])
+        if edge.get("from") == uri and edge.get("rel") == "derived_report" and edge.get("to")
+    ]
+    projects = [{"id": project["id"], "name": project["name"]} for project in targets.get("projects", [])]
+    return {"ok": True, "projects": projects, "reports": reports}
+
+
+def run_report_save(svc: Services, a: RunReportArgs) -> dict[str, Any]:
+    run = _run(svc, a.run)
+    uri = f"hoard://galton/run/{run['id']}"
+    counts = svc.store.count_results(run["id"])
+    heading, origin, state, total, passed, errors, skipped = (
+        ("Informe de evaluación", "Origen", "Estado", "Resultados", "Aprobados", "Errores", "Omitidos")
+        if a.lang == "es" else ("Evaluation report", "Source", "State", "Results", "Passed", "Errors", "Skipped")
+    )
+    label = " ".join(str(run["label"]).split())
+    text = (
+        f"# {heading}\n\n{label}\n\n"
+        f"- {origin}: {uri}\n- {state}: {run['state']}\n"
+        f"- {total}: {counts['n']}\n- {passed}: {counts['passed']}\n"
+        f"- {errors}: {counts['errors']}\n- {skipped}: {counts['skipped']}\n"
+    ).encode("utf-8")
+    sha = hashlib.sha256(text).hexdigest()
+    filename = f"evaluation-{run['id']}.md"
+    upload_id = hashlib.sha256(f"{a.project}:{run['id']}:{sha}".encode()).hexdigest()
+    reply = fam_workspace.call("file_upload", {
+        "project_id": a.project, "upload_id": upload_id, "name": filename,
+        "size": len(text), "offset": 0, "data": base64.b64encode(text).decode("ascii"),
+    }, timeout_s=15)
+    file = reply.get("file") or {}
+    if not reply.get("ok") or not file.get("id"):
+        return {"ok": False, "reason": reply.get("kind") or "atlas_upload_failed"}
+    destination = file.get("uri") or f"hoard://atlas/file/{file['id']}"
+    link = fam_refs.link(uri, destination, "derived_report", from_label=label, to_label=filename)
+    return {"ok": True, "result": {"uri": destination, "revision": file.get("sha256") or sha}, "linked": link.get("ok", False)}
 
 
 def run_run_status(svc: Services, a: RunRef) -> dict[str, Any]:
@@ -2017,6 +2070,14 @@ TOOLS: list[Tool] = [
                                   "The normal assistant context cap still applies; use the uncapped UI for a complete large download.",
                                   "exportar evaluación, descargar tabla, métricas por caso, csv, json"),
          RunResultsExportArgs, ann(True), run_run_results_export),
+    Tool("run_report_targets", _d("Find projects and previous evaluation reports. Buscar destinos del informe.",
+                                  "Lists projects available to this app and reports already linked to the run.",
+                                  "proyectos, informes de evaluación, archivos"),
+         RunRef, ann(True), run_report_targets),
+    Tool("run_report_save", _d("Save an evaluation report in a family project. Guardar informe en un proyecto.",
+                               "Uploads a Markdown summary, registers the file and links it to the saved run.",
+                               "enviar informe, guardar evaluación, crear nota técnica"),
+         RunReportArgs, ann(False, idempotent=True), run_report_save),
     Tool("run_regression_suite", _d("Create a regression suite from scored failures. Crear una suite de regresión.",
                                     "Copies the current saved cases once each, including their checkers and references. "
                                     "Excludes execution errors, discarded runs, skipped cases and cases still waiting for a judge. "
