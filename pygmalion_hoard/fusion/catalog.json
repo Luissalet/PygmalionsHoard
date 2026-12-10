@@ -10367,5 +10367,256 @@
       "type": "object"
     },
     "module": "evaluation"
+  },
+  {
+    "name": "evaluate_procedure_pair",
+    "description": "Evaluate two procedures on the same cases for Dorian. Evaluar dos procedimientos.\nDorian's family contract: procedures A and B, cases (input and expected file) and success checks, all as Atlas file references. Each procedure is applied to each input with the local model; the JSON answer is checked (field as JSON pointer or dotted path; eq, contains, gte) or, without checks, compared with the expected file. A JSON report is filed in the request's Atlas project. Answers pending at once; the same request_id always gives the same receipt (read it with family_delivery_get).\nSinónimos: comparar procedimientos, casos de prueba, A/B, criterio de éxito, Dorian",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "$defs": {
+        "Case": {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Key",
+              "type": "string"
+            },
+            "input": {
+              "$ref": "#/$defs/Ref"
+            },
+            "expected": {
+              "$ref": "#/$defs/Ref"
+            }
+          },
+          "required": [
+            "key",
+            "input",
+            "expected"
+          ],
+          "title": "Case",
+          "type": "object"
+        },
+        "Check": {
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Key",
+              "type": "string"
+            },
+            "field": {
+              "maxLength": 500,
+              "title": "Field",
+              "type": "string"
+            },
+            "op": {
+              "enum": [
+                "eq",
+                "contains",
+                "gte"
+              ],
+              "title": "Op",
+              "type": "string"
+            },
+            "expected": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Expected"
+            }
+          },
+          "required": [
+            "key",
+            "field",
+            "op"
+          ],
+          "title": "Check",
+          "type": "object"
+        },
+        "Pair": {
+          "additionalProperties": false,
+          "properties": {
+            "left": {
+              "$ref": "#/$defs/Ref"
+            },
+            "right": {
+              "$ref": "#/$defs/Ref"
+            }
+          },
+          "required": [
+            "left",
+            "right"
+          ],
+          "title": "Pair",
+          "type": "object"
+        },
+        "ProcedurePayload": {
+          "additionalProperties": false,
+          "properties": {
+            "cases": {
+              "items": {
+                "$ref": "#/$defs/Case"
+              },
+              "maxItems": 50,
+              "minItems": 1,
+              "title": "Cases",
+              "type": "array"
+            },
+            "variants": {
+              "$ref": "#/$defs/Pair"
+            },
+            "success": {
+              "items": {
+                "$ref": "#/$defs/Check"
+              },
+              "maxItems": 50,
+              "title": "Success",
+              "type": "array"
+            }
+          },
+          "required": [
+            "cases",
+            "variants"
+          ],
+          "title": "ProcedurePayload",
+          "type": "object"
+        },
+        "Ref": {
+          "additionalProperties": false,
+          "properties": {
+            "uri": {
+              "maxLength": 2000,
+              "minLength": 1,
+              "title": "Uri",
+              "type": "string"
+            },
+            "revision": {
+              "maxLength": 300,
+              "title": "Revision",
+              "type": "string"
+            },
+            "locator": {
+              "anyOf": [
+                {
+                  "maxLength": 500,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "default": null,
+              "title": "Locator"
+            }
+          },
+          "required": [
+            "uri",
+            "revision"
+          ],
+          "title": "Ref",
+          "type": "object"
+        }
+      },
+      "additionalProperties": false,
+      "properties": {
+        "v": {
+          "const": 1,
+          "title": "V",
+          "type": "integer"
+        },
+        "request_id": {
+          "description": "Dorian's request id; the same id gives the same receipt.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        },
+        "flow_id": {
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Flow Id",
+          "type": "string"
+        },
+        "origin": {
+          "$ref": "#/$defs/Ref"
+        },
+        "scope": {
+          "additionalProperties": {
+            "type": "string"
+          },
+          "title": "Scope",
+          "type": "object"
+        },
+        "project": {
+          "$ref": "#/$defs/Ref"
+        },
+        "payload": {
+          "$ref": "#/$defs/ProcedurePayload"
+        }
+      },
+      "required": [
+        "v",
+        "request_id",
+        "flow_id",
+        "origin",
+        "scope",
+        "project",
+        "payload"
+      ],
+      "title": "ProcedureRequest",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "family_delivery_get",
+    "description": "Read the receipt of a procedure evaluation by its request id. Recibo de una evaluación.\npending, done (with the report and each case's result for A and B) or failed (with a code and whether a retry may help); missing for an id never received.\nSinónimos: estado del envío, recibo, Dorian",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "additionalProperties": false,
+      "properties": {
+        "request_id": {
+          "description": "Request id of an evaluation sent to this app.",
+          "maxLength": 200,
+          "minLength": 1,
+          "title": "Request Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "request_id"
+      ],
+      "title": "DeliveryQuery",
+      "type": "object"
+    },
+    "module": "evaluation"
   }
 ]

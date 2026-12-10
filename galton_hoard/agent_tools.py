@@ -14,7 +14,7 @@ from typing import Any, Callable, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
-from . import ifmtbench, importer, placement, suites as suite_lib
+from . import ifmtbench, importer, placement, procedure_pairs, suites as suite_lib
 from .arena import VOTES
 from .errors import GaltonError
 from .hoard_link.agentkit import MAX_RESULT_BYTES, Empty, Tool, ann, cap_result, tool_catalog as _catalog, uncapped as shared_uncapped
@@ -2402,6 +2402,19 @@ TOOLS: list[Tool] = [
                            "exact sign test, the change of every piece's measures, where the failures moved, and what differs between the two pipelines.",
                            "comparar configuraciones, tamaño de fragmento, con y sin reordenador, antes y después"),
          RagCompareArgs, ann(True), lambda s, a: cap_result(s.ragbench.compare(a.a, a.b))),
+    Tool("evaluate_procedure_pair", _d("Evaluate two procedures on the same cases for Dorian. Evaluar dos procedimientos.",
+                                       "Dorian's family contract: procedures A and B, cases (input and expected file) and success checks, all "
+                                       "as Atlas file references. Each procedure is applied to each input with the local model; the JSON "
+                                       "answer is checked (field as JSON pointer or dotted path; eq, contains, gte) or, without checks, compared "
+                                       "with the expected file. A JSON report is filed in the request's Atlas project. Answers pending at once; "
+                                       "the same request_id always gives the same receipt (read it with family_delivery_get).",
+                                       "comparar procedimientos, casos de prueba, A/B, criterio de éxito, Dorian"),
+         procedure_pairs.ProcedureRequest, ann(False, idempotent=True),
+         lambda s, a: procedure_pairs.for_services(s).receive(a)),
+    Tool("family_delivery_get", _d("Read the receipt of a procedure evaluation by its request id. Recibo de una evaluación.",
+                                   "pending, done (with the report and each case's result for A and B) or failed (with a code and whether "
+                                   "a retry may help); missing for an id never received.", "estado del envío, recibo, Dorian"),
+         procedure_pairs.DeliveryQuery, ann(True), lambda s, a: procedure_pairs.for_services(s).delivery_get(a.request_id)),
 ]
 TOOLS_BY_NAME = {t.name: t for t in TOOLS}
 assert len(TOOLS_BY_NAME) == len(TOOLS)

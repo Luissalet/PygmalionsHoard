@@ -2014,6 +2014,38 @@ Annotations: readOnlyHint, idempotentHint.
 | `a` (string) | yes | The baseline run. |
 | `b` (string) | yes | The run compared with it (another fragment size, with a reranker, another model...). |
 
+## `evaluate_procedure_pair`
+
+Evaluate two procedures on the same cases for Dorian. Evaluar dos procedimientos.
+
+Dorian's family contract: procedures A and B, cases (input and expected file) and success checks, all as Atlas file references. Each procedure is applied to each input with the local model; the JSON answer is checked (field as JSON pointer or dotted path; eq, contains, gte) or, without checks, compared with the expected file. A JSON report is filed in the request's Atlas project. Answers pending at once; the same request_id always gives the same receipt (read it with family_delivery_get).
+Sinónimos: comparar procedimientos, casos de prueba, A/B, criterio de éxito, Dorian
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `v` (integer) | yes |  |
+| `request_id` (string) | yes | Dorian's request id; the same id gives the same receipt. |
+| `flow_id` (string) | yes |  |
+| `origin` () | yes |  |
+| `scope` (object) | yes |  |
+| `project` () | yes |  |
+| `payload` () | yes |  |
+
+## `family_delivery_get`
+
+Read the receipt of a procedure evaluation by its request id. Recibo de una evaluación.
+
+pending, done (with the report and each case's result for A and B) or failed (with a code and whether a retry may help); missing for an id never received.
+Sinónimos: estado del envío, recibo, Dorian
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `request_id` (string) | yes | Request id of an evaluation sent to this app. |
+
 ## REST routes for the UI
 
 - `GET /api/health`, `GET /api/status`

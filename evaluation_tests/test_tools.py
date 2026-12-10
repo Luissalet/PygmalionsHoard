@@ -992,6 +992,16 @@ def test_rag_pipeline_bench_from_a_corpus_to_a_comparison(svc):
     assert call(svc, "rag_set_delete", set=sid, confirm=True)["deleted"] == sid and call(svc, "rag_sets")["count"] == 0
 
 
+def test_dorian_procedure_receipts_through_the_catalogue(svc):
+    # The whole exchange, with a fake hub, is in test_procedure_pairs.py.
+    assert call(svc, "family_delivery_get", request_id="never-sent") == {"status": "missing", "request_id": "never-sent"}
+    ref = {"uri": "hoard://atlas/file/x", "revision": "r1"}
+    sent = call(svc, "evaluate_procedure_pair", v=1, request_id="no-project", flow_id="no-project", origin=ref, scope={},
+                project=ref, payload={"variants": {"left": ref, "right": ref},
+                                      "cases": [{"key": "k", "input": ref, "expected": ref}], "success": []})
+    assert sent == {"status": "failed", "request_id": "no-project", "code": "atlas_project_missing", "retryable": False}
+
+
 def test_every_tool_was_called():
     missing = sorted(set(TOOLS_BY_NAME) - CALLED)
     assert not missing, f"tools never called in this module: {missing}"
