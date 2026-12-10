@@ -4,6 +4,7 @@ import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { compact, num, seconds, splitList } from "../format.js";
 import { Histogram } from "../components/charts.jsx";
+import MemorySources from "../components/MemorySources.jsx";
 import { Busy, Check, Chip, Empty, ErrorBox, Field, Icon, ICONS, KV, Modal, PageHead, Rel, Section, Seg, Tabs, useBusy, useLoad } from "../components/ui.jsx";
 import { useTool } from "../components/hooks.js";
 import { useCopilotForm, useCopilotObject, useCopilotPart } from "../copilot-hooks.js";
@@ -203,7 +204,7 @@ export function OpsForm({ value, onChange }) {
 const DEFAULT_SPLIT = { eval_pct: 5, min_eval: 20, seed: 42 };
 
 function Builder({ existing, onClose, onDone }) {
-  const { t, notify, changed } = useApp();
+  const { t, lang, notify, changed } = useApp();
   const [busy, run] = useBusy();
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
@@ -244,11 +245,12 @@ function Builder({ existing, onClose, onDone }) {
         {sources.map((s, i) => (
           <div key={i} className="panel panel-tight flex items-center gap-2">
             <Chip className="chip-accent">{t(`src_${s.type}`)}</Chip>
-            <span className="trunc min-w-0 flex-1">{sourceSummary(s, t)}</span>
+            <span className="trunc min-w-0 flex-1">{s.label ? <FamilyText text={s.label} lang={lang} /> : sourceSummary(s, t)}</span>
             <button type="button" className="btn btn-sm" onClick={() => setSources(sources.filter((_, j) => j !== i))} aria-label={t("remove")}><Icon d={ICONS.x} size={12} /></button>
           </div>
         ))}
-        <SourceForm onAdd={(spec) => setSources([...sources, spec])} />
+        <SourceForm onAdd={(spec) => setSources((sources) => [...sources, spec])} />
+        <MemorySources sources={sources} onAdd={(spec) => setSources((sources) => [...sources, spec])} />
       </div>
       <div className="space-y-2">
         <h3>{t("operations")}</h3>
@@ -420,6 +422,10 @@ function DatasetDetail({ id, onGone }) {
   if (!data) return <div className="help">{error ? <ErrorBox error={error} /> : t("loading")}</div>;
   const ds = data.dataset;
   const v = data.version;
+  const publishVersion = () => run("publish", async () => {
+    const result = await api.call("dataset_publish", { dataset: v.id });
+    notify(t(result.ok ? "dataset_published" : result.queued ? "dataset_publish_queued" : "memory_failed"));
+  });
   const buildSuite = () => run("suite", async () => {
     const { suite } = await api.call("dataset_build_suite", { dataset: v.id });
     window.location.href = "/evaluation/#/pruebas/" + encodeURIComponent(suite.id);
@@ -486,6 +492,7 @@ function DatasetDetail({ id, onGone }) {
             {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
             <Busy className="btn btn-sm" busy={busy.export} disabled={!v.train} onClick={() => downloadPartition("train")}>{t("dataset_export_train")}</Busy>
             <Busy className="btn btn-sm" busy={busy.export} disabled={!v.eval} onClick={() => downloadPartition("eval")}>{t("dataset_export_eval")}</Busy>
+            <Busy className="btn btn-sm" busy={busy.publish} onClick={publishVersion}>{t("dataset_publish")}</Busy>
           </div>
           <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(v.recipe, null, 2)}</pre></details>
         </div>

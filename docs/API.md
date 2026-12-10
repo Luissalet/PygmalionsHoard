@@ -118,6 +118,36 @@ Annotations: readOnlyHint, idempotentHint.
 | `offset` (integer) | no | Partition offset for paged reads. |
 | `limit` (integer/null) | no | Records to export. The UI can request the complete partition. |
 
+## `dataset_memory_search`
+
+Find central memory excerpts for a dataset. Buscar extractos en la memoria central.
+
+Returns excerpts with their original addresses, suitable for dataset_create sources.
+Sinónimos: buscar en la familia, extractos, referencias
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `query` (string) | yes | Words to look for in central memory. |
+| `scope` (object/null) | no | Optional central memory scope. |
+| `limit` (integer) | no | Number of excerpts to return. |
+
+## `dataset_publish`
+
+Publish a dataset version card to memory. Publicar una ficha en la memoria central.
+
+Publishes aggregate metadata under the version URI. Never sends the dataset rows.
+Sinónimos: memoria central, compartir ficha, publicar versión
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dataset` (string) | yes | Dataset id or name (or a version id). |
+| `n` (integer/null) | no | Version number; the latest when omitted. |
+| `scope` (object/null) | no | Optional destination scope in central memory. |
+
 ## `dataset_build_suite`
 
 Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.

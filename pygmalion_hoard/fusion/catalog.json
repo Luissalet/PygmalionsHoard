@@ -319,6 +319,109 @@
     "module": "training"
   },
   {
+    "name": "dataset_memory_search",
+    "description": "Find central memory excerpts for a dataset. Buscar extractos en la memoria central.\nReturns excerpts with their original addresses, suitable for dataset_create sources.\nSinónimos: buscar en la familia, extractos, referencias",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "query": {
+          "description": "Words to look for in central memory.",
+          "minLength": 1,
+          "title": "Query",
+          "type": "string"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional central memory scope.",
+          "title": "Scope"
+        },
+        "limit": {
+          "default": 8,
+          "description": "Number of excerpts to return.",
+          "maximum": 50,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "query"
+      ],
+      "title": "DatasetMemorySearchArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "dataset_publish",
+    "description": "Publish a dataset version card to memory. Publicar una ficha en la memoria central.\nPublishes aggregate metadata under the version URI. Never sends the dataset rows.\nSinónimos: memoria central, compartir ficha, publicar versión",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "description": "Dataset id or name (or a version id).",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Version number; the latest when omitted.",
+          "title": "N"
+        },
+        "scope": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Optional destination scope in central memory.",
+          "title": "Scope"
+        }
+      },
+      "required": [
+        "dataset"
+      ],
+      "title": "DatasetPublishArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
     "name": "dataset_build_suite",
     "description": "Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.\nRequires Evaluation. Builds or reuses the suite for this version without launching a model.\nSinónimos: apartados, partición de evaluación, crear prueba",
     "annotations": {

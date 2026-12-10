@@ -6,6 +6,8 @@ El catálogo MCP reúne entrenamiento, evaluación y controles de los módulos. 
 - En Evaluación, `run_regression_suite` convierte los fallos evaluados de una ejecución en una suite editable. Usa la selección de modelo si se indica y conserva los enunciados, referencias y comprobadores guardados. Devuelve la ficha de la suite creada.
 - En Entrenamiento, `dataset_build_suite` crea o reutiliza una suite con los registros de evaluación de una versión. La suite contiene la dirección de esa versión y se puede preparar sin ejecutar un modelo.
 - `dataset_export` devuelve los registros de entrenamiento o evaluación de una versión en JSONL. La interfaz descarga la partición completa y la herramienta admite paginación.
+- El detalle de una ejecución permite preparar otra con la selección y los ajustes guardados. Las herramientas `run_status` y `run_start` ofrecen esos datos y el arranque por MCP.
+- `dataset_memory_search` recupera extractos con sus direcciones de origen. `dataset_publish` envía una ficha de la versión con su dirección, tipo, huella y recuentos, sin enviar los registros.
 - Los resultados guardados pueden descargarse en CSV o JSON mediante `run_results_export`.
 
 Los argumentos de las herramientas están en [la documentación de la API](docs/API.md) y [la API de evaluación](docs/evaluation/API.md).

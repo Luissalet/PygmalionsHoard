@@ -148,7 +148,7 @@
   },
   "skills": {"slugs": ["model-finetune-and-eval", "eval-harness", "prompt-optimizer", "measured-improvement", "cross-model-review"], "limit": 5},
   "x-knowledge": {
-    "writes": [],
+    "writes": ["dataset"],
     "catalog": {
       "engine": "sqlite",
       "path": "{DATA_DIR}/pygmalion.db",

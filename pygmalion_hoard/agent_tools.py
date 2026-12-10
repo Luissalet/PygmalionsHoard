@@ -5,11 +5,14 @@ Everything the assistant reads from files, datasets, the Hugging Face Hub or oth
 
 from __future__ import annotations
 
+import hashlib
+import json
 from typing import Any, Callable, Literal, Optional, Union
 
 from pydantic import BaseModel, Field
 
 from .errors import PygmalionError
+from .hoard_link import fam_know
 from .hoard_link.agentkit import MAX_RESULT_BYTES, Empty, Tool, ann, cap_result, tool_catalog as _catalog, uncapped
 from .hoard_link.agentkit import call_tool as _call_tool
 from .jobs import KINDS as JOB_KINDS
@@ -85,6 +88,16 @@ class DatasetExportArgs(DatasetRef):
     split: Literal["train", "eval"] = Field(..., description="Partition to export.")
     offset: int = Field(0, ge=0, description="Partition offset for paged reads.")
     limit: Optional[int] = Field(None, ge=1, description="Records to export. The UI can request the complete partition.")
+
+
+class DatasetMemorySearchArgs(BaseModel):
+    query: str = Field(..., min_length=1, description="Words to look for in central memory.")
+    scope: Optional[dict[str, Any]] = Field(None, description="Optional central memory scope.")
+    limit: int = Field(8, ge=1, le=50, description="Number of excerpts to return.")
+
+
+class DatasetPublishArgs(DatasetRef):
+    scope: Optional[dict[str, Any]] = Field(None, description="Optional destination scope in central memory.")
 
 
 class DatasetCreateArgs(BaseModel):
@@ -482,6 +495,33 @@ def run_dataset_export(svc: Services, a: DatasetExportArgs) -> dict[str, Any]:
     return svc.datasets.export_partition(a.dataset, a.n, a.split, a.offset, a.limit)
 
 
+def run_dataset_memory_search(svc: Services, a: DatasetMemorySearchArgs) -> dict[str, Any]:
+    answer = fam_know.recall(a.query, scope=a.scope, limit=a.limit, granularity="passage", timeout_s=6)
+    if not answer["ok"]:
+        return {"ok": False, "reason": answer.get("kind"), "items": []}
+    return {"ok": True, "items": [
+        {"uri": hit["uri"], "locator": hit.get("locator"), "title": hit.get("title"), "snippet": hit["snippet"]}
+        for hit in answer["result"].get("hits", []) if hit.get("uri") and hit.get("snippet")
+    ]}
+
+
+def run_dataset_publish(svc: Services, a: DatasetPublishArgs) -> dict[str, Any]:
+    version = svc.datasets.get_version(a.dataset, a.n)
+    dataset = svc.datasets.get(version["dataset_id"])
+    uri = f"hoard://pygmalion/dataset-version/{version['id']}"
+    item = {
+        "uri": uri, "kind": "dataset", "title": f"{dataset['name']} · v{version['n']}",
+        "source": {"uri": uri},
+        "meta": {key: version[key] for key in ("n", "kind", "sha256", "records", "train", "eval")},
+    }
+    if a.scope:
+        item["scope"] = a.scope
+    key = hashlib.sha256(json.dumps(item, sort_keys=True).encode()).hexdigest()
+    answer = fam_know.remember(item, idempotency_key=key, timeout_s=6)
+    return {"ok": answer["ok"], "uri": uri, "queued": answer.get("queued", False),
+            "reason": answer.get("kind") if not answer["ok"] else None}
+
+
 def run_dataset_create(svc: Services, a: DatasetCreateArgs) -> dict[str, Any]:
     spec = {"name": a.name, "dataset": a.dataset, "description": a.description, "kind": a.kind, "sources": a.sources, "operations": a.operations, "split": a.split}
     return _ops(svc).dataset_create({k: v for k, v in spec.items() if v not in (None, "", [], {})}, a.wait_s)
@@ -699,6 +739,14 @@ TOOLS: list[Tool] = [
                              "Exports usable records without bookkeeping. For large partitions paginate with offset and limit.",
                              "descargar entrenamiento, descargar evaluación, exportar, jsonl"),
          DatasetExportArgs, ann(True), run_dataset_export),
+    Tool("dataset_memory_search", _d("Find central memory excerpts for a dataset. Buscar extractos en la memoria central.",
+                                    "Returns excerpts with their original addresses, suitable for dataset_create sources.",
+                                    "buscar en la familia, extractos, referencias"),
+         DatasetMemorySearchArgs, ann(True), run_dataset_memory_search),
+    Tool("dataset_publish", _d("Publish a dataset version card to memory. Publicar una ficha en la memoria central.",
+                               "Publishes aggregate metadata under the version URI. Never sends the dataset rows.",
+                               "memoria central, compartir ficha, publicar versión"),
+         DatasetPublishArgs, ann(False, idempotent=True), run_dataset_publish),
     Tool("dataset_build_suite", _d("Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.",
                                   "Requires Evaluation. Builds or reuses the suite for this version without launching a model.",
                                   "apartados, partición de evaluación, crear prueba"),

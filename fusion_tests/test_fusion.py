@@ -89,6 +89,34 @@ def test_training_and_evaluation_independent_native_bridge(client, app):
     switch(client,'training',False)
     assert not any(m.app is not None for m in app.state.modules.values())
 
+def test_memory_search_import_and_publish_metadata(client, monkeypatch):
+    from pygmalion_hoard.hoard_link import fam_know
+
+    uri = "hoard://example/document/synthetic"
+    monkeypatch.setattr(fam_know, "recall", lambda query, **kwargs: {
+        "ok": True, "result": {"hits": [{"uri": uri, "title": "Synthetic arithmetic", "snippet": "The example score is ten."}]}
+    })
+    sent = []
+    def remember(item, **kwargs):
+        sent.append(item)
+        return {"ok": True}
+    monkeypatch.setattr(fam_know, "remember", remember)
+    switch(client, "training")
+    hit, = call(client, "dataset_memory_search", {"query": "arithmetic"}).json()["items"]
+    response = call(client, "dataset_create", {"name": "Synthetic memory", "sources": [
+        {"type": "jsonl", "label": hit["uri"], "text": json.dumps({"text": hit["snippet"]})}
+    ]})
+    assert response.status_code == 200
+    version = response.json()["result"]["version"]["id"]
+    result = call(client, "dataset_publish", {"dataset": version}).json()
+    assert result["ok"] and result["uri"].endswith(version)
+    entry, = sent
+    assert entry["kind"] == "dataset" and entry["uri"] == result["uri"]
+    assert entry["meta"]["records"] == 1
+    assert hit["snippet"] not in json.dumps(entry)
+    assert call(client, "dataset_records", {"dataset": version}).json()["records"][0]["source"] == uri
+
+
 def test_export_partitions_can_be_reimported(client):
     switch(client, "training")
     rows = [{"prompt": f"Add one to {i}", "response": str(i + 1)} for i in range(10)]
