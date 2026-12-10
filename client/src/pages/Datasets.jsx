@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing, FamilyText } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { compact, num, seconds, splitList } from "../format.js";
@@ -408,7 +409,7 @@ function Records({ dataset, n, pending, onChanged }) {
 }
 
 function DatasetDetail({ id, onGone }) {
-  const { t, notify, confirm, changed, version } = useApp();
+  const { t, lang, notify, confirm, changed, version } = useApp();
   const [n, setN] = useState("");
   const [busy, run] = useBusy();
   const [ops, setOps] = useState(defaultOps());
@@ -417,6 +418,7 @@ function DatasetDetail({ id, onGone }) {
   useCopilotObject("dataset", id, { n: n || undefined });
   const { data, error, reload } = useLoad(() => api.call("dataset_get", { dataset: id, n: n || undefined }), [id, n, version]);
   useEffect(() => { setN(""); }, [id]);
+  if (!data && isFamilyMissing(error)) return <FamilyMissing t={t} href="#/datasets" />;
   if (!data) return <div className="help">{error ? <ErrorBox error={error} /> : t("loading")}</div>;
   const ds = data.dataset;
   const v = data.version;
@@ -434,7 +436,7 @@ function DatasetDetail({ id, onGone }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 style={{ fontSize: 18 }}>{ds.name}</h2>
+        <h2 style={{ fontSize: 18 }}>{ds.name}<FamilyArrival id={id} title={ds.name} t={t} /></h2>
         <Chip>{ds.kind}</Chip>
         <Rel ts={ds.updated_ts} />
         <div className="ml-auto flex flex-wrap gap-2">
@@ -447,7 +449,7 @@ function DatasetDetail({ id, onGone }) {
           <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove} aria-label={t("delete")}><Icon d={ICONS.trash} size={13} /></Busy>
         </div>
       </div>
-      {ds.description && <p className="help">{ds.description}</p>}
+      {ds.description && <p className="help"><FamilyText text={ds.description} lang={lang} /></p>}
       {showOps && (
         <div className="panel space-y-3">
           <OpsForm value={ops} onChange={setOps} />
@@ -486,7 +488,7 @@ export default function Datasets({ param }) {
     <div className="space-y-6">
       <PageHead title={t("nav_datasets")} subtitle={t("datasets_sub")} actions={<button type="button" className="btn btn-primary" onClick={() => setBuilding(true)}><Icon d={ICONS.plus} size={14} />{t("new_dataset")}</button>} />
       <ErrorBox error={error} />
-      {loading && !data ? <div className="help">{t("loading")}</div> : list.length ? (
+      {loading && !data ? <div className="help">{t("loading")}</div> : (list.length || param) ? (
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-2">
             {list.map((d) => (

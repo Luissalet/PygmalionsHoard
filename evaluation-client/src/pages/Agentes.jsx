@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Failure, Field, Icon, ICONS, Rel, Section, Spinner, useBusy, useLoad } from "../components/ui.jsx";
@@ -198,6 +199,7 @@ function CampaignDetail({ id }) {
   const [busy, act] = useBusy();
   const c = data?.campaign;
   usePoll(reload, 10000, !c || ACTIVE.has(c.state));
+  if (!data && isFamilyMissing(error)) return <FamilyMissing href="#/agentes" t={t} />;
   if (!data) return <div className="space-y-3"><a href="#/agentes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_agents")}</a><ErrorBox error={error} />{loading && !error && <Spinner />}</div>;
   const b = data.board;
   const harnesses = b.harnesses;
@@ -213,7 +215,7 @@ function CampaignDetail({ id }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/agentes" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_agents")}</a>
-        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{c.label || c.name}</h1>
+        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{c.label || c.name}<FamilyArrival id={id} title={c.label || c.name} t={t} /></h1>
         <StateChip state={c.state} />
         <Busy className="btn" busy={busy.sync} onClick={sync}><Icon d={ICONS.refresh} size={14} />{t("ab_sync")}</Busy>
         {ACTIVE.has(c.state) && <Busy className="btn btn-danger" busy={busy.cancel} onClick={cancel}><Icon d={ICONS.stop} size={14} />{t("ab_cancel")}</Busy>}

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FamilyArrival, FamilyMissing, FamilyRelated, FamilyText, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { answers, changedFields, rebase, registerOpen } from "../copilot-context.js";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
@@ -373,7 +374,7 @@ function AnswerCheckModal({ onClose }) {
 
 // ------------------------------------------------------------------ suite detail
 function SuiteDetail({ id }) {
-  const { t, version, changed, notify, confirm } = useApp();
+  const { t, lang, version, changed, notify, confirm } = useApp();
   const [page, setPage] = useState(0);
   const [editing, setEditing] = useState(undefined);
   const [importing, setImporting] = useState(false);
@@ -398,11 +399,12 @@ function SuiteDetail({ id }) {
     window.location.hash = "#/pruebas";
   });
 
+  if (!suite && isFamilyMissing(error)) return <FamilyMissing href="#/pruebas" t={t} />;
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/pruebas" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_tests")}</a>
-        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{suite?.name || "…"}</h1>
+        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{suite?.name || "…"}{suite && <FamilyArrival id={id} title={suite.name} t={t} />}</h1>
         {suite && (
           <>
             <button type="button" className="btn" onClick={duplicate}><Icon d={ICONS.copy} size={14} />{t("duplicate")}</button>
@@ -424,7 +426,7 @@ function SuiteDetail({ id }) {
             {suite.builtin ? <Chip>{t("builtin")}</Chip> : <Chip className="chip-ok">{t("yours")}</Chip>}
             <Chip>v{suite.version}</Chip>
           </div>
-          {suite.description && <p className="help" style={{ fontSize: 13 }}>{suite.description}</p>}
+          {suite.description && <p className="help" style={{ fontSize: 13 }}><FamilyText text={suite.description} lang={lang} /></p>}
           {!cases.length ? <Empty>{t("suite_empty")}</Empty> : (
             <div className="panel scroll-x" style={{ padding: 0 }}>
               <table className="tbl">
@@ -450,6 +452,7 @@ function SuiteDetail({ id }) {
               <button type="button" className="btn btn-sm" disabled={(page + 1) * limit >= data.total_cases} onClick={() => setPage(page + 1)}>{t("next")}</button>
             </div>
           )}
+          {suite.builtin && editing === undefined && !importing && <FamilyRelated owner="galton" kind="suite" id={suite.id} lang={lang} t={t} />}
           {editing !== undefined && <CaseEditor suite={suite} caseId={editing} onClose={() => setEditing(undefined)} onSaved={after} />}
           {importing && <ImportModal suite={suite} onClose={() => setImporting(false)} onDone={after} />}
         </>

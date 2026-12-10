@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { answers, changedFields } from "../copilot-context.js";
 import { useApp } from "../context.js";
@@ -332,6 +333,7 @@ function RunDetail({ id }) {
 
   const shown = useMemo(() => results.filter((r) => (!filter.contestant || r.contestant === filter.contestant) && (!filter.failed || (!r.passed && !r.skipped))), [results, filter]);
 
+  if (!run && isFamilyMissing(error)) return <FamilyMissing href="#/ejecutar" t={t} />;
   if (!run) return <div className="space-y-3"><a href="#/ejecutar" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_run")}</a><ErrorBox error={error} />{!error && <Spinner />}</div>;
   const active = ACTIVE_STATES.has(run.state);
 
@@ -339,7 +341,7 @@ function RunDetail({ id }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/ejecutar" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_run")}</a>
-        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}</h1>
+        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}<FamilyArrival id={id} title={t.msg(run.label)} t={t} /></h1>
         <StateChip state={run.state} />
         {run.discarded && <Chip className="chip-danger">{t("discarded_run")}</Chip>}
         {run.pending_judge > 0 && <Busy className="btn" busy={busy.judge} onClick={judge}>{t("judge_now", { n: run.pending_judge })}</Busy>}

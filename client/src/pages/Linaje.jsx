@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FamilyMissing, isFamilyMissing } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { bytes, num, seconds } from "../format.js";
@@ -145,6 +146,7 @@ function Detail({ id, onClose }) {
   const saved = art ? { name: art.name, notes: art.notes || "" } : {};
   useCopilotObject("artifact", id);
   useCopilotForm(art ? "artifact-form" : "", { objectId: art?.id, initial: saved, current: { name, notes } });
+  if (!art && isFamilyMissing(error)) return <FamilyMissing t={t} href="#/linaje" onBack={onClose} />;
   if (!art) return <Drawer title={id} onClose={onClose}>{error ? <ErrorBox error={error} /> : <div className="help">{t("loading")}</div>}</Drawer>;
   const after = () => { changed(); reload(); };
   // Only the fields this form changed are sent, so a save never writes back an older value of the other one.
@@ -173,7 +175,7 @@ function Detail({ id, onClose }) {
   const galton = art.metrics?.galton;
   const isGguf = art.kind === "gguf";
   return (
-    <Drawer title={art.name} onClose={onClose}>
+    <Drawer title={art.name} familyId={id} onClose={onClose}>
       <div className="flex flex-wrap items-center gap-1.5">
         <KindChip kind={art.kind} />
         {art.quant && <Chip className="chip-accent">{art.quant}</Chip>}
@@ -308,7 +310,7 @@ export default function Linaje({ param }) {
         <ErrorBox error={list.error} />
         {rows.length ? <div className="space-y-2">{rows.map((a) => <ArtifactRow key={a.id} a={a} onOpen={(x) => setOpen(x.id)} />)}</div> : !list.loading && <Empty>{t("no_artifacts")}</Empty>}
       </Section>
-      {open && <Detail id={open} onClose={() => setOpen(null)} />}
+      {open && <Detail id={open} onClose={() => { setOpen(null); if (open === param) location.hash = "/linaje"; }} />}
     </div>
   );
 }

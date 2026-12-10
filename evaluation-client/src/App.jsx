@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { FamilyMissing, loadFamilyScripts, readFamilyRoute } from "../../client/src/components/family.jsx";
 import { api, errorText } from "./api.js";
 import { initialLang, makeT, saveLang } from "./i18n.js";
 import { AppContext } from "./context.js";
@@ -43,14 +44,9 @@ const PAGES = [
 ];
 
 function useHashRoute() {
-  const read = () => {
-    const [path, query = ""] = window.location.hash.replace(/^#\/?/, "").split("?");
-    const parts = path.split("/").filter(Boolean).map(decodeURIComponent);
-    return { page: parts[0] || "", param: parts[1] || null, query: new URLSearchParams(query) };
-  };
-  const [route, setRoute] = useState(read);
+  const [route, setRoute] = useState(readFamilyRoute);
   useEffect(() => {
-    const onChange = () => { setRoute(read()); window.scrollTo(0, 0); };
+    const onChange = () => { setRoute(readFamilyRoute()); window.scrollTo(0, 0); };
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
@@ -101,6 +97,7 @@ export default function App() {
   const [version, setVersion] = useState(0);
   const confirmResolve = useRef(null);
 
+  useEffect(loadFamilyScripts, []);
   useEffect(() => { document.documentElement.lang = lang; }, [lang]);
   useEffect(() => {
     const n = dash?.counts?.unseen_notices || 0;
@@ -164,7 +161,7 @@ export default function App() {
 
   return (
     <AppContext.Provider value={value}>
-      <a href="#main" className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
+      <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main").focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
       <div className="min-h-dvh md:grid md:grid-cols-[210px_minmax(0,1fr)]">
         <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
           <div className="flex items-center gap-3 px-4 py-3 md:py-4">
@@ -191,7 +188,7 @@ export default function App() {
             <div><button type="button" className="btn btn-sm" onClick={() => changeLang(lang === "es" ? "en" : "es")}>{t("language")}</button></div>
           </div>
         </aside>
-        <main id="main" className="min-w-0 px-4 py-4 md:px-7 md:py-6">
+        <main id="main" tabIndex={-1} className="min-w-0 px-4 py-4 md:px-7 md:py-6">
           {dashError && !dash && (
             <div className="banner banner-danger mb-4" role="alert">
               {t("unreachable")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
@@ -202,7 +199,7 @@ export default function App() {
               {t("stale")}: {dashError.message}. <button type="button" className="btn-link" onClick={refreshDash}>{t("retry")}</button>
             </div>
           )}
-          <Component key={`${route.page}/${route.param || ""}`} param={route.param} query={route.query} />
+          {route.invalid ? <FamilyMissing t={t} href={`#/${page.path}`} /> : <Component key={`${route.page}/${route.param || ""}`} param={route.param} query={route.query} />}
           <div className="mt-8 flex flex-wrap items-center gap-3 border-t pt-3 md:hidden" style={{ borderColor: "var(--line)" }}>
             <SchedulerLight scheduler={dash?.scheduler} t={t} />
             {(health?.demo || dash?.demo) && <span className="chip chip-amber">{t("demo_on")}</span>}

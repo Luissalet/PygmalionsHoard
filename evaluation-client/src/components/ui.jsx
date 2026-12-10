@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FamilyArrival } from "../../../client/src/components/family.jsx";
 import { useApp } from "../context.js";
 import { clock, rel } from "../format.js";
 
@@ -156,7 +157,8 @@ export function Modal({ title, onClose, children, wide }) {
   );
 }
 
-export function Drawer({ title, onClose, children }) {
+export function Drawer({ title, onClose, children, familyId }) {
+  const { t } = useApp();
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -167,7 +169,7 @@ export function Drawer({ title, onClose, children }) {
       <div className="modal-backdrop" style={{ zIndex: 64 }} onMouseDown={onClose} aria-hidden="true" />
       <div className="drawer space-y-3" role="dialog" aria-modal="true" aria-label={title} style={{ background: "var(--hoard-surface)", borderColor: "var(--hoard-border)" }}>
         <div className="flex items-start gap-2">
-          <h2 className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{title}</h2>
+          <h2 className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{title}{familyId && <FamilyArrival id={familyId} title={title} t={t} />}</h2>
           <button type="button" className="btn btn-sm" onClick={onClose} aria-label="×"><Icon d={ICONS.close} size={14} /></button>
         </div>
         {children}

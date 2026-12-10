@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { FamilyMissing, FamilyRelated, isFamilyMissing } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { bytes, compact, num } from "../format.js";
@@ -24,8 +25,8 @@ function BaseDetail({ id, onClose }) {
   const { data, error } = useLoad(() => api.call("base_get", { base: id }), [id, version]);
   const local = data?.local;
   return (
-    <Drawer title={local?.repo_id || local?.name || id} onClose={onClose}>
-      <ErrorBox error={error} />
+    <Drawer title={local?.repo_id || local?.name || id} familyId={data ? id : null} onClose={onClose}>
+      {isFamilyMissing(error) ? <FamilyMissing t={t} href="#/modelos" onBack={onClose} /> : <ErrorBox error={error} />}
       {!data && !error && <div className="help">{t("loading")}</div>}
       {local && (
         <>
@@ -52,6 +53,7 @@ function BaseDetail({ id, onClose }) {
           )}
         </>
       )}
+      {local?.repo_id && <FamilyRelated owner="pygmalion" kind="model" id={data.artifact.id} lang={lang} t={t} />}
     </Drawer>
   );
 }
@@ -188,7 +190,7 @@ export default function Modelos({ param }) {
         {data?.work_dir && <p className="help">{t("bases_folder")}: <span className="mono">{data.work_dir}</span></p>}
       </Section>
       <HfSearch />
-      {open && <BaseDetail id={open} onClose={() => setOpen(null)} />}
+      {open && <BaseDetail id={open} onClose={() => { setOpen(null); if (open === param) location.hash = "/modelos"; }} />}
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { compact, num, shortClock } from "../format.js";
@@ -334,11 +335,12 @@ function SessionDetail({ id }) {
   const [open, setOpen] = useState("");
   const { data, error, reload } = useLoad(() => api.call("capture_session", { session: id }), [id, version]);
   usePoll(reload, 5000);
+  if (!data && isFamilyMissing(error)) return <FamilyMissing t={t} href="#/captura" />;
   if (!data) return <div className="space-y-3"><a href="#/captura" className="btn-link">{t("cap_back")}</a>{error ? <ErrorBox error={error} /> : <div className="help">{t("loading")}</div>}</div>;
   const s = data.session;
   return (
     <div className="space-y-5">
-      <PageHead title={s.id} subtitle={t("cap_session_sub", { harness: s.harness || t("cap_no_harness"), calls: s.calls, paths: s.leaves })} actions={<a href="#/captura" className="btn">{t("cap_back")}</a>} />
+      <PageHead title={<>{s.id}<FamilyArrival id={id} title={s.id} t={t} /></>} subtitle={t("cap_session_sub", { harness: s.harness || t("cap_no_harness"), calls: s.calls, paths: s.leaves })} actions={<a href="#/captura" className="btn">{t("cap_back")}</a>} />
       <div className="flex flex-wrap gap-2">
         <Chip>{s.model || "—"}</Chip>
         <Chip>{t("cap_roots", { n: s.roots })}</Chip>

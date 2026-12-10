@@ -29,9 +29,14 @@ CASES = [
     ("hoard://galton/web-run/w_1", None, "/evaluation/#/webs/w_1"),
     ("hoard://galton/video-run/v_1", None, "/evaluation/#/videos/v_1"),
     ("hoard://galton/agent-campaign/c_1", None, "/evaluation/#/agentes/c_1"),
+    ("hoard://galton/model/m1", None, "/evaluation/#/modelos/m1"),
+    ("hoard://galton/rag-set/s_1", None, "/evaluation/#/rag/s_1"),
+    ("hoard://galton/rag-run/r_1", None, "/evaluation/#/rag/r_1?item=run"),
+    ("hoard://galton/suit-evaluation/e_1", None, "/evaluation/#/trajes/e_1"),
+    ("hoard://galton/speech-run/s_1", None, "/evaluation/#/voz/s_1"),
 ]
 # (uri, where it opens instead): the host's home, or the guest's module page on the host
-NOT_LINKED = [("hoard://pygmalion/setting/x", "/"), ("hoard://pygmalion/job/a/b", "/"), ("hoard://galton/model/m1", "/evaluation/")]
+NOT_LINKED = [("hoard://pygmalion/setting/x", "/"), ("hoard://pygmalion/job/a/b", "/"), ("hoard://galton/setting/x", "/evaluation/")]
 
 RESOLVER = r"""
 import json, sys
@@ -70,7 +75,7 @@ def _hub_resolve(tmp_path: Path, cases: list) -> dict:
 def test_open_patterns_are_valid_for_the_hub(tmp_path):
     declared = _manifest()["x-family"]["open"]
     answer = _hub_resolve(tmp_path, [])
-    assert answer["errors"] == [] and answer["patterns"] == len(declared) == 12
+    assert answer["errors"] == [] and answer["patterns"] == len(declared) == len(CASES)
     assert _manifest(GUEST)["x-family"]["absorbed_by"]["module"] == "evaluation"      # what the guest's patterns assume
 
 
@@ -95,7 +100,8 @@ def test_the_routes_exist_in_the_interface():
         ("client", "/training/", {"trabajos": "Trabajos", "modelos": "Modelos", "linaje": "Linaje", "datasets": "Datasets",
                                   "captura": "Captura"}),
         ("evaluation-client", "/evaluation/", {"ejecutar": "Ejecutar", "pruebas": "Pruebas", "arneses": "Arneses",
-                                               "encargos": "Encargos", "webs": "Webs", "videos": "Videos", "agentes": "Agentes"}),
+                                               "encargos": "Encargos", "webs": "Webs", "videos": "Videos", "agentes": "Agentes",
+                                               "modelos": "Modelos", "rag": "Rag", "trajes": "Trajes", "voz": "Voz"}),
     ):
         app, pages = _pages(client_dir)
         assert "param={route.param}" in app
@@ -106,4 +112,4 @@ def test_the_routes_exist_in_the_interface():
         assert f"base: '{base}'" in (ROOT / config).read_text(encoding="utf-8")
     declared = {entry["path"].split("#/")[1].split("/")[0] for entry in _manifest()["x-family"]["open"]}
     assert declared == {"trabajos", "modelos", "linaje", "datasets", "captura", "ejecutar", "pruebas", "arneses", "encargos",
-                        "webs", "videos", "agentes"}
+                        "webs", "videos", "agentes", "rag", "trajes", "voz"}

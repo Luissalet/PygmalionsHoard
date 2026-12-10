@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Drawer, Empty, ErrorBox, Field, Icon, ICONS, Rel, Section, Spinner, Tabs, useBusy, useLoad } from "../components/ui.jsx";
@@ -343,6 +344,7 @@ function RunDetail({ id, onGone }) {
   const [busy, run] = useBusy();
   const active = !data || ACTIVE.has(data.run.state);
   usePoll(reload, 3000, active);
+  if (!data && isFamilyMissing(error)) return <FamilyMissing href="#/rag" t={t} />;
   if (error && !data) return <ErrorBox error={error} />;
   if (!data) return <Spinner />;
   const r = data.run;
@@ -359,7 +361,7 @@ function RunDetail({ id, onGone }) {
   return (
     <div className="space-y-4" data-run={id}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ margin: 0 }}>{r.label}</h2>
+        <h2 className="mr-auto" style={{ margin: 0 }}>{r.label}<FamilyArrival id={id} title={r.label} t={t} /></h2>
         <StateChip state={r.state} />
         {ACTIVE.has(r.state) && <Busy className="btn" busy={busy.cancel} onClick={cancel}><Icon d={ICONS.stop} size={14} />{t("cancel")}</Busy>}
         {!ACTIVE.has(r.state) && <Busy className="btn btn-danger" busy={busy.delete} onClick={remove}><Icon d={ICONS.trash} size={14} />{t("delete")}</Busy>}
@@ -514,6 +516,7 @@ function SetDetail({ id, onGone, onChanged }) {
   const [busy, run] = useBusy();
   const anyActive = (data?.runs || []).some((r) => ACTIVE.has(r.state));
   usePoll(loaded.reload, 4000, anyActive);
+  if (isFamilyMissing(error)) return <FamilyMissing href="#/rag" t={t} />;
   if (error && !data) return <ErrorBox error={error} />;
   if (!data) return <Spinner />;
   const remove = () => run("delete", async () => {
@@ -526,7 +529,7 @@ function SetDetail({ id, onGone, onChanged }) {
   return (
     <div className="space-y-4" data-set={id}>
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ margin: 0 }}>{data.set.name}</h2>
+        <h2 className="mr-auto" style={{ margin: 0 }}>{data.set.name}<FamilyArrival id={id} title={data.set.name} t={t} /></h2>
         <span className="help">{t("rag_set_docs", { n: data.set.documents.length, chars: data.set.chars })}</span>
         <Busy className="btn btn-danger" busy={busy.delete} onClick={remove}><Icon d={ICONS.trash} size={14} />{t("rag_set_delete")}</Busy>
       </div>
@@ -556,11 +559,12 @@ function SetDetail({ id, onGone, onChanged }) {
   );
 }
 
-export default function Rag() {
+export default function Rag({ param, query }) {
   const { t, version } = useApp();
   const list = useLoad(() => api.call("rag_sets", {}), [version]);
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(param || null);
   const [creating, setCreating] = useState(false);
+  if (query.get("item") === "run" && param) return <RunDetail key={param} id={param} onGone={() => { location.hash = "/rag"; }} />;
   const rows = list.data?.sets || [];
   return (
     <div className="space-y-5">

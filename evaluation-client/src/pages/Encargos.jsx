@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Failure, Field, Icon, ICONS, Rel, Section, Spinner, useBusy, useLoad } from "../components/ui.jsx";
@@ -305,6 +306,7 @@ function RunDetail({ id }) {
   const [pick, setPick] = useState(null);
   const [sort, setSort] = useState("order");
   const [busy, doRun] = useBusy();
+  if (!data && isFamilyMissing(error)) return <FamilyMissing href="#/encargos" t={t} />;
   if (!data) return <div className="space-y-3"><a href="#/encargos" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_briefs")}</a><ErrorBox error={error} />{loading && !error && <Spinner />}</div>;
   const s = data.summary;
   const currency = run.currency;
@@ -318,7 +320,7 @@ function RunDetail({ id }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/encargos" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("nav_briefs")}</a>
-        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}</h1>
+        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}<FamilyArrival id={id} title={t.msg(run.label)} t={t} /></h1>
         <StateChip state={run.state} />
         <button type="button" className="btn" onClick={copy}><Icon d={ICONS.copy} size={14} />{t("hb_copy")}</button>
         {active && <Busy className="btn btn-danger" busy={busy.cancel} onClick={cancel}><Icon d={ICONS.stop} size={14} />{t("bk_cancel")}</Busy>}

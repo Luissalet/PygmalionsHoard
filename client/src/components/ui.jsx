@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { FamilyArrival } from "./family.jsx";
 import { useApp } from "../context.js";
 import { KIND_ICON } from "../meta.js";
 import { clock, rel } from "../format.js";
@@ -222,7 +223,8 @@ export function Modal({ title, onClose, children, wide }) {
   );
 }
 
-export function Drawer({ title, onClose, children }) {
+export function Drawer({ title, onClose, children, familyId }) {
+  const { t } = useApp();
   useEffect(() => {
     const onKey = (e) => { if (e.key === "Escape") onClose(); };
     window.addEventListener("keydown", onKey);
@@ -231,7 +233,7 @@ export function Drawer({ title, onClose, children }) {
   return (
     <aside className="drawer space-y-3" role="dialog" aria-label={title}>
       <div className="flex items-center gap-2">
-        <h2 className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{title}</h2>
+        <h2 className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{title}{familyId && <FamilyArrival id={familyId} title={title} t={t} />}</h2>
         <button type="button" className="btn btn-sm" onClick={onClose} aria-label="×"><Icon d={ICONS.x} size={14} /></button>
       </div>
       {children}

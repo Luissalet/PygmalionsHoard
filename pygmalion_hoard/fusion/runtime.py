@@ -291,6 +291,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     async def index():
         return FileResponse(root / "web" / "index.html")
 
+    from .family import install_family
+    install_family(app, modules)
+
     from .native import install_copilot
     install_copilot(app, product, str(data_dir), app_name=name, inject=False)
 

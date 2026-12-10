@@ -123,7 +123,12 @@
       {"uri": "hoard://galton/brief-run/{id}", "path": "/evaluation/#/encargos/{id}"},
       {"uri": "hoard://galton/web-run/{id}", "path": "/evaluation/#/webs/{id}"},
       {"uri": "hoard://galton/video-run/{id}", "path": "/evaluation/#/videos/{id}"},
-      {"uri": "hoard://galton/agent-campaign/{id}", "path": "/evaluation/#/agentes/{id}"}
+      {"uri": "hoard://galton/agent-campaign/{id}", "path": "/evaluation/#/agentes/{id}"},
+      {"uri": "hoard://galton/model/{id}", "path": "/evaluation/#/modelos/{id}"},
+      {"uri": "hoard://galton/rag-set/{id}", "path": "/evaluation/#/rag/{id}"},
+      {"uri": "hoard://galton/rag-run/{id}", "path": "/evaluation/#/rag/{id}?item=run"},
+      {"uri": "hoard://galton/suit-evaluation/{id}", "path": "/evaluation/#/trajes/{id}"},
+      {"uri": "hoard://galton/speech-run/{id}", "path": "/evaluation/#/voz/{id}"}
     ],
     "isolated_instance": {
       "data_env": "PYGMALION_DATA_DIR",
@@ -142,11 +147,7 @@
   },
   "skills": {"slugs": ["model-finetune-and-eval", "eval-harness", "prompt-optimizer", "measured-improvement", "cross-model-review"], "limit": 5},
   "x-knowledge": {
-    "writes": [
-      "dataset",
-      "evaluation",
-      "model"
-    ],
+    "writes": [],
     "catalog": {
       "engine": "sqlite",
       "path": "{DATA_DIR}/pygmalion.db",

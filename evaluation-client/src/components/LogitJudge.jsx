@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from "react";
+import { FamilyArrival } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Field, Icon, ICONS, Section, Spinner, useBusy, useLoad } from "./ui.jsx";
@@ -154,7 +155,7 @@ export function LogitRunDetail({ id }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/ejecutar?judge=logit" className="btn btn-sm"><Icon d={ICONS.back} size={14} />{t("logit_title")}</a>
-        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.run?.label || id}</h1>
+        <h1 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.run?.label || id}{data?.run && <FamilyArrival id={id} title={data.run.label} t={t} />}</h1>
         {data?.run && <Chip className={data.run.state === "done" ? "chip-ok" : "chip-danger"}>{data.run.state}</Chip>}
         {data?.run && data.run.state !== "running" && <button type="button" className="btn btn-danger" data-testid="logit-delete" onClick={() => remove(data.run)}>{t("logit_delete")}</button>}
       </div>

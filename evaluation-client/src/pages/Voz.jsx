@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Field, Icon, ICONS, Rel, Section, Spinner, useBusy, useLoad } from "../components/ui.jsx";
@@ -44,12 +45,13 @@ function RunDetail({ id }) {
     const timer = setInterval(reload, 2000);
     return () => clearInterval(timer);
   }, [active, reload]);
+  if (isFamilyMissing(error)) return <FamilyMissing href="#/voz" t={t} />;
   if (error) return <ErrorBox error={error} />;
   if (loading && !data) return <Spinner />;
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ margin: 0 }}>{data.run.name} <span className="help mono">{data.run.id}</span></h2>
+        <h2 className="mr-auto" style={{ margin: 0 }}>{data.run.name}<FamilyArrival id={id} title={data.run.name} t={t} /> <span className="help mono">{data.run.id}</span></h2>
         <Chip className={data.run.state === "done" ? "chip-ok" : data.run.state === "failed" ? "chip-danger" : "chip-amber"}>{data.run.state}</Chip>
         {active && <Busy className="btn" busy={busy.cancel} onClick={() => run("cancel", async () => { await api.call("speechbench_cancel", { run: id }); reload(); })}>{t("sb_cancel")}</Busy>}
       </div>
@@ -106,7 +108,7 @@ function EngineForm({ engines, onSaved }) {
   );
 }
 
-export default function Voz() {
+export default function Voz({ param }) {
   const { t, lang, notify } = useApp();
   const engines = useLoad(() => api.call("speechbench_engines", {}), []);
   const runs = useLoad(() => api.call("speechbench_list", { limit: 30 }), []);
@@ -115,7 +117,7 @@ export default function Voz() {
   const [picked, setPicked] = useState(["faster-whisper:small"]);
   const [language, setLanguage] = useState("es");
   const [accents, setAccents] = useState(true);
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState(param || null);
   const [busy, run] = useBusy();
   const toggle = (id) => setPicked((p) => (p.includes(id) ? p.filter((x) => x !== id) : [...p, id]));
   const check = () => run("check", async () => setCorpus(await api.call("speechbench_corpus", { folder })));

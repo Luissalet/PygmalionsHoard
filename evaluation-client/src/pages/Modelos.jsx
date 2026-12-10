@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FamilyMissing, FamilyRelated, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { answers, changedFields, mergeList, rebase, registerOpen } from "../copilot-context.js";
 import { useApp } from "../context.js";
@@ -168,9 +169,9 @@ function Detail({ id, onClose, onChanged }) {
   });
 
   return (
-    <Drawer title={m?.name || "…"} onClose={onClose}>
+    <Drawer title={m?.name || "…"} familyId={m ? id : null} onClose={onClose}>
       {loading && !data && <Spinner />}
-      <ErrorBox error={error} />
+      {isFamilyMissing(error) ? <FamilyMissing t={t} href="#/modelos" onBack={onClose} /> : <ErrorBox error={error} />}
       {m && (
         <>
           <div className="flex flex-wrap items-center gap-2">
@@ -233,15 +234,16 @@ function Detail({ id, onClose, onChanged }) {
           {data.meta && <details><summary className="help">{t("metadata")}</summary><pre className="pre mt-2">{JSON.stringify(data.meta, null, 2)}</pre></details>}
         </>
       )}
+      {m?.enabled && !edit && !data.meta?.private && !data.meta?.archived && <FamilyRelated owner="galton" kind="model" id={m.id} lang={lang} t={t} />}
     </Drawer>
   );
 }
 
-export default function Modelos() {
+export default function Modelos({ param }) {
   const { t, lang, version, changed, notify } = useApp();
   const [filters, setFilters] = useState({ text: "", kind: "", measured: "any", vision: "" });
   const [adding, setAdding] = useState(false);
-  const [open, setOpen] = useState(null);
+  const [open, setOpen] = useState(param || null);
   const [busy, run] = useBusy();
   const args = { text: filters.text, kind: filters.kind, measured: filters.measured, include_missing: true, ...(filters.vision ? { vision: filters.vision === "yes" } : {}) };
   const { data, error, loading, reload } = useLoad(() => api.call("models_list", args), [version, filters.text, filters.kind, filters.measured, filters.vision]);
@@ -298,7 +300,7 @@ export default function Modelos() {
         </div>
       )}
       {adding && <AddModal onClose={() => setAdding(false)} onDone={() => { changed(); reload(); }} />}
-      {open && <Detail id={open} onClose={() => setOpen(null)} onChanged={changed} />}
+      {open && <Detail id={open} onClose={() => { setOpen(null); if (open === param) location.hash = "/modelos"; }} onChanged={changed} />}
     </div>
   );
 }

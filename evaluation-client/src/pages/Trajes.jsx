@@ -1,4 +1,5 @@
 import React, { useRef, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../../../client/src/components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Field, Icon, ICONS, Rel, Section, Spinner, useBusy, useLoad } from "../components/ui.jsx";
@@ -188,6 +189,7 @@ function Detail({ id, onGone }) {
     await api.call("pygmalion_suit_eval_delete", { id, confirm: true });
     onGone();
   });
+  if (isFamilyMissing(error)) return <FamilyMissing href="#/trajes" t={t} />;
   if (error) return <ErrorBox error={error} />;
   if (loading && !data) return <Spinner />;
   const ev = data.evaluation;
@@ -195,7 +197,7 @@ function Detail({ id, onGone }) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ margin: 0 }}>{ev.name} <span className="help mono">{ev.suit}</span></h2>
+        <h2 className="mr-auto" style={{ margin: 0 }}>{ev.name}<FamilyArrival id={id} title={ev.name} t={t} /> <span className="help mono">{ev.suit}</span></h2>
         {ex.delivered ? <Chip className="chip-ok">{t("suit_exported_api")} <Rel ts={ex.at} /></Chip> : ex.file ? <Chip className="chip-amber" title={ex.file}>{t("suit_exported_file")}</Chip> : <Chip>{t("suit_not_exported")}</Chip>}
         <Busy className="btn btn-primary" busy={busy.export} onClick={() => exportIt("auto")} disabled={data.score.cases_scored < 1}><Icon d={ICONS.publish} size={14} />{t("suit_export")}</Busy>
         <Busy className="btn" busy={busy.export} onClick={() => exportIt("file")} disabled={data.score.cases_scored < 1}>{t("suit_export_file")}</Busy>
@@ -208,10 +210,10 @@ function Detail({ id, onGone }) {
   );
 }
 
-export default function Trajes() {
+export default function Trajes({ param }) {
   const { t, version, notify } = useApp();
   const list = useLoad(() => api.call("pygmalion_suit_eval_list", {}), [version]);
-  const [sel, setSel] = useState(null);
+  const [sel, setSel] = useState(param || null);
   const [draft, setDraft] = useState(TEMPLATE);
   const [busy, run] = useBusy();
   const create = () => run("create", async () => {

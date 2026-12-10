@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { FamilyArrival, FamilyMissing, isFamilyMissing } from "../components/family.jsx";
 import { api } from "../api.js";
 import { useApp } from "../context.js";
 import { mb, num, seconds } from "../format.js";
@@ -25,6 +26,7 @@ function JobDetail({ id }) {
   const logRef = useRef(null);
   useEffect(() => { if (logRef.current) logRef.current.scrollTop = logRef.current.scrollHeight; }, [job?.log_tail?.length]);
 
+  if (!job && isFamilyMissing(error)) return <FamilyMissing t={t} href="#/trabajos" />;
   if (!job) return <div className="help">{error ? <ErrorBox error={error} /> : t("loading")}</div>;
   const p = job.progress || {};
   const timing = job.timing;
@@ -48,7 +50,7 @@ function JobDetail({ id }) {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
         <a href="#/trabajos" className="btn btn-sm"><Icon d={ICONS.back} size={13} />{t("nav_jobs")}</a>
-        <h2 style={{ fontSize: 18 }}>{jobTitle(t, job)}</h2>
+        <h2 style={{ fontSize: 18 }}>{jobTitle(t, job)}<FamilyArrival id={id} title={jobTitle(t, job)} t={t} /></h2>
         <Chip>{t(`job_${job.kind}`)}</Chip>
         <StateChip state={job.state} />
         <div className="ml-auto flex flex-wrap gap-2">

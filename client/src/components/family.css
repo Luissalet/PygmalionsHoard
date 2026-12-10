@@ -1,0 +1,16 @@
+[data-hoard-arrived] {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  overflow-wrap: anywhere;
+}
+
+.family-related {
+  min-width: 0;
+  margin-bottom: 72px;
+}
+
+.family-related-jump {
+  margin-inline-start: .75rem;
+  font: inherit;
+  font-size: .75rem;
+}
