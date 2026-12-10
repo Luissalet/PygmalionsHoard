@@ -247,6 +247,78 @@
     "module": "training"
   },
   {
+    "name": "dataset_export",
+    "description": "Export one dataset partition to JSONL. Descargar la partición de un dataset.\nExports usable records without bookkeeping. For large partitions paginate with offset and limit.\nSinónimos: descargar entrenamiento, descargar evaluación, exportar, jsonl",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "dataset": {
+          "description": "Dataset id or name (or a version id).",
+          "maxLength": 120,
+          "minLength": 1,
+          "title": "Dataset",
+          "type": "string"
+        },
+        "n": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Version number; the latest when omitted.",
+          "title": "N"
+        },
+        "split": {
+          "description": "Partition to export.",
+          "enum": [
+            "train",
+            "eval"
+          ],
+          "title": "Split",
+          "type": "string"
+        },
+        "offset": {
+          "default": 0,
+          "description": "Partition offset for paged reads.",
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "anyOf": [
+            {
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Records to export. The UI can request the complete partition.",
+          "title": "Limit"
+        }
+      },
+      "required": [
+        "dataset",
+        "split"
+      ],
+      "title": "DatasetExportArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
     "name": "dataset_build_suite",
     "description": "Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.\nRequires Evaluation. Builds or reuses the suite for this version without launching a model.\nSinónimos: apartados, partición de evaluación, crear prueba",
     "annotations": {

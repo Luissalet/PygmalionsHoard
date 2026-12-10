@@ -89,6 +89,29 @@ def test_training_and_evaluation_independent_native_bridge(client, app):
     switch(client,'training',False)
     assert not any(m.app is not None for m in app.state.modules.values())
 
+def test_export_partitions_can_be_reimported(client):
+    switch(client, "training")
+    rows = [{"prompt": f"Add one to {i}", "response": str(i + 1)} for i in range(10)]
+    created = call(client, "dataset_create", {
+        "name": "Synthetic sums",
+        "sources": [{"type": "jsonl", "text": "\n".join(map(json.dumps, rows))}],
+        "split": {"eval_pct": 20, "min_eval": 2},
+    })
+    assert created.status_code == 200
+    train, held = [call(client, "dataset_export", {"dataset": "Synthetic sums", "split": split}).json()
+                   for split in ("train", "eval")]
+    assert train["count"] == 8 and held["count"] == 2
+    assert {json.loads(line)["prompt"] for line in (train["jsonl"] + held["jsonl"]).splitlines()} == {
+        record["prompt"] for record in rows
+    }
+    page = call(client, "dataset_export", {"dataset": held["version"], "split": "eval", "limit": 1}).json()
+    assert page["next_offset"] == 1 and page["count"] == 1
+    imported = call(client, "dataset_create", {"name": "Synthetic held-out",
+                                               "sources": [{"type": "jsonl", "text": held["jsonl"]}]}).json()
+    assert imported["result"]["version"]["kind"] == "instruction"
+    assert imported["result"]["version"]["records"] == 2
+
+
 def test_build_suite_from_exact_held_out_version(client, app):
     switch(client, "training")
     switch(client, "evaluation")

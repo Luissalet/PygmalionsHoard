@@ -81,6 +81,12 @@ class DatasetGetArgs(DatasetRef):
     include_dataset: bool = Field(False, description="Include the parent dataset when looking up a version by id.")
 
 
+class DatasetExportArgs(DatasetRef):
+    split: Literal["train", "eval"] = Field(..., description="Partition to export.")
+    offset: int = Field(0, ge=0, description="Partition offset for paged reads.")
+    limit: Optional[int] = Field(None, ge=1, description="Records to export. The UI can request the complete partition.")
+
+
 class DatasetCreateArgs(BaseModel):
     name: str = Field("", max_length=80, description="Name of a new dataset (letters, digits, spaces, dots and hyphens).")
     dataset: str = Field("", max_length=120, description="Add a new version to this existing dataset instead of creating one.")
@@ -472,6 +478,10 @@ def run_dataset_build_suite(svc: Services, a: DatasetRef) -> dict[str, Any]:
     return svc.evaluator.suite_for_version(a.dataset, a.n)
 
 
+def run_dataset_export(svc: Services, a: DatasetExportArgs) -> dict[str, Any]:
+    return svc.datasets.export_partition(a.dataset, a.n, a.split, a.offset, a.limit)
+
+
 def run_dataset_create(svc: Services, a: DatasetCreateArgs) -> dict[str, Any]:
     spec = {"name": a.name, "dataset": a.dataset, "description": a.description, "kind": a.kind, "sources": a.sources, "operations": a.operations, "split": a.split}
     return _ops(svc).dataset_create({k: v for k, v in spec.items() if v not in (None, "", [], {})}, a.wait_s)
@@ -685,6 +695,10 @@ TOOLS: list[Tool] = [
          Empty, ann(True), run_datasets_list),
     Tool("dataset_get", _d("One dataset with its versions, stats, recipe and split. Detalle de un dataset.",
                            synonyms="histograma de longitudes, balance de roles, versiones, receta, PII"), DatasetGetArgs, ann(True), run_dataset_get),
+    Tool("dataset_export", _d("Export one dataset partition to JSONL. Descargar la partición de un dataset.",
+                             "Exports usable records without bookkeeping. For large partitions paginate with offset and limit.",
+                             "descargar entrenamiento, descargar evaluación, exportar, jsonl"),
+         DatasetExportArgs, ann(True), run_dataset_export),
     Tool("dataset_build_suite", _d("Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.",
                                   "Requires Evaluation. Builds or reuses the suite for this version without launching a model.",
                                   "apartados, partición de evaluación, crear prueba"),

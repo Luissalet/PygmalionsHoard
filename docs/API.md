@@ -101,6 +101,23 @@ Annotations: readOnlyHint, idempotentHint.
 | `n` (integer/null) | no | Version number; the latest when omitted. |
 | `include_dataset` (boolean) | no | Include the parent dataset when looking up a version by id. |
 
+## `dataset_export`
+
+Export one dataset partition to JSONL. Descargar la partición de un dataset.
+
+Exports usable records without bookkeeping. For large partitions paginate with offset and limit.
+Sinónimos: descargar entrenamiento, descargar evaluación, exportar, jsonl
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `dataset` (string) | yes | Dataset id or name (or a version id). |
+| `n` (integer/null) | no | Version number; the latest when omitted. |
+| `split` (train \| eval) | yes | Partition to export. |
+| `offset` (integer) | no | Partition offset for paged reads. |
+| `limit` (integer/null) | no | Records to export. The UI can request the complete partition. |
+
 ## `dataset_build_suite`
 
 Create a suite from a held-out dataset split. Crear suite desde el conjunto de datos.

@@ -424,6 +424,17 @@ function DatasetDetail({ id, onGone }) {
     const { suite } = await api.call("dataset_build_suite", { dataset: v.id });
     window.location.href = "/evaluation/#/pruebas/" + encodeURIComponent(suite.id);
   });
+  const downloadPartition = (split) => run("export", async () => {
+    const data = await api.call("dataset_export", { dataset: v.id, split });
+    const url = URL.createObjectURL(new Blob([data.jsonl], { type: "application/x-ndjson" }));
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `dataset-v${v.n}-${split}.jsonl`;
+    document.body.append(link);
+    link.click();
+    link.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   const remove = async () => {
     if (!(await confirm({ title: t("delete_dataset"), message: t("delete_dataset_msg", { name: ds.name }) }))) return;
     run("d", async () => { await api.call("dataset_delete", { dataset: ds.id, confirm: true }); notify(t("deleted")); changed(); onGone(); });
@@ -471,7 +482,11 @@ function DatasetDetail({ id, onGone }) {
             [t("split"), v.splits ? `${v.splits.eval_pct} % · min ${v.splits.min_eval} · seed ${v.splits.seed}` : ""],
             [t("train_eval"), `${v.train} / ${v.eval}`],
           ]} />
-          {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
+          <div className="flex flex-wrap gap-2">
+            {v.eval > 0 && <Busy className="btn btn-sm" busy={busy.suite} onClick={buildSuite}>{t("dataset_build_suite", { n: v.eval })}</Busy>}
+            <Busy className="btn btn-sm" busy={busy.export} disabled={!v.train} onClick={() => downloadPartition("train")}>{t("dataset_export_train")}</Busy>
+            <Busy className="btn btn-sm" busy={busy.export} disabled={!v.eval} onClick={() => downloadPartition("eval")}>{t("dataset_export_eval")}</Busy>
+          </div>
           <details><summary>JSON</summary><pre className="logbox mt-2">{JSON.stringify(v.recipe, null, 2)}</pre></details>
         </div>
       </div>

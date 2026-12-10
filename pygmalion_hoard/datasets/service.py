@@ -13,7 +13,7 @@ import re
 import time
 from collections import OrderedDict
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any, Callable, Iterator, Optional
 
 from ..errors import PygmalionError
 from ..hoard_link import atomic
@@ -317,17 +317,39 @@ class DatasetService:
         return {"version": self.version_view(version, detail=True), "changed": changed}
 
     # ------------------------------------------------------------------ export and calibration text
+    @staticmethod
+    def _partition_indices(records: list[dict[str, Any]], version: dict[str, Any]) -> tuple[list[int], list[int]]:
+        usable = [i for i, record in enumerate(records) if status_of(record) == "ok"]
+        return ops.split_indices(usable, version["splits"])
+
+    @staticmethod
+    def _export_lines(records: list[dict[str, Any]], indices: list[int]) -> Iterator[str]:
+        for i in indices:
+            yield json.dumps(strip_meta(records[i]), ensure_ascii=False) + "\n"
+
+    def export_partition(self, ref: str, n: Optional[int], split: str, offset: int = 0,
+                         limit: Optional[int] = None) -> dict[str, Any]:
+        version = self.store.find_version(ref, n)
+        records = self.read_records(version)
+        train, held = self._partition_indices(records, version)
+        indices = held if split == "eval" else train
+        selected = indices[offset:] if limit is None else indices[offset:offset + limit]
+        return {
+            "version": version["id"], "n": version["n"], "split": split, "kind": version["kind"],
+            "count": len(selected), "total": len(indices),
+            "next_offset": offset + len(selected) if offset + len(selected) < len(indices) else None,
+            "jsonl": "".join(self._export_lines(records, selected)),
+        }
+
     def export_for_training(self, ref: str, dest: Path, n: Optional[int] = None) -> dict[str, Any]:
         """Write ``train.jsonl`` and ``eval.jsonl`` (usable records only, bookkeeping stripped) into ``dest``."""
         version = self.store.find_version(ref, n)
         records = self.read_records(version)
-        usable = [i for i, r in enumerate(records) if status_of(r) == "ok"]
-        train_idx, eval_idx = ops.split_indices(usable, version["splits"])
+        train_idx, eval_idx = self._partition_indices(records, version)
         dest.mkdir(parents=True, exist_ok=True)
         for name, idx in (("train", train_idx), ("eval", eval_idx)):
             with open(dest / f"{name}.jsonl", "w", encoding="utf-8", newline="\n") as fh:
-                for i in idx:
-                    fh.write(json.dumps(strip_meta(records[i]), ensure_ascii=False) + "\n")
+                fh.writelines(self._export_lines(records, idx))
         return {"kind": version["kind"], "version": version["id"], "n_train": len(train_idx), "n_eval": len(eval_idx),
                 "train": str(dest / "train.jsonl"), "eval": str(dest / "eval.jsonl"), "tokens": version["tokens"]}
 

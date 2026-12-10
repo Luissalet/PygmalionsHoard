@@ -199,6 +199,8 @@ const D = {
   before: ["Antes", "Before"],
   after: ["Después", "After"],
   changed: ["Cambiados", "Changed"],
+  dataset_export_train: ["Descargar entrenamiento (JSONL)", "Download training (JSONL)"],
+  dataset_export_eval: ["Descargar evaluación (JSONL)", "Download evaluation (JSONL)"],
   dataset_build_suite: ["Crear suite de evaluación ({n} registros)", "Create evaluation suite ({n} records)"],
   recipe: ["Receta", "Recipe"],
   split: ["Reparto", "Split"],
