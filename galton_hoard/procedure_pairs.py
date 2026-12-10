@@ -12,14 +12,18 @@ import base64
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
+import os
 from pathlib import Path
 import sqlite3
 import threading
 from typing import Any, Callable, Literal, Optional, Union
+import urllib.error
+from urllib.parse import urlsplit
+import urllib.request
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from .hoard_link import fam_open, family
+from .hoard_link import fam_open, family, where
 
 OPERATION = "evaluate_procedure_pair"
 MAX_TEXT = 12000
@@ -147,6 +151,32 @@ def atlas_text(call: Callable, ref: dict) -> str:
     return result["text"][:MAX_TEXT]
 
 
+DORIAN_URL = "http://127.0.0.1:8741"
+ROUTED = ("atlas_file_preview", "atlas_file_upload")
+
+
+def dorian_route(request_id: str, tool: str, arguments: dict, timeout: float = 20.0) -> dict:
+    """Dorian's family route for the requests it sent (``POST /family/comparisons/call``, loopback): the request's
+    Atlas files are read and the report is filed in its project through Dorian, so Pygmalion needs no Atlas
+    membership. Same answer shape as a family call (``{ok, result}``)."""
+    root = (os.environ.get("PYGMALION_DORIAN_URL") or where.app_url("dorian", DORIAN_URL) or DORIAN_URL).rstrip("/")
+    if (urlsplit(root).hostname or "") not in ("127.0.0.1", "localhost", "::1"):
+        return {"ok": False, "error": "dorian_not_local"}
+    request = urllib.request.Request(
+        root + "/family/comparisons/call", method="POST",
+        data=json.dumps({"request_id": request_id, "tool": tool, "arguments": arguments}).encode("utf-8"),
+        headers={"Content-Type": "application/json", "X-Hoard-App": "pygmalion"})
+    opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+    try:
+        with opener.open(request, timeout=timeout) as response:
+            body = json.loads(response.read())
+    except urllib.error.HTTPError as error:
+        return {"ok": False, "status": error.code, "error": "dorian_refused"}
+    except (OSError, ValueError):
+        return {"ok": False, "error": "dorian_unavailable"}
+    return body if isinstance(body, dict) else {"ok": False, "error": "dorian_unavailable"}
+
+
 def atlas_upload(call: Callable, project_id: str, name: str, data: bytes, upload_id: str) -> dict:
     answer = call("atlas", "atlas_file_upload", {
         "project_id": project_id, "upload_id": upload_id, "name": name, "size": len(data), "offset": 0,
@@ -168,9 +198,10 @@ class ProcedurePairs:
     receipt left by a restart is picked up again by the next ``family_delivery_get``."""
 
     def __init__(self, data_dir: Path, *, call: Optional[Callable] = None, chat: Optional[Callable] = None,
-                 background: bool = True):
+                 route: Optional[Callable] = None, background: bool = True):
         self.path = Path(data_dir) / "procedure-pairs.sqlite3"
         self.call = call or family.call
+        self.route = route or dorian_route
         self.chat = chat or family.chat
         self.background = background
         self._running: set[str] = set()
@@ -256,15 +287,29 @@ class ProcedurePairs:
         parsed = answer.get("json")
         return parsed if isinstance(parsed, (dict, list)) else {"text": answer.get("text") or ""}
 
+    def _call(self, envelope: dict) -> Callable:
+        """Atlas through Dorian for the requests Dorian sent (no Atlas membership needed), else directly."""
+        origin = fam_open.parse(envelope["origin"]["uri"]) or {}
+        if origin.get("app") != "dorian":
+            return self.call
+        request_id = envelope["request_id"]
+
+        def routed(app: str, tool: str, arguments: dict, timeout: float = 20.0) -> dict:
+            if app == "atlas" and tool in ROUTED:
+                return self.route(request_id, tool, arguments, timeout)
+            return self.call(app, tool, arguments, timeout=timeout)
+        return routed
+
     def _evaluate(self, envelope: dict) -> dict:
         payload, request_id = envelope["payload"], envelope["request_id"]
         project = fam_open.parse(envelope["project"]["uri"])
         texts: dict[str, str] = {}
+        call = self._call(envelope)
 
         def text(ref: dict) -> str:
             key = canonical(ref)
             if key not in texts:
-                texts[key] = atlas_text(self.call, ref)
+                texts[key] = atlas_text(call, ref)
             return texts[key]
 
         procedures = {side: text(ref) for side, ref in payload["variants"].items()}
@@ -285,7 +330,7 @@ class ProcedurePairs:
         }
         data = json.dumps(report, ensure_ascii=True, sort_keys=True, indent=1).encode("ascii")
         digest = sha256(data).hexdigest()
-        ref = atlas_upload(self.call, project["id"], f"pygmalion-procedure-evaluation-{digest[:12]}.json", data,
+        ref = atlas_upload(call, project["id"], f"pygmalion-procedure-evaluation-{digest[:12]}.json", data,
                            sha256(f"pygmalion:{OPERATION}:{request_id}:{digest}".encode()).hexdigest())
         results = [{
             "key": row["key"],

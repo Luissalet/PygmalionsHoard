@@ -37,13 +37,18 @@ def envelope(request_id="synthetic-eval-1", success=None):
 
 
 def studio(tmp_path):
-    uploads, prompts = {}, []
+    """Dorian sent the request, so Atlas is reached through Dorian's family route: no Atlas membership needed."""
+    uploads, prompts, routed = {}, [], []
 
     def call(app, tool, args, **_):
+        raise AssertionError("a request Dorian sent never reaches Atlas directly")
+
+    def route(request_id, tool, args, timeout=0):
+        routed.append((request_id, tool))
         if tool == "atlas_file_preview":
             assert args["revision"] == ref(args["file_id"])["revision"]
             return {"ok": True, "result": {"state": "ready", "text": FILES[args["file_id"]]}}
-        assert (app, tool) == ("atlas", "atlas_file_upload") and args["project_id"] == "synthetic-project"
+        assert tool == "atlas_file_upload" and args["project_id"] == "synthetic-project"
         data = base64.b64decode(args["data"])
         uploads[args["upload_id"]] = data
         return {"ok": True, "result": {"ok": True, "file": {"id": "report-1", "uri": "hoard://atlas/file/report-1",
@@ -55,7 +60,8 @@ def studio(tmp_path):
         return {"ok": True, "json": {"status": "ready", "total": 5} if ready else {"status": "draft"}, "text": ""}
 
     svc = SimpleNamespace(config=SimpleNamespace(data_dir=tmp_path))
-    svc._procedure_pairs = ProcedurePairs(tmp_path, call=call, chat=chat, background=False)
+    svc._procedure_pairs = ProcedurePairs(tmp_path, call=call, chat=chat, route=route, background=False)
+    svc.routed = routed
     return svc, uploads, prompts
 
 
@@ -73,6 +79,8 @@ def test_each_procedure_is_applied_checked_and_reported_once_per_request(tmp_pat
     report = json.loads(data)
     assert report["cases"][0]["left"]["output"] == {"status": "ready", "total": 5}
     assert len(prompts) == 2 and prompts[0][1]["content"] == "2 + 3"
+    assert {request_id for request_id, _ in svc.routed} == {"synthetic-eval-1"}
+    assert [tool for _, tool in svc.routed].count("atlas_file_upload") == 1
 
     assert call_tool(svc, "evaluate_procedure_pair", envelope()) == receipt
     assert call_tool(svc, "family_delivery_get", {"request_id": "synthetic-eval-1"}) == receipt
