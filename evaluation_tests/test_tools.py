@@ -861,6 +861,38 @@ def test_results_export_all_selected_rows_and_native_precision(svc):
     assert list(csv.DictReader(io.StringIO(zero["csv_text"]))) == []
 
 
+def test_regression_suite_copies_each_scored_failure_with_the_current_case(svc):
+    model = add_gguf(svc, "Example")
+    other = add_gguf(svc, "Other")
+    suite = svc.store.create_suite(name="Example tasks", category="custom", max_tokens=256)
+    case = svc.store.create_case(suite_id=suite["id"], title="One plus one", prompt={"text": "Add 1 and 1"},
+                                 reference="2", checker={"type": "exact", "expected": "2"})
+    other_case = svc.store.create_case(suite_id=suite["id"], title="Two plus two", prompt={"text": "Add 2 and 2"})
+    run = svc.store.create_run(label="Example evaluation", state="done", suites=[suite["id"]],
+                               contestants=[model["id"], other["id"]])
+    fields = {"run_id": run["id"], "suite_id": suite["id"], "contestant_id": model["id"], "score": 0}
+    svc.store.add_result(**fields, case_id=case["id"], repeat=1)
+    svc.store.add_result(**fields, case_id=case["id"], repeat=2)
+    svc.store.add_result(**fields, case_id=other_case["id"], judge_pending=True)
+    svc.store.add_result(**fields, case_id=other_case["id"], error="Server stopped")
+    svc.store.add_result(**fields, case_id=other_case["id"], passed=True)
+    svc.store.add_result(**{**fields, "contestant_id": other["id"]}, case_id=other_case["id"])
+
+    result = call(svc, "run_regression_suite", run=run["id"], model=model["id"], name="Arithmetic regressions")
+    assert result["count"] == 1
+    assert result["suite"]["category"] == "custom"
+    assert result["suite"]["name"] == "Arithmetic regressions"
+    copied, = svc.store.cases(result["suite"]["id"])
+    assert copied["id"] != case["id"]
+    assert {key: copied[key] for key in ("prompt", "checker", "reference")} == {
+        key: case[key] for key in ("prompt", "checker", "reference")
+    }
+    assert copied["max_tokens"] == 256
+    assert call(svc, "run_regression_suite", run=run["id"])["count"] == 2
+    svc.store.update_run(run["id"], discarded=True)
+    assert call(svc, "run_regression_suite", run=run["id"]) == {"suite": None, "count": 0}
+
+
 def test_checkers_list_and_answer_check(svc):
     listed = {c["type"]: c for c in call(svc, "checkers_list")["checkers"]}
     assert {"faithfulness", "answer_relevance", "similar", "all", "any"} <= set(listed)

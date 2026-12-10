@@ -507,6 +507,21 @@ Annotations: readOnlyHint, idempotentHint.
 | `model` (string) | no | Model id or name; empty selects every model. |
 | `only_failed` (boolean) | no | Match the run page: not passed and not skipped, including pending/unavailable. |
 
+## `run_regression_suite`
+
+Create a regression suite from scored failures. Crear una suite de regresión.
+
+Copies the current saved cases once each, including their checkers and references. Excludes execution errors, discarded runs, skipped cases and cases still waiting for a judge. Returns a null suite when no saved case qualifies.
+Sinónimos: suite de regresión, repetir fallos, casos suspendidos
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `run` (string) | yes | Saved evaluation run id. |
+| `model` (string) | no | Contestant id from that run; empty uses every contestant. |
+| `name` (string) | no | Name for the new regression suite. |
+
 ## `galton_run`
 
 Measure these models now (quick suite by default). Medir estos modelos ahora.

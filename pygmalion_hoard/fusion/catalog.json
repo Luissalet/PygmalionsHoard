@@ -5281,6 +5281,46 @@
     "module": "evaluation"
   },
   {
+    "name": "run_regression_suite",
+    "description": "Create a regression suite from scored failures. Crear una suite de regresión.\nCopies the current saved cases once each, including their checkers and references. Excludes execution errors, discarded runs, skipped cases and cases still waiting for a judge. Returns a null suite when no saved case qualifies.\nSinónimos: suite de regresión, repetir fallos, casos suspendidos",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "run": {
+          "description": "Saved evaluation run id.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Run",
+          "type": "string"
+        },
+        "model": {
+          "default": "",
+          "description": "Contestant id from that run; empty uses every contestant.",
+          "title": "Model",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "description": "Name for the new regression suite.",
+          "maxLength": 120,
+          "title": "Name",
+          "type": "string"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "title": "RunRegressionSuiteArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
     "name": "galton_run",
     "description": "Measure these models now (quick suite by default). Medir estos modelos ahora.\nNames Galton has not seen yet trigger one rediscovery; names still unknown are listed in not_found. Same run as run_start, simpler arguments.\nSinónimos: medir modelo recién publicado, probar este modelo, benchmark rápido de modelos",
     "annotations": {

@@ -21,7 +21,7 @@ from .messages import text as coded
 from .routes import TASKS
 from .runner import RUN_DEFAULTS
 from .services import Services
-from .store import OUTPUT_CAP
+from .store import LIVE, OUTPUT_CAP
 from .suites import CATEGORIES
 from .watch import SMOKE_SUITE
 
@@ -298,6 +298,12 @@ class RunResultsExportArgs(BaseModel):
     run: str = Field(..., min_length=1, max_length=60, description="Explicit saved run id.")
     model: str = Field("", max_length=300, description="Model id or name; empty selects every model.")
     only_failed: bool = Field(False, description="Match the run page: not passed and not skipped, including pending/unavailable.")
+
+
+class RunRegressionSuiteArgs(BaseModel):
+    run: str = Field(..., min_length=1, max_length=60, description="Saved evaluation run id.")
+    model: str = Field("", description="Contestant id from that run; empty uses every contestant.")
+    name: str = Field("", max_length=120, description="Name for the new regression suite.")
 
 
 class MeasureNewArgs(BaseModel):
@@ -712,6 +718,37 @@ def _run(svc: Services, ref: str) -> dict[str, Any]:
     if active or runs:
         return active or runs[0]
     raise GaltonError("not_found", "no_runs")
+
+
+def run_run_regression_suite(svc: Services, a: RunRegressionSuiteArgs) -> dict[str, Any]:
+    with svc.db.transaction():
+        run = _run(svc, a.run)
+        # Repeated measurements and multiple contestants can flag the same case.
+        rows = svc.db.query(
+            f"""SELECT DISTINCT c.id, COALESCE(c.max_tokens, s.max_tokens) AS max_tokens
+                FROM results r JOIN cases c ON c.id = r.case_id JOIN suites s ON s.id = c.suite_id
+                WHERE r.run_id = ? AND (? = '' OR r.contestant_id = ?) AND {LIVE}
+                  AND r.passed = 0 AND r.skipped = 0 AND r.unavailable = 0
+                  AND r.judge_pending = 0 AND r.error = ''
+                ORDER BY s.position, c.position, c.id""",
+            (run["id"], a.model, a.model),
+        )
+        if not rows:
+            return {"suite": None, "count": 0}
+        name = a.name.strip() or f"Regression · {run['label'] or run['id']}"
+        suite = svc.store.create_suite(
+            name=name[:120], category="custom", builtin=False, notes=f"Run: {run['id']}",
+            position=100 + len(svc.store.suites()),
+        )
+        for position, row in enumerate(rows):
+            case = svc.store.case(row["id"])
+            svc.store.create_case(
+                suite_id=suite["id"], position=position, title=case["title"], prompt=case["prompt"],
+                images=case["images"], tools=case["tools"], checker=case["checker"],
+                weight=case["weight"], tags=case["tags"], source="user", notes=case["notes"],
+                reference=case["reference"], max_tokens=row["max_tokens"], min_context=case["min_context"],
+            )
+    return {"suite": svc.suite_card({**suite, "cases": len(rows)}), "count": len(rows)}
 
 
 def run_run_status(svc: Services, a: RunRef) -> dict[str, Any]:
@@ -1980,6 +2017,12 @@ TOOLS: list[Tool] = [
                                   "The normal assistant context cap still applies; use the uncapped UI for a complete large download.",
                                   "exportar evaluación, descargar tabla, métricas por caso, csv, json"),
          RunResultsExportArgs, ann(True), run_run_results_export),
+    Tool("run_regression_suite", _d("Create a regression suite from scored failures. Crear una suite de regresión.",
+                                    "Copies the current saved cases once each, including their checkers and references. "
+                                    "Excludes execution errors, discarded runs, skipped cases and cases still waiting for a judge. "
+                                    "Returns a null suite when no saved case qualifies.",
+                                    "suite de regresión, repetir fallos, casos suspendidos"),
+         RunRegressionSuiteArgs, ann(False, idempotent=False), run_run_regression_suite),
     Tool("galton_run", _d("Measure these models now (quick suite by default). Medir estos modelos ahora.",
                           "Names Galton has not seen yet trigger one rediscovery; names still unknown are listed in not_found. Same run as run_start, simpler arguments.",
                           "medir modelo recién publicado, probar este modelo, benchmark rápido de modelos"), GaltonRunArgs, ann(False, idempotent=False, open_world=True), run_galton_run, timeout_s=BRIDGE_WAIT_S),

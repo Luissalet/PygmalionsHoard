@@ -1,0 +1,9 @@
+# Pygmalion en Faustus
+
+El catálogo MCP reúne entrenamiento, evaluación y controles de los módulos. Consultarlo no activa los motores. Activa Entrenamiento o Evaluación cuando corresponda a la tarea.
+
+- Las direcciones de familia llevan a detalles de conjuntos de datos, modelos, trabajos y ejecuciones. Los elementos compatibles muestran «Relacionado en la familia».
+- En Evaluación, `run_regression_suite` convierte los fallos evaluados de una ejecución en una suite editable. Usa la selección de modelo si se indica y conserva los enunciados, referencias y comprobadores guardados. Devuelve la ficha de la suite creada.
+- Los resultados guardados pueden descargarse en CSV o JSON mediante `run_results_export`.
+
+Los argumentos de las herramientas están en [la documentación de la API](docs/API.md) y [la API de evaluación](docs/evaluation/API.md).

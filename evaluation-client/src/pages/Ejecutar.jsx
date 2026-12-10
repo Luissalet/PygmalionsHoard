@@ -389,7 +389,7 @@ function RunDetail({ id }) {
             <label className="flex items-center gap-2"><Switch checked={filter.failed} onChange={(v) => setFilter((f) => ({ ...f, failed: v }))} label={t("only_failed")} /><span>{t("only_failed")}</span></label>
           </>
         )}>
-        <ResultsExport runId={id} model={filter.contestant} onlyFailed={filter.failed} modelName={run.contestants.find((c) => c.id === filter.contestant)?.name} />
+        <ResultsExport runId={id} runLabel={t.msg(run.label)} model={filter.contestant} onlyFailed={filter.failed} modelName={run.contestants.find((c) => c.id === filter.contestant)?.name} />
         {!shown.length ? <Empty>{active ? t("waiting_results") : t("no_results")}</Empty> : (
           <div className="panel scroll-x" style={{ padding: 0 }}>
             <table className="tbl">
