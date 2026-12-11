@@ -191,8 +191,10 @@ class SuitEvals:
 
     def score(self, eval_id: str) -> dict[str, Any]:
         ev = self._eval(eval_id)
-        agg = S.aggregate(ev["definition"], self.store.records(eval_id))
-        return {"id": ev["id"], "suit": ev["suit"], "name": ev["name"], "arms": list(S.ARMS), "candidate": ev["definition"]["candidate"], **agg,
+        records = self.store.records(eval_id)
+        agg = S.aggregate(ev["definition"], records)
+        return {"check_changes": S.check_changes(ev["definition"], records),
+                "id": ev["id"], "suit": ev["suit"], "name": ev["name"], "arms": list(S.ARMS), "candidate": ev["definition"]["candidate"], **agg,
                 "verdict": V.verdicts(agg)}
 
     def library(self) -> dict[str, Any]:

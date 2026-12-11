@@ -3,6 +3,7 @@
 El catálogo MCP reúne entrenamiento, evaluación y controles de los módulos. Consultarlo no activa los motores. Activa Entrenamiento o Evaluación cuando corresponda a la tarea.
 
 - Las direcciones de familia llevan a detalles de conjuntos de datos, modelos, trabajos y ejecuciones. Las versiones de conjuntos de datos, ejecuciones, suites y casos permiten copiar su dirección. Los elementos compatibles muestran «Relacionado en la familia».
+- En Trajes, `pygmalion_suit_eval_score` y `pygmalion_suit_eval_get` incluyen `check_changes` en la puntuación. Cada caso y criterio indica las repeticiones que el candidato pierde o recupera frente al actual. Los casos de construcción quedan fuera y los pendientes y las repeticiones sin pareja se cuentan aparte.
 - En Evaluación, `run_regression_suite` convierte los fallos evaluados de una ejecución en una suite editable. Usa la selección de modelo si se indica y conserva los enunciados, referencias y comprobadores guardados. Devuelve la ficha de la suite creada.
 - En Entrenamiento, `dataset_build_suite` crea o reutiliza una suite con los registros de evaluación de una versión. La suite contiene la dirección de esa versión y se puede preparar sin ejecutar un modelo.
 - `dataset_export` devuelve los registros de entrenamiento o evaluación de una versión en JSONL. La interfaz descarga la partición completa y la herramienta admite paginación.

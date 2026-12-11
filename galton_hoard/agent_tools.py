@@ -2340,7 +2340,7 @@ TOOLS: list[Tool] = [
                                          synonyms="probar un criterio de aceptación, esquema JSON, tolerancia numérica, expresión regular"),
          SuitEvalCheckArgs, ann(True), lambda s, a: s.suiteval.check(**a.model_dump())),
     Tool("pygmalion_suit_eval_score", _d("Score a suit evaluation per arm, with spread; build cases excluded. Puntuar evaluación.",
-                                         "Cases used to build the candidate are excluded and listed; paired comparisons give wins, losses and an exact sign test. "
+                                         "check_changes lists lost and gained checks by case and matching run number against current, with pending and unmatched counts. Cases used to build the candidate are excluded. "
                                          "verdict answers candidate_vs_current and current_vs_generic with adopt, keep, tradeoff or insufficient: accepted "
                                          "deliverables first, then correction minutes, defects and time; tokens are reported but never decide.",
                                          "agregado por brazo, dispersión, candidato frente a actual, casos excluidos"), SuitEvalRef, ann(True), lambda s, a: s.suiteval.score(a.id)),

@@ -316,3 +316,30 @@ def test_rest_routes(client, tmp_path):
     assert client.get(f"/api/suit-evals/{eid}").json()["records"][0]["case_id"] == "a"
     assert client.delete(f"/api/suit-evals/{eid}").status_code == 400
     assert client.delete(f"/api/suit-evals/{eid}?confirm=true").json() == {"deleted": eid}
+
+
+def test_check_changes_preserve_run_identity_and_exclude_build_cases(svc, tmp_path):
+    checks = [{"kind": "judge", "id": k, "rubric": k} for k in ("accuracy", "style")]
+    ev = define(svc, tmp_path, cases=[{"id": k, "title": k, "checks": checks} for k in ("k1", "k2")])["evaluation"]
+    def record(case, arm, n, accuracy, style):
+        return tool(svc, "pygmalion_suit_eval_record", id=ev["id"], case=case, arm=arm, run=n,
+                    judgements={k: {"ok": v, "judge": "panel"} for k, v in
+                                (("accuracy", accuracy), ("style", style)) if v is not None})
+    record("k1", "current", 1, True, True)
+    record("k1", "candidate", 1, False, False)
+    record("k2", "candidate", 2, True, False)
+    record("k2", "current", 1, True, False)
+    record("k2", "candidate", 1, False, True)
+    record("k2", "current", 2, False, True)
+    record("k2", "current", 3, None, False)
+    record("k2", "candidate", 3, True, False)
+    record("k2", "current", 4, True, True)
+    record("k2", "candidate", 5, False, False)
+    score = tool(svc, "pygmalion_suit_eval_score", id=ev["id"])
+    assert score["check_changes"] == {
+        "compared": 5, "lost": 2, "gained": 2, "unmatched": 4, "pending": 1,
+        "changes": [{"case": "k2", "check": "accuracy", "lost": [1], "gained": [2]},
+                    {"case": "k2", "check": "style", "lost": [2], "gained": [1]}]}
+    detail = tool(svc, "pygmalion_suit_eval_get", id=ev["id"])
+    assert detail["score"]["check_changes"] == score["check_changes"]
+    assert detail["score"]["verdict"] == score["verdict"]

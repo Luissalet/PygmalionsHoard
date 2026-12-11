@@ -70,6 +70,34 @@ def collapse(records: list[dict[str, Any]]) -> dict[tuple[str, str], dict[str, A
     return out
 
 
+def check_changes(definition: dict[str, Any], records: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pair only the same case, run and criterion. Keep losses visible even when wins offset them."""
+    excluded = excluded_cases(definition)
+    held = {case["id"] for case in definition["cases"] if case["id"] not in excluded}
+    pairs = {}
+    for row in records:
+        if row["case_id"] in held and row["arm"] in ("current", "candidate"):
+            pairs.setdefault((row["case_id"], row["run"]), {})[row["arm"]] = {
+                check["id"]: check["ok"] for check in row["checks"]}
+    counts = dict(compared=0, pending=0, unmatched=0, lost=0, gained=0)
+    changed = {}
+    for (case, run), arms in sorted(pairs.items()):
+        before, after = arms.get("current", {}), arms.get("candidate", {})
+        for key in sorted(before.keys() | after.keys()):
+            if key not in before or key not in after:
+                counts["unmatched"] += 1
+            elif before[key] is None or after[key] is None:
+                counts["pending"] += 1
+            else:
+                counts["compared"] += 1
+                if before[key] != after[key]:
+                    direction = "lost" if before[key] else "gained"
+                    counts[direction] += 1
+                    item = changed.setdefault((case, key), dict(case=case, check=key, lost=[], gained=[]))
+                    item[direction].append(run)
+    return {**counts, "changes": sorted(changed.values(), key=lambda item: not item["lost"])}
+
+
 def aggregate(definition: dict[str, Any], records: list[dict[str, Any]]) -> dict[str, Any]:
     excluded = excluded_cases(definition)
     cases = definition.get("cases", [])

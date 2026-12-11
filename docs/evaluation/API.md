@@ -1735,7 +1735,7 @@ Annotations: readOnlyHint, idempotentHint.
 
 Score a suit evaluation per arm, with spread; build cases excluded. Puntuar evaluación.
 
-Cases used to build the candidate are excluded and listed; paired comparisons give wins, losses and an exact sign test. verdict answers candidate_vs_current and current_vs_generic with adopt, keep, tradeoff or insufficient: accepted deliverables first, then correction minutes, defects and time; tokens are reported but never decide.
+check_changes lists lost and gained checks by case and matching run number against current, with pending and unmatched counts. Cases used to build the candidate are excluded. verdict answers candidate_vs_current and current_vs_generic with adopt, keep, tradeoff or insufficient: accepted deliverables first, then correction minutes, defects and time; tokens are reported but never decide.
 Sinónimos: agregado por brazo, dispersión, candidato frente a actual, casos excluidos
 
 Annotations: readOnlyHint, idempotentHint.

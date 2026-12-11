@@ -82,12 +82,34 @@ function Library({ onOpen, onEvaluate, version }) {
 
 const mean = (s, lang, digits = 1) => (s && s.n ? `${num(s.mean, digits, lang)}${s.sd != null ? ` ± ${num(s.sd, digits, lang)}` : ""} (${s.n})` : "—");
 
+function CheckChanges({ result }) {
+  const { t } = useApp();
+  if (!result) return null;
+  const { changes, ...totals } = result;
+  return (
+    <Section title={t("suit_check_changes")}>
+      <div className="panel space-y-2" data-testid="check-changes">
+        <p>{t("suit_check_totals", totals)}</p>
+        <p className="help">{t("suit_check_scope")}</p>
+        {changes.map(({ case: id, check, lost, gained }) => (
+          <div className="flex flex-wrap gap-2 items-center break-all" key={JSON.stringify([id, check])}>
+            <strong>{id} · {check}</strong>
+            {lost.length > 0 && <span><Chip className="chip-danger">{t("suit_check_lost")}</Chip> {t("suit_check_runs")} {lost.join(", ")}</span>}
+            {gained.length > 0 && <span><Chip className="chip-ok">{t("suit_check_gained")}</Chip> {t("suit_check_runs")} {gained.join(", ")}</span>}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function Score({ score }) {
   const { t, lang } = useApp();
   return (
     <div className="space-y-4">
       {score.warnings.map((w, i) => <div key={i} className="banner banner-warn">{t.msg(w)}</div>)}
       <Verdict verdict={score.verdict} />
+      <CheckChanges result={score.check_changes} />
       <Section title={t("suit_arms")}>
         <div className="panel" style={{ overflowX: "auto" }}>
           <table className="tbl">
