@@ -1,8 +1,9 @@
 """Should this answer go to a bigger model? Semantic entropy of a small model's samples as an escalation signal.
 
 A study takes the cases of some suites (only those a rule can check, so no judge is needed), asks one model once at temperature 0 (the
-answer a router would use) and ``k`` more times at a higher temperature. The sampled answers are grouped by meaning, approximated by
-their normalised final answer (the last number for numeric checkers, otherwise the text without case, accents, punctuation or spacing).
+answer a router would use) and ``k`` more times at a higher temperature. The sampled answers are grouped by meaning, approximated
+without the reference by their normalised final line (the last number for numeric checkers, otherwise the text without case, accents,
+punctuation or spacing). The share of samples the rule accepts is reported beside it, never used for the grouping.
 The entropy of those groups, divided by ``log k``, is the signal: 0 when every sample agrees, 1 when they all differ.
 
 The report says how well the signal separates the cases the model gets wrong from the ones it gets right (AUROC: 0.5 is chance, 1 is
@@ -52,7 +53,7 @@ def semantic_entropy(answers: list[str]) -> dict[str, Any]:
     counts = Counter(answers)
     h = -sum((c / n) * math.log(c / n) for c in counts.values())
     top = counts.most_common(1)[0]
-    return {"entropy": round(h, 4), "normalised": round(h / math.log(n), 4) if n > 1 else 0.0, "groups": len(counts),
+    return {"entropy": round(abs(h), 4), "normalised": round(abs(h) / math.log(n), 4) if n > 1 else 0.0, "groups": len(counts),
             "majority": round(top[1] / n, 4)}
 
 
@@ -166,16 +167,27 @@ class Escalation:
         if first.error:
             return {**row, "error": str(first.error)[:200], "signal": None, "passed": None}
         v, _ = self.runner.check(case, first, contestant["id"], None)
-        answers = []
+        answers, passes = [], 0
         for i in range(k):
             c = self.runner.ask(contestant, session, case, suite, warm, i + 1, cancel.is_set)
             if not c.error:
-                answers.append(normalise_answer(c.text, case.get("checker")))
+                ok = bool(self.runner.check(case, c, contestant["id"], None)[0].get("passed"))
+                passes += ok
+                answers.append(self.meaning(c.text, case, ok))
         ent = semantic_entropy(answers)
+        kept = self.meaning(first.text, case, bool(v.get("passed")))
         return {**row, "passed": bool(v.get("passed")) if not v.get("unavailable") else None, "score": v.get("score"),
-                "answer": normalise_answer(first.text, case.get("checker"))[:120], "samples": len(answers), "signal": ent["normalised"],
-                "groups": ent["groups"], "majority": ent["majority"],
-                "agrees_with_majority": bool(answers) and Counter(answers).most_common(1)[0][0] == normalise_answer(first.text, case.get("checker"))}
+                "answer": kept[:120], "samples": len(answers), "signal": ent["normalised"], "groups": ent["groups"], "majority": ent["majority"],
+                "sample_pass_rate": round(passes / len(answers), 4) if answers else None,
+                "agrees_with_majority": bool(answers) and Counter(answers).most_common(1)[0][0] == kept}
+
+    @staticmethod
+    def meaning(text: str, case: dict[str, Any], passed: bool) -> str:
+        """What an answer means for grouping, without looking at the reference (a router does not have one): the normalised final line,
+        or the last number for numeric checks, so long explanations that reach the same result fall together. ``passed`` is unused
+        on purpose: grouping by the checker would leak the right answer into the signal and overstate it."""
+        lines = [ln for ln in str(text or "").splitlines() if ln.strip()]
+        return normalise_answer(lines[-1] if lines else "", case.get("checker"))
 
     def cancel(self, sid: str) -> dict[str, Any]:
         ev = self._cancel.get(sid)
