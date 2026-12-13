@@ -1002,6 +1002,32 @@ def test_dorian_procedure_receipts_through_the_catalogue(svc):
     assert sent == {"status": "failed", "request_id": "no-project", "code": "atlas_project_missing", "retryable": False}
 
 
+def test_escalation_study_measures_the_signal_against_failures(svc):
+    import time as _time
+
+    from galton_hoard.escalation import auroc, normalise_answer, semantic_entropy, summarise
+
+    assert semantic_entropy(["a", "a", "a"])["normalised"] == 0.0 and semantic_entropy(["a", "b", "c"])["normalised"] == 1.0
+    assert normalise_answer("La respuesta es 3,50.", {"type": "number"}) == "3.5" and normalise_answer("¡Más  Allá!") == "mas alla"
+    assert auroc([0.9, 0.8, 0.1, 0.0], [True, True, False, False]) == 1.0 and auroc([0.5], [True]) is None
+    rows = summarise([{"signal": 0.9, "passed": False}, {"signal": 0.0, "passed": True}, {"signal": 0.4, "passed": True}])
+    assert rows["auroc"] == 1.0 and rows["suggested"]["threshold"] == 0.9 and rows["suggested"]["caught"] == 1.0
+    add_gguf(svc, "alfa-q4")
+    started = call(svc, "escalation_start", model="alfa-q4", suites=["s_razonamiento"], k=3, limit=3)
+    for _ in range(200):
+        study = call(svc, "escalation_get", id=started["id"])
+        if study["state"] != "running":
+            break
+        _time.sleep(0.05)
+    assert study["state"] == "done", study
+    assert study["done"] == study["total"] == 3 and all(c["samples"] == 3 for c in study["cases"]) and study["summary"]["cases"] == 3
+    assert started["id"] in [s["id"] for s in call(svc, "escalation_get")["studies"]]
+    assert call(svc, "escalation_get", id=started["id"], cancel=True)["state"] == "done"
+    assert call(svc, "escalation_get", id=started["id"], remove=True)["removed"] is True
+    with pytest.raises(GaltonError):
+        call(svc, "escalation_start", model="alfa-q4", suites=["no-such-suite"])
+
+
 def test_every_tool_was_called():
     missing = sorted(set(TOOLS_BY_NAME) - CALLED)
     assert not missing, f"tools never called in this module: {missing}"

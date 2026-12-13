@@ -666,6 +666,29 @@ def run_benchmark_import(svc: Services, a: BenchmarkImportArgs) -> dict[str, Any
     return cap_result(ifmtbench.import_suite(svc, name=a.name, per_type=a.per_type, multi=a.multi, seed=a.seed, category=a.category, refresh=a.refresh, keep_unsatisfiable=a.keep_unsatisfiable))
 
 
+class EscalationStartArgs(BaseModel):
+    model: Union[str, dict[str, Any]] = Field(..., description="The small model to study: id, name or spec (kind server/gguf/ollama).")
+    suites: list[str] = Field(..., min_length=1, max_length=10, description="Suites whose rule-checked cases are used (cases needing the judge or images are skipped).")
+    k: int = Field(5, ge=2, le=12, description="Sampled answers per case at the given temperature (plus one at temperature 0, the answer kept).")
+    temperature: float = Field(0.8, ge=0.1, le=1.5, description="Temperature of the sampled answers.")
+    limit: int = Field(20, ge=2, le=200, description="At most this many cases.")
+    max_tokens: Optional[int] = Field(None, ge=16, le=8192, description="Answer length per request; empty = the suite default.")
+
+
+class EscalationGetArgs(BaseModel):
+    id: str = Field("", max_length=60, description="A study id; empty lists the studies.")
+    cancel: bool = Field(False, description="Stop that study (finished cases are kept).")
+    remove: bool = Field(False, description="Delete that saved study.")
+
+
+def run_escalation_get(svc: Services, a: EscalationGetArgs) -> dict[str, Any]:
+    if not a.id:
+        return svc.escalation.list()
+    if a.remove:
+        return svc.escalation.remove(a.id)
+    return cap_result(svc.escalation.cancel(a.id) if a.cancel else svc.escalation.get(a.id))
+
+
 def run_case_try(svc: Services, a: CaseTryArgs) -> dict[str, Any]:
     if a.case:
         case = svc.store.case(a.case)
@@ -2028,6 +2051,18 @@ TOOLS: list[Tool] = [
     Tool("case_try", _d("Run one case (saved or draft) on one model and show answer + checker detail. Probar un caso.",
                         "Nothing is stored. Uses the same session rules as a run (leases, allowed GPUs).", "probar con, prueba rápida, ver qué responde, depurar un comprobador"),
          CaseTryArgs, ann(False, idempotent=False, open_world=True), run_case_try),
+    Tool("escalation_start", _d("Study whether a model's uncertainty predicts its errors: when to escalate. Señal de escalado.",
+                                "Asks the model once at temperature 0 and k times sampled per rule-checked case, groups the samples by normalised answer "
+                                "and uses their semantic entropy (0 all agree, 1 all differ) as the signal. Returns the study id at once; escalation_get "
+                                "shows progress, AUROC of the signal against failures and, per threshold, the share escalated, failures caught and "
+                                "accuracy of what stays on the small model, with a suggested threshold. Saved in <data>/escalation.",
+                                "entropía semántica, incertidumbre, cuándo pasar al modelo grande, escalar, enrutado por confianza, modelo pequeño, cascada"),
+         EscalationStartArgs, ann(False, idempotent=False, open_world=True),
+         lambda svc, a: svc.escalation.start(a.model, a.suites, k=a.k, temperature=a.temperature, limit=a.limit, max_tokens=a.max_tokens)),
+    Tool("escalation_get", _d("Escalation-signal studies: list, one with its cases and thresholds, cancel or delete. Estudios de escalado.",
+                              "Without id lists the studies; with id returns its state, summary (auroc, accuracy, thresholds, suggested) and cases "
+                              "(answer kept, passed, signal, groups, majority share).", "umbral de escalado, resultado del estudio, entropía por caso"),
+         EscalationGetArgs, ann(False, idempotent=False), run_escalation_get),
     Tool("checkers_list", _d("Every checker type with what it checks and its fields. Lista de comprobadores.",
                              "Includes the RAG triad: faithfulness (claims supported by the context), answer_relevance and similar (ROUGE-L / word F1, no model).",
                              "tipos de comprobador, alucinación, fidelidad al contexto, relevancia, similitud, rouge"),

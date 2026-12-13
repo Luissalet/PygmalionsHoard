@@ -4,6 +4,7 @@ import { useApp } from "../context.js";
 import { Busy, Chip, Empty, ErrorBox, Field, Icon, ICONS, Rel, Section, Spinner, useBusy, useLoad } from "../components/ui.jsx";
 import { CiBar, CpuBadge, Score } from "../components/parts.jsx";
 import { num } from "../format.js";
+import EscalationPanel from "../components/Escalation.jsx";
 
 function DiffSummary({ diff }) {
   const { t } = useApp();
@@ -116,6 +117,7 @@ export default function Rutas() {
           {!Object.keys(data.proposed?.tasks || {}).length && <Empty>{t("routes_empty")}</Empty>}
         </>
       )}
+      <EscalationPanel />
     </div>
   );
 }

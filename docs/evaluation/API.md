@@ -335,6 +335,39 @@ Annotations: openWorldHint.
 | `tools` (array) | no |  |
 | `settings` (object) | no | Run settings: temperature, top_p, max_tokens, effort, repeats, seed, context, timeout_s, wait_s, device, load_local. |
 
+## `escalation_start`
+
+Study whether a model's uncertainty predicts its errors: when to escalate. Señal de escalado.
+
+Asks the model once at temperature 0 and k times sampled per rule-checked case, groups the samples by normalised answer and uses their semantic entropy (0 all agree, 1 all differ) as the signal. Returns the study id at once; escalation_get shows progress, AUROC of the signal against failures and, per threshold, the share escalated, failures caught and accuracy of what stays on the small model, with a suggested threshold. Saved in <data>/escalation.
+Sinónimos: entropía semántica, incertidumbre, cuándo pasar al modelo grande, escalar, enrutado por confianza, modelo pequeño, cascada
+
+Annotations: openWorldHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `model` (string/object) | yes | The small model to study: id, name or spec (kind server/gguf/ollama). |
+| `suites` (array) | yes | Suites whose rule-checked cases are used (cases needing the judge or images are skipped). |
+| `k` (integer) | no | Sampled answers per case at the given temperature (plus one at temperature 0, the answer kept). |
+| `temperature` (number) | no | Temperature of the sampled answers. |
+| `limit` (integer) | no | At most this many cases. |
+| `max_tokens` (integer/null) | no | Answer length per request; empty = the suite default. |
+
+## `escalation_get`
+
+Escalation-signal studies: list, one with its cases and thresholds, cancel or delete. Estudios de escalado.
+
+Without id lists the studies; with id returns its state, summary (auroc, accuracy, thresholds, suggested) and cases (answer kept, passed, signal, groups, majority share).
+Sinónimos: umbral de escalado, resultado del estudio, entropía por caso
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `id` (string) | no | A study id; empty lists the studies. |
+| `cancel` (boolean) | no | Stop that study (finished cases are kept). |
+| `remove` (boolean) | no | Delete that saved study. |
+
 ## `checkers_list`
 
 Every checker type with what it checks and its fields. Lista de comprobadores.

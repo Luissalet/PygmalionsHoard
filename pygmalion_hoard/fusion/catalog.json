@@ -4995,6 +4995,125 @@
     "module": "evaluation"
   },
   {
+    "name": "escalation_start",
+    "description": "Study whether a model's uncertainty predicts its errors: when to escalate. Señal de escalado.\nAsks the model once at temperature 0 and k times sampled per rule-checked case, groups the samples by normalised answer and uses their semantic entropy (0 all agree, 1 all differ) as the signal. Returns the study id at once; escalation_get shows progress, AUROC of the signal against failures and, per threshold, the share escalated, failures caught and accuracy of what stays on the small model, with a suggested threshold. Saved in <data>/escalation.\nSinónimos: entropía semántica, incertidumbre, cuándo pasar al modelo grande, escalar, enrutado por confianza, modelo pequeño, cascada",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "model": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "additionalProperties": true,
+              "type": "object"
+            }
+          ],
+          "description": "The small model to study: id, name or spec (kind server/gguf/ollama).",
+          "title": "Model"
+        },
+        "suites": {
+          "description": "Suites whose rule-checked cases are used (cases needing the judge or images are skipped).",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 10,
+          "minItems": 1,
+          "title": "Suites",
+          "type": "array"
+        },
+        "k": {
+          "default": 5,
+          "description": "Sampled answers per case at the given temperature (plus one at temperature 0, the answer kept).",
+          "maximum": 12,
+          "minimum": 2,
+          "title": "K",
+          "type": "integer"
+        },
+        "temperature": {
+          "default": 0.8,
+          "description": "Temperature of the sampled answers.",
+          "maximum": 1.5,
+          "minimum": 0.1,
+          "title": "Temperature",
+          "type": "number"
+        },
+        "limit": {
+          "default": 20,
+          "description": "At most this many cases.",
+          "maximum": 200,
+          "minimum": 2,
+          "title": "Limit",
+          "type": "integer"
+        },
+        "max_tokens": {
+          "anyOf": [
+            {
+              "maximum": 8192,
+              "minimum": 16,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Answer length per request; empty = the suite default.",
+          "title": "Max Tokens"
+        }
+      },
+      "required": [
+        "model",
+        "suites"
+      ],
+      "title": "EscalationStartArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "escalation_get",
+    "description": "Escalation-signal studies: list, one with its cases and thresholds, cancel or delete. Estudios de escalado.\nWithout id lists the studies; with id returns its state, summary (auroc, accuracy, thresholds, suggested) and cases (answer kept, passed, signal, groups, majority share).\nSinónimos: umbral de escalado, resultado del estudio, entropía por caso",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "default": "",
+          "description": "A study id; empty lists the studies.",
+          "maxLength": 60,
+          "title": "Id",
+          "type": "string"
+        },
+        "cancel": {
+          "default": false,
+          "description": "Stop that study (finished cases are kept).",
+          "title": "Cancel",
+          "type": "boolean"
+        },
+        "remove": {
+          "default": false,
+          "description": "Delete that saved study.",
+          "title": "Remove",
+          "type": "boolean"
+        }
+      },
+      "title": "EscalationGetArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
     "name": "checkers_list",
     "description": "Every checker type with what it checks and its fields. Lista de comprobadores.\nIncludes the RAG triad: faithfulness (claims supported by the context), answer_relevance and similar (ROUGE-L / word F1, no model).\nSinónimos: tipos de comprobador, alucinación, fidelidad al contexto, relevancia, similitud, rouge",
     "annotations": {

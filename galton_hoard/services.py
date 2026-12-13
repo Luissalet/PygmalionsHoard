@@ -20,6 +20,7 @@ from .config import Config
 from .db import Database
 from .discovery import Discovery
 from .errors import GaltonError
+from .escalation import Escalation
 from .fakes import FakeGpus, FakeWorld, demo_seed
 from .gpus import GpuManager
 from .harnessbench.runner import MatrixRunner, normalise_matrix_settings
@@ -128,6 +129,7 @@ class Services:
                                  emit=self.emit, faustus_token=lambda: config.secret("FAUSTUS_TOKEN"))
         self.speechbench = SpeechBench(config.data_dir, hub_apps=None if (config.offline or self.fake) else _hub_apps, clock=clock_fn, emit=self.emit)
         self.arena = Arena(self.store, self.settings)
+        self.escalation = Escalation(self.store, self.runner, data_dir=config.data_dir, clock=clock_fn)
         self.routes = Routes(self.store, self.settings, config.routes_path, clock=clock_fn, emit=self.emit)
         self.board = Board(self.store, self.settings, self.routes, clock_fn)
         self.watch = Watch(self.store, self.settings, self.runner, self.gpus, clock=clock_fn, submit_run=self.submit_run, emit=self.emit, client_factory=client_factory,
