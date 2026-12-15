@@ -1,0 +1,9 @@
+version: 1
+name: svc-search-07
+listen: 10.0.3.7:29455
+timeout: 414ms
+backends: blob
+owner: team-a
+tags:
+- core
+- eu

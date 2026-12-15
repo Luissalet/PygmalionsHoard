@@ -1,0 +1,12 @@
+version: 1
+name: svc-media-00
+listen: 10.0.3.7:63971
+timeout: 424ms
+backends: db1, ldap, db2,
+owner: ops
+retries: 8
+tags:
+- pci
+- edge
+- edge
+- core

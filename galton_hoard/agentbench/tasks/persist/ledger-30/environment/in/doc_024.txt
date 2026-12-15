@@ -1,0 +1,8 @@
+Factura n. INV-1023
+Fecha: 29/09/2026
+Proveedor: Suministros Norte S.A.
+  item-0  3 ud  445,82 EUR
+  item-1  3 ud  467,64 EUR
+Base imponible: 2.740,38 EUR
+IVA 21%: 575,48 EUR
+TOTAL: 3.315,86 EUR

@@ -1,0 +1,13 @@
+version: 1
+name: svc-audit-06
+listen: 127.0.0.1:37330
+timeout: 34s
+backends: queue
+owner: team-a
+retries: 3
+tags:
+- edge
+- beta
+- pci
+- edge
+debug: true

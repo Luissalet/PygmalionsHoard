@@ -1,0 +1,9 @@
+version: 1
+name: svc-media-04
+listen: '[::]:48973'
+timeout: 53s
+backends: db2, cache
+owner: ops
+retries: 3
+tls: no
+region: us-east

@@ -1,0 +1,7 @@
+import json, pathlib
+EXPECTED = json.loads("{\"records\": [{\"id\": 106, \"name\": \"Customer 106\", \"balance\": 4650.12, \"tier\": \"gold\"}, {\"id\": 182, \"name\": \"Customer 182\", \"balance\": 1584.61, \"tier\": \"gold\"}, {\"id\": 241, \"name\": \"Customer 241\", \"balance\": 1824.23, \"tier\": \"bronze\"}, {\"id\": 290, \"name\": \"Customer 290\", \"balance\": 110.21, \"tier\": \"gold\"}, {\"id\": 373, \"name\": \"Customer 373\", \"balance\": 3758.15, \"tier\": \"silver\"}, {\"id\": 442, \"name\": \"Customer 442\", \"balance\": 4554.25, \"tier\": \"bronze\"}, {\"id\": 446, \"name\": \"Customer 446\", \"balance\": 3491.38, \"tier\": \"silver\"}, {\"id\": 482, \"name\": \"Customer 482\", \"balance\": 4512.59, \"tier\": \"silver\"}, {\"id\": 574, \"name\": \"Customer 574\", \"balance\": 3952.31, \"tier\": \"bronze\"}, {\"id\": 667, \"name\": \"Customer 667\", \"balance\": 4426.97, \"tier\": \"silver\"}, {\"id\": 719, \"name\": \"Customer 719\", \"balance\": 802.03, \"tier\": \"gold\"}, {\"id\": 727, \"name\": \"Customer 727\", \"balance\": -478.69, \"tier\": \"gold\"}, {\"id\": 792, \"name\": \"Customer 792\", \"balance\": 1316.19, \"tier\": \"bronze\"}, {\"id\": 987, \"name\": \"Customer 987\", \"balance\": 4547.12, \"tier\": \"gold\"}], \"not_found\": [614]}")
+
+def test_records():
+    got = json.loads(pathlib.Path("/app/records.json").read_text())
+    assert sorted(got["records"], key=lambda r: r["id"]) == EXPECTED["records"]
+    assert sorted(int(x) for x in got["not_found"]) == EXPECTED["not_found"]

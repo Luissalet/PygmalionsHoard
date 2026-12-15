@@ -1,0 +1,8 @@
+Factura n. INV-1017
+Fecha: 18/09/2026
+Proveedor: Ferreteria Lopez S.L.
+  item-0  1 ud  140,97 EUR
+  item-1  5 ud  337,75 EUR
+Base imponible: 1.829,72 EUR
+IVA 21%: 384,24 EUR
+TOTAL: 2.213,96 EUR

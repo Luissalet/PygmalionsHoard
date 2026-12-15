@@ -1,0 +1,7 @@
+INVOICE #INV-1019
+Date: 2026-10-22
+Vendor: Brightline Office
+Lines:
+  item-0 x4 @ 93.38
+  item-1 x1 @ 732.77
+Total: 1106.29 EUR

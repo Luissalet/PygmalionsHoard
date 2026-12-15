@@ -1,0 +1,10 @@
+version: 1
+name: svc-search-23
+listen: 10.0.3.7:50079
+timeout: 479ms
+backends: queue
+owner: team-b
+retries: 6
+tags:
+- edge
+- eu

@@ -1,0 +1,10 @@
+Factura n. INV-1002
+Fecha: 05/11/2026
+Proveedor: Suministros Norte S.A.
+  item-0  1 ud  732,86 EUR
+  item-1  2 ud  142,78 EUR
+  item-2  4 ud  110,55 EUR
+  item-3  2 ud  456,69 EUR
+Base imponible: 2.374,00 EUR
+IVA 21%: 498,54 EUR
+TOTAL: 2.872,54 EUR

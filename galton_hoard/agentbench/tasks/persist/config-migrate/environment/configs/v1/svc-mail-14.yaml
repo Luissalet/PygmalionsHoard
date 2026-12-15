@@ -1,0 +1,10 @@
+version: 1
+name: svc-mail-14
+listen: '[::]:57610'
+timeout: 383ms
+backends: db1, cache, db2, ldap
+owner: ops
+tags:
+- edge
+- beta
+- core

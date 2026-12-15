@@ -1,0 +1,9 @@
+version: 1
+name: svc-search-13
+listen: 10.0.3.7:1484
+timeout: 8s
+backends: db1, queue, ldap, cache,
+owner: team-a
+retries: 4
+tls: no
+max_body_kb: 676

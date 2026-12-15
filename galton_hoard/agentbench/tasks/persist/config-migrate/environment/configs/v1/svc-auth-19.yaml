@@ -1,0 +1,8 @@
+version: 1
+name: svc-auth-19
+listen: 0.0.0.0:47504
+timeout: 599ms
+backends: cache,
+owner: ops
+retries: 7
+debug: true

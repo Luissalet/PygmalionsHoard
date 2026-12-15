@@ -1,0 +1,13 @@
+version: 1
+name: svc-audit-21
+listen: 0.0.0.0:45482
+timeout: 324ms
+backends: db2,
+owner: team-a
+retries: 4
+tls: no
+tags:
+- edge
+- core
+- eu
+- beta

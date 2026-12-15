@@ -1,0 +1,5 @@
+Invoice INV-1018 - issued Sep 4, 2026 by Contoso Supplies Inc.
+Subtotal $4,663.49
+Sales tax $338.10
+Shipping $0.00
+Amount due: $5,001.59

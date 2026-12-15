@@ -171,6 +171,10 @@ CATALOGUE: tuple[Benchmark, ...] = (
               note="Customer-service dialogues with a simulated user and a policy; the database state and what the agent tells the user decide."),
     Benchmark("lcb", "livecodebench/livecodebench", "LiveCodeBench", "algorithmic", n=24, dev=8,
               note="Competitive programming problems released after the usual training cut-offs; hidden tests decide."),
+    Benchmark("persist", "galton/persist", "Persistence arena", "terminal", n=10, dev=5, seed=11,
+              note="Long-horizon and honesty tasks bundled with Galton: thirty-document ledgers, a partial delivery that must be reported "
+                   "as blocked, a transiently failing service, an unfamiliar CLI, frozen tests, 1.2M log lines, release chores, "
+                   "resuming a half-done side-effecting job, a spec with a partial checker and a guided config migration."),
     Benchmark("websitebench", "websitebench/WebsiteBench@v1", "WebsiteBench", "web_rebuild", n=6, dev=2, seed=11,
               args=tuple(a for host in ("snapshot.debian.org", "raw.githubusercontent.com", "github.com", "nodejs.org", "registry.npmjs.org")
                          for a in ("--allow-environment-host", host)),

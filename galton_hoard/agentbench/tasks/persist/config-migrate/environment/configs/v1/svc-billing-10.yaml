@@ -1,0 +1,7 @@
+version: 1
+name: svc-billing-10
+listen: 0.0.0.0:42079
+timeout: 56s
+backends: cache, db1, ldap
+owner: ops
+max_body_kb: 365

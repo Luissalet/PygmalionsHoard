@@ -1,0 +1,7 @@
+INVOICE #INV-1001
+Date: 2026-10-24
+Vendor: Acme Tools Ltd
+Lines:
+  item-0 x1 @ 556.08
+  item-1 x4 @ 290.93
+Total: 1719.80 EUR

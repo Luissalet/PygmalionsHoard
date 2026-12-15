@@ -1,0 +1,5 @@
+Invoice INV-1006 - issued Nov 16, 2026 by Northwind Traders
+Subtotal $4,189.49
+Sales tax $303.74
+Shipping $0.00
+Amount due: $4,493.23

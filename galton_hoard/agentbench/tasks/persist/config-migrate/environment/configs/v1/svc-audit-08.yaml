@@ -1,0 +1,13 @@
+version: 1
+name: svc-audit-08
+listen: '[::]:1817'
+timeout: 351ms
+backends: queue,
+owner: team-b
+retries: 4
+tls: yes
+tags:
+- eu
+- beta
+- pci
+- edge

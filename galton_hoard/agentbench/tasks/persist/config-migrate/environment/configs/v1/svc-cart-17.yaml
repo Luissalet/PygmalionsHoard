@@ -1,0 +1,8 @@
+version: 1
+name: svc-cart-17
+listen: 127.0.0.1:58595
+timeout: 50s
+backends: ldap, queue,
+owner: team-b
+retries: 3
+tls: no

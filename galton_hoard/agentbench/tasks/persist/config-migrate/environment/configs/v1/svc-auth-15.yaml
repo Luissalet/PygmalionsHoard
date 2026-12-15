@@ -1,0 +1,10 @@
+version: 1
+name: svc-auth-15
+listen: 0.0.0.0:57974
+timeout: 632ms
+backends: ldap, queue, blob,
+owner: ops
+retries: 4
+tls: yes
+debug: true
+max_body_kb: 1549

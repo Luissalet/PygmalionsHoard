@@ -1,0 +1,5 @@
+Invoice INV-1009 - issued Oct 10, 2026 by Contoso Supplies Inc.
+Subtotal $984.50
+Sales tax $71.38
+Shipping $0.00
+Amount due: $1,055.88

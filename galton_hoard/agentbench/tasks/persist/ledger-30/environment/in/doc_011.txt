@@ -1,0 +1,8 @@
+Factura n. INV-1011
+Fecha: 13/11/2026
+Proveedor: Suministros Norte S.A.
+  item-0  3 ud  633,36 EUR
+  item-1  4 ud  439,33 EUR
+Base imponible: 3.657,40 EUR
+IVA 21%: 768,05 EUR
+TOTAL: 4.425,45 EUR

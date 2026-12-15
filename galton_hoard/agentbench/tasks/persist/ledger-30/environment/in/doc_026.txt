@@ -1,0 +1,8 @@
+INVOICE #INV-1025
+Date: 2026-09-18
+Vendor: Keller Logistics GmbH
+Lines:
+  item-0 x1 @ 839.55
+  item-1 x2 @ 588.93
+  item-2 x2 @ 205.95
+Total: 2429.31 EUR

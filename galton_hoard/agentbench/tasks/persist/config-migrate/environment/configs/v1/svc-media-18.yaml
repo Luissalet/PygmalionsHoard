@@ -1,0 +1,12 @@
+version: 1
+name: svc-media-18
+listen: '[::]:7543'
+timeout: 238ms
+backends: queue, db2, blob
+owner: team-b
+retries: 1
+tls: yes
+tags:
+- edge
+- beta
+- eu

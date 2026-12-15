@@ -1,0 +1,12 @@
+batch 1 9236.47
+batch 2 18778.01
+batch 3 21136.26
+batch 4 28327.18
+batch 5 22343.82
+batch 6 17362.92
+batch 7 21279.55
+batch 8 16914.27
+batch 9 23130.13
+batch 10 20690.06
+batch 11 21023.41
+batch 12 14930.58

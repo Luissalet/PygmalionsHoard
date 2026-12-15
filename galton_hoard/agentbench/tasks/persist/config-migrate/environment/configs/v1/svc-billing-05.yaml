@@ -1,0 +1,8 @@
+version: 1
+name: svc-billing-05
+listen: 10.0.3.7:56006
+timeout: 43s
+backends: 'db1, blob, ldap, cache , '
+owner: team-a
+retries: 4
+debug: true

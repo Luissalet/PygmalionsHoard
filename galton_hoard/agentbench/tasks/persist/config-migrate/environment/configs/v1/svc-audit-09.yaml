@@ -1,0 +1,12 @@
+version: 1
+name: svc-audit-09
+listen: 127.0.0.1:57866
+timeout: 2s
+backends: queue
+owner: ops
+retries: 3
+tags:
+- beta
+- edge
+- core
+max_body_kb: 3136

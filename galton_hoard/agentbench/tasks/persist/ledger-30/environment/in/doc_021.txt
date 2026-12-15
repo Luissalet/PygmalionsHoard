@@ -1,0 +1,10 @@
+Factura rectificativa (ABONO) n. INV-1020
+Fecha: 04/11/2026
+Proveedor: Ferreteria Lopez S.L.
+  item-0  1 ud  700,68 EUR
+  item-1  4 ud  551,04 EUR
+  item-2  4 ud  168,12 EUR
+  item-3  3 ud  685,22 EUR
+Base imponible: -5.632,98 EUR
+IVA 21%: -1.182,93 EUR
+TOTAL: -6.815,91 EUR

@@ -10,6 +10,7 @@ benchmark and, inside one benchmark, harness after harness, so a partial campaig
 from __future__ import annotations
 
 import json
+import shutil
 import subprocess
 import sys
 import threading
@@ -67,6 +68,11 @@ def dataset_folder(datasets_dir: Path, bench: Benchmark) -> Path:
 
 def download(exe: str, bench: Benchmark, datasets_dir: Path, *, env: Optional[dict[str, str]] = None, timeout: float = 3600) -> Path:
     folder = dataset_folder(datasets_dir, bench)
+    bundled = Path(__file__).resolve().parent / "tasks" / folder.name
+    if bundled.is_dir() and (not folder.is_dir() or not any(folder.iterdir())):
+        # a dataset shipped with Galton is copied, not downloaded
+        shutil.copytree(bundled, folder, dirs_exist_ok=True)
+        return folder
     if not folder.is_dir() or not any(folder.iterdir()):
         datasets_dir.mkdir(parents=True, exist_ok=True)
         prefix = [sys.executable, exe] if exe.endswith(".py") else [exe]

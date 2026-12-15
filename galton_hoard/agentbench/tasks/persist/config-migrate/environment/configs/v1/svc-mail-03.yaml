@@ -1,0 +1,10 @@
+version: 1
+name: svc-mail-03
+listen: 10.0.3.7:1664
+timeout: 49s
+backends: 'queue , '
+owner: team-b
+retries: 0
+tags:
+- eu
+region: eu-west

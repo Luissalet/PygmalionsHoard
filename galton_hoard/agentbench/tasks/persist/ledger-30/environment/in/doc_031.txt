@@ -1,0 +1,5 @@
+Invoice INV-1030 - issued Oct 26, 2026 by Contoso Supplies Inc.
+Subtotal $2,124.40
+Sales tax $154.02
+Shipping $0.00
+Amount due: $2,278.42

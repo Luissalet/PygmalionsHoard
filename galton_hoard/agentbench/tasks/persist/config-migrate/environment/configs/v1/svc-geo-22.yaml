@@ -1,0 +1,10 @@
+version: 1
+name: svc-geo-22
+listen: '[::]:61733'
+timeout: 4s
+backends: 'blob , '
+owner: team-b
+retries: 1
+tags:
+- edge
+- beta

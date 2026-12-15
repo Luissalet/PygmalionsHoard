@@ -1,0 +1,8 @@
+version: 1
+name: svc-audit-12
+listen: 10.0.3.7:63722
+timeout: 466ms
+backends: ldap, db2
+owner: team-b
+retries: 8
+max_body_kb: 1057

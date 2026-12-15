@@ -1,0 +1,9 @@
+version: 1
+name: svc-search-01
+listen: 10.0.3.7:36412
+timeout: 176ms
+backends: 'queue, db1, ldap , '
+owner: ops
+retries: 6
+debug: true
+region: us-east

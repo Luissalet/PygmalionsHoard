@@ -1,0 +1,11 @@
+version: 1
+name: svc-mail-11
+listen: 127.0.0.1:32667
+timeout: 424ms
+backends: cache, db1,
+owner: team-b
+retries: 6
+tags:
+- eu
+- edge
+debug: true

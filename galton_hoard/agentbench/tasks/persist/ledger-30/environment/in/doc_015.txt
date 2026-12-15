@@ -1,0 +1,7 @@
+Factura n. INV-1014
+Fecha: 24/09/2026
+Proveedor: Suministros Norte S.A.
+  item-0  5 ud  420,26 EUR
+Base imponible: 2.101,30 EUR
+IVA 21%: 441,27 EUR
+TOTAL: 2.542,57 EUR

@@ -1,0 +1,10 @@
+RESENT COPY - already sent on an earlier date, same invoice
+INVOICE #INV-1013
+Date: 2026-09-15
+Vendor: Acme Tools Ltd
+Lines:
+  item-0 x5 @ 202.68
+  item-1 x3 @ 593.69
+  item-2 x1 @ 480.32
+  item-3 x2 @ 776.40
+Total: 4827.59 EUR

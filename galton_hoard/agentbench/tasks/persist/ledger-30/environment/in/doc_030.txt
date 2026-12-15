@@ -1,0 +1,9 @@
+Factura n. INV-1029
+Fecha: 26/09/2026
+Proveedor: Papeleria Central
+  item-0  3 ud  243,77 EUR
+  item-1  4 ud  392,45 EUR
+  item-2  5 ud  11,16 EUR
+Base imponible: 2.356,91 EUR
+IVA 21%: 494,95 EUR
+TOTAL: 2.851,86 EUR

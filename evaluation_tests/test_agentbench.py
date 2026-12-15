@@ -199,3 +199,16 @@ def test_the_app_runs_a_campaign_in_the_background_and_the_tools_read_it(svc, tm
     assert tool(svc, "agentbench_list")["count"] == 1
     with pytest.raises(Exception):
         tool(svc, "agentbench_start", benchmarks=["nope"])
+
+
+def test_a_bundled_dataset_is_copied_and_every_task_is_complete(tmp_path):
+    from galton_hoard.agentbench import campaign, spec
+    bench = spec.benchmark("persist")
+    folder = campaign.download("harbor-not-needed", bench, tmp_path)
+    tasks = spec.read_dataset(folder)
+    assert len(tasks) == bench.n
+    for t in tasks:
+        for part in ("instruction.md", "task.toml", "environment/Dockerfile", "tests/test.sh", "tests/test_outputs.py", "solution/solve.sh"):
+            assert (folder / t.name / part).is_file(), (t.name, part)
+    split = spec.select(bench, tasks)
+    assert len(split["dev"]) == bench.dev and len(split["test"]) == bench.n - bench.dev

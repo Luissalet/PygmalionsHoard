@@ -1,0 +1,10 @@
+version: 1
+name: svc-auth-02
+listen: '[::]:25589'
+timeout: 643ms
+backends: 'db2, db1, ldap, blob , '
+owner: team-b
+retries: 1
+tags:
+- beta
+- eu

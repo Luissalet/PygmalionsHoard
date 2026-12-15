@@ -1,0 +1,7 @@
+version: 1
+name: svc-search-16
+listen: 127.0.0.1:51118
+timeout: 54s
+backends: 'queue , '
+owner: team-a
+retries: 8

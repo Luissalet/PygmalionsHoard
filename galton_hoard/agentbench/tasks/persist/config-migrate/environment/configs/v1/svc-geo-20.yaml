@@ -1,0 +1,8 @@
+version: 1
+name: svc-geo-20
+listen: '[::]:25069'
+timeout: 274ms
+backends: blob, db2, queue
+owner: ops
+retries: 1
+tls: no

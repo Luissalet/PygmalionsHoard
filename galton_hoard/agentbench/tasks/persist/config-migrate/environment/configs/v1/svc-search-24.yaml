@@ -1,0 +1,13 @@
+version: 1
+name: svc-search-24
+listen: 10.0.3.7:55491
+timeout: 43s
+backends: 'cache, db2, db1, queue , '
+owner: team-b
+retries: 6
+tls: no
+tags:
+- edge
+- pci
+debug: true
+max_body_kb: 1135

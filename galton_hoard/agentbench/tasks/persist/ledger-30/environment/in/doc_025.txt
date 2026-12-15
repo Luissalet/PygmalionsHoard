@@ -1,0 +1,5 @@
+Invoice INV-1024 - issued Sep 28, 2026 by Blue Ridge Hardware
+Subtotal $1,380.66
+Sales tax $100.10
+Shipping $0.00
+Amount due: $1,480.76
