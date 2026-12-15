@@ -1,8 +1,8 @@
 #!/usr/bin/env python
 """Run an agent-bench campaign without the app: real harnesses on published benchmarks, one model.
 
-    python scripts/agentbench_run.py --plan --bench tb2,swev --datasets D:/bench/datasets
-    python scripts/agentbench_run.py --name c1 --model my-model --base-url http://host:8002/v1 \
+    python scripts/evaluation/agentbench_run.py --plan --bench tb2,swev --datasets D:/bench/datasets
+    python scripts/evaluation/agentbench_run.py --name c1 --model my-model --base-url http://host:8002/v1 \
         --harnesses harnesses.txt --bench tb2,swev,polyglot --k 1 --slots 8 --per-cell 2 \
         --jobs D:/bench/jobs --datasets D:/bench/datasets --report c1.json
 
@@ -19,7 +19,7 @@ import sys
 import time
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]  # scripts/evaluation/ -> repository root
 sys.path.insert(0, str(ROOT))
 
 from galton_hoard.agentbench.campaign import Campaign, CampaignConfig, dataset_folder, download, save_json  # noqa: E402
