@@ -10,6 +10,8 @@ from datetime import datetime
 from html import escape
 from typing import Any, Optional
 
+from .table import short
+
 T: dict[str, tuple[str, str]] = {
     "title": ("Torneo de arneses de agente", "Agent harness tournament"),
     "sub": ("Mismo modelo ({model}) y mismas {tasks} tareas para todos. Solo cambia el arnés.", "Same model ({model}) and same {tasks} tasks for everyone. Only the harness changes."),
@@ -83,11 +85,6 @@ def _p(w: _Words, total: dict[str, Any]) -> str:
 
 def proper(name: str) -> str:
     return name[:1].upper() + name[1:]
-
-
-def short(task: str) -> str:
-    """``org__repo-123`` -> ``repo-123``: the part a person recognises."""
-    return task.split("__", 1)[1] if "__" in task else task
 
 
 MARK = {"win": "▲", "tie": "=", "loss": "▼"}

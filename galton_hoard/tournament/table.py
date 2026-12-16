@@ -42,6 +42,11 @@ def parse_duels(lines: Iterable[str]) -> tuple[list[dict[str, Any]], list[str]]:
     return out, bad
 
 
+def short(task: str) -> str:
+    """``org__repo-123`` -> ``repo-123``: the part a person recognises."""
+    return task.split("__", 1)[1] if "__" in task else task
+
+
 def version_of(text: str) -> str:
     """A short name of the build a trial ran: agents print anything from ``1.2.3`` to a page of text."""
     lines = [ln.strip() for ln in str(text or "").splitlines() if ln.strip()]
@@ -140,8 +145,8 @@ def duel(spec: dict[str, Any], a: Side, b: Side, benches: list[str], notes: list
     else:
         outcome = "not_won"                  # tied, or ahead in total with a benchmark lost
     mine = [n for n in notes if n.get("duel") == spec["id"]]
-    noted = {(n.get("benchmark") or "", t) for n in mine if n.get("exclude") for t in n.get("tasks") or []}
-    excluded = {k for k in shared if k in noted or ("", k[1]) in noted}
+    noted = {(n.get("benchmark") or "", short(t)) for n in mine if n.get("exclude") for t in n.get("tasks") or []}
+    excluded = {k for k in shared if (k[0], short(k[1])) in noted or ("", short(k[1])) in noted}
     fa, fb = _cells(a, benches, shared), _cells(b, benches, shared)
     ta, tb = fa["total"]["agent_s_mean"], fb["total"]["agent_s_mean"]
     sums = {k: (a.verdicts[k].get("checksum") or "", b.verdicts[k].get("checksum") or "") for k in shared}

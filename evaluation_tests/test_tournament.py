@@ -86,9 +86,13 @@ def test_notes_are_printed_and_give_a_second_score_next_to_the_official_one(svc,
     data = tool(svc, "tournament_table", lang="es")
     second = data["duels"][1]
     assert second["total"]["focus"] == 3 and (second["without_noted"]["focus"], second["without_noted"]["rival"], second["without_noted"]["excluded"]) == (2, 2, 1)
+    assert table.short("org__repo-1") == "repo-1" == table.short("repo-1")
     assert data["report"]["notes"] == ["R1d2: El lanzador falló en t2.", "R1d2 sin las tareas anotadas (1): Mine 2–2 beta, sobre 3."] and "grid" not in data
     with pytest.raises(GaltonError):
         tool(svc, "tournament_note_remove", id=note["id"])
+    with pytest.raises(GaltonError) as err:
+        tool(svc, "tournament_note", text="Otra.", duel="R1d2", tasks=["t2", "nope"], exclude=True)
+    assert err.value.params == {"tasks": "nope"}
     tool(svc, "tournament_note_remove", id=note["id"], confirm=True)
     assert svc.tournament.notes() == []
 

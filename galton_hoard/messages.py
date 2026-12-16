@@ -252,6 +252,7 @@ ERRORS: dict[str, tuple[str, str]] = {
     "tn_no_duels": ("The tournament has no duels.", "Add lines to the setting tournament.duels: job prefix = rival | build label."),
     "tn_no_duel": ("No duel {ref}.", "Duels: {options}."),
     "tn_no_note": ("No tournament note {id}.", "Read them with tournament_table."),
+    "tn_no_task": ("No results for these tasks: {tasks}.", "Copy the names from tournament_duel."),
     "tn_format": ("No report format {format}.", "Formats: {options}."),
     "tn_folder": ("{folder} is not a full path.", "Give an absolute folder or leave it empty."),
     "tn_picture": ("The picture of the report could not be drawn: {error}", "Export it as html, or set briefbench.browser_python to a Python with Playwright."),

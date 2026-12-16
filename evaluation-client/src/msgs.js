@@ -525,6 +525,8 @@ export const MESSAGES = {
   hint_tn_no_duel: ["Duelos: {options}.", "Duels: {options}."],
   err_tn_no_note: ["No existe la nota {id}.", "No tournament note {id}."],
   hint_tn_no_note: ["Se leen con tournament_table.", "Read them with tournament_table."],
+  err_tn_no_task: ["No hay resultados de estas tareas: {tasks}.", "No results for these tasks: {tasks}."],
+  hint_tn_no_task: ["Copia los nombres del detalle del duelo.", "Copy the names from tournament_duel."],
   err_tn_format: ["No existe el formato {format}.", "No report format {format}."],
   hint_tn_format: ["Formatos: {options}.", "Formats: {options}."],
   err_tn_folder: ["{folder} no es una ruta completa.", "{folder} is not a full path."],

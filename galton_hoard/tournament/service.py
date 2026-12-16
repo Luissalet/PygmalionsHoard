@@ -138,6 +138,11 @@ class Tournament:
         notes = self.notes()
         if id and not any(n["id"] == id for n in notes):
             raise GaltonError("not_found", "tn_no_note", id=id)
+        if tasks:
+            known = {table.short(r["task"]) for r in (self._rows_of(self.config(), duel_id=duel) if duel else [r for d in duels for r in self._rows_of(self.config(), duel_id=d)])}
+            unknown = [t for t in tasks if table.short(t) not in known]
+            if unknown:
+                raise GaltonError("invalid", "tn_no_task", tasks=", ".join(unknown))
         row = {"id": id or new_id("tn"), "duel": duel, "text": text.strip(), "text_en": text_en.strip(), "benchmark": benchmark, "tasks": list(tasks or []),
                "exclude": bool(exclude and tasks), "ts": self.clock()}
         self._save_notes([row if n["id"] == id else n for n in notes] if id else [*notes, row])
