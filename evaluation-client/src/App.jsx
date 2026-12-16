@@ -13,6 +13,7 @@ import Clasificacion from "./pages/Clasificacion.jsx";
 import Arena from "./pages/Arena.jsx";
 import Arneses from "./pages/Arneses.jsx";
 import Agentes from "./pages/Agentes.jsx";
+import Torneo from "./pages/Torneo.jsx";
 import Rutas from "./pages/Rutas.jsx";
 import Videos from "./pages/Videos.jsx";
 import Encargos from "./pages/Encargos.jsx";
@@ -39,6 +40,7 @@ const PAGES = [
   { path: "rag", key: "nav_rag", icon: ICONS.search, component: Rag },
   { path: "voz", key: "nav_speech", icon: ICONS.video, component: Voz },
   { path: "agentes", key: "nav_agents", icon: ICONS.agents, component: Agentes, badge: "agents" },
+  { path: "torneo", key: "nav_tournament", icon: ICONS.board, component: Torneo },
   { path: "rutas", key: "nav_routes", icon: ICONS.routes, component: Rutas },
   { path: "ajustes", key: "nav_settings", icon: ICONS.settings, component: Ajustes },
 ];

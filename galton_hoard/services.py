@@ -27,6 +27,7 @@ from .harnessbench.runner import MatrixRunner, normalise_matrix_settings
 from .harnessbench.store import ACTIVE as MATRIX_ACTIVE, MatrixStore
 from .agentbench.service import AgentBench
 from .agentbench.store import AgentBenchStore
+from .tournament import Tournament
 from .videobench.service import VideoBench
 from .logitjudge import LogitJudge
 from .suiteval.service import SuitEvals
@@ -114,6 +115,7 @@ class Services:
         self.matrix_store = MatrixStore(self.db, clock_fn)
         self.matrices = MatrixRunner(self.matrix_store, self.runner, self.settings, clock=clock_fn, emit=self.emit, base_url=lambda: f"http://127.0.0.1:{config.port}{config.url_prefix}")
         self.agentbench = AgentBench(AgentBenchStore(self.db, clock_fn), self.settings, data_dir=config.data_dir, emit=self.emit, clock=clock_fn)
+        self.tournament = Tournament(self.settings, data_dir=config.data_dir, jobs_dir=lambda: self.agentbench.jobs_dir, clock=clock_fn)
         self.video_store = VideoStore(self.db, clock_fn)
         self.videobench = VideoBench(self.video_store, self.runner, self.settings, data_dir=config.data_dir, emit=self.emit, clock=clock_fn,
                                      base_url=lambda: f"http://127.0.0.1:{config.port}{config.url_prefix}")

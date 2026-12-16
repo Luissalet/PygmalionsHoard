@@ -92,6 +92,24 @@ From the app: screen Agentes (`#/agentes`), settings in Ajustes, section Banco d
 `agentbench_start`, `agentbench_status`, `agentbench_result`, `agentbench_cell`, `agentbench_trial`, `agentbench_sync`, `agentbench_cancel`,
 `agentbench_list`.
 
+## Tournament
+
+`galton_hoard/tournament/` turns finished trials into a duel table and a report to share. One harness (`tournament.focus`) meets one rival per duel
+on the same tasks; a rival runs its pass once, the focus runs the whole set again in every duel. `tournament.duels` lists them in order, one per
+line (`job prefix = rival | build label`), and `tournament.rival_jobs` says which job folders hold the rivals' passes (patterns with `{rival}`).
+Nothing is launched and nothing under `agentbench.jobs_dir` is written.
+
+- A duel is won with more solved tasks in total and no benchmark lost. A rival is out after `tournament.wins_needed` won duels in a row.
+- A task with several verdicts in a pass counts the last one, and the report lists every such repetition with what each attempt gave.
+- Trials that never reached the harness (network, container) are left out and counted apart.
+- The table of every harness uses the last complete pass of the focus, never its best one, and prints the spread over its passes.
+- The report compares the hash of the task files, the model and the time limits of both sides, and says when the focus changed build between duels.
+- `tournament_note` records an incident the numbers do not show. With tasks and `exclude` the report adds the score without them; the official score
+  stays.
+
+Screen `#/torneo`; tools `tournament_table`, `tournament_duel`, `tournament_export`, `tournament_note`, `tournament_note_remove`; files at
+`/evaluation/api/tournament/report.html|png|md|csv|json?lang=es|en`. The picture needs a Python with Playwright (`briefbench.browser_python`).
+
 Without the app:
 
 ```

@@ -8926,6 +8926,214 @@
     "module": "evaluation"
   },
   {
+    "name": "tournament_table",
+    "description": "Tournament of agent harnesses: every harness, every duel and the standings. Tabla del torneo de arneses.\nRead from the job folders of the agent bench with the duels of the setting tournament.duels. Solved tasks, time and tokens per benchmark, won, tied and lost benchmarks, tasks only one side solved, sign test, builds, repeated trials, and the method in plain sentences. Never starts anything.\nSinónimos: quién va ganando, torneo, duelos, marcador, eliminados, resultados de todos los arneses",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "lang": {
+          "default": "es",
+          "description": "Language of the headline, the method and the notes.",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "grid": {
+          "default": false,
+          "description": "Also the task by task grid (one mark per harness and pass).",
+          "title": "Grid",
+          "type": "boolean"
+        }
+      },
+      "title": "TournamentTableArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "tournament_duel",
+    "description": "One duel task by task: who solved it, time, tokens and trial folders. Detalle de un duelo.\nSinónimos: qué tareas pierde, qué tarea gana el rival, carpetas de los ensayos",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "duel": {
+          "description": "Duel id from tournament_table (the prefix of its job folders).",
+          "maxLength": 40,
+          "minLength": 1,
+          "title": "Duel",
+          "type": "string"
+        }
+      },
+      "required": [
+        "duel"
+      ],
+      "title": "TournamentDuelArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "tournament_export",
+    "description": "Write the shareable tournament report: HTML page, PNG picture, Markdown, CSV or JSON. Exportar el torneo.\nThe page is self-contained (no scripts, nothing from the network). It prints what the focus harness loses as plainly as what it wins, and how it was measured.\nSinónimos: compartir resultados, informe del torneo, imagen para publicar, tabla compartible",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "format": {
+          "default": "html",
+          "description": "html: one self-contained page; png: that page as a picture; md, csv, json: the same data as text.",
+          "enum": [
+            "html",
+            "png",
+            "md",
+            "csv",
+            "json"
+          ],
+          "title": "Format",
+          "type": "string"
+        },
+        "lang": {
+          "default": "es",
+          "enum": [
+            "es",
+            "en"
+          ],
+          "title": "Lang",
+          "type": "string"
+        },
+        "folder": {
+          "default": "",
+          "description": "Absolute folder to write to. Empty: the app's own exports folder.",
+          "maxLength": 400,
+          "title": "Folder",
+          "type": "string"
+        }
+      },
+      "title": "TournamentExportArgs",
+      "type": "object"
+    },
+    "x-timeout-s": 150.0,
+    "module": "evaluation"
+  },
+  {
+    "name": "tournament_note",
+    "description": "Add or change an incident note of the tournament report. Anotar una incidencia del torneo.\nFor what the numbers alone do not say: a launcher that failed, a trial that read the evaluator's solution. With tasks and exclude the report also shows the score without them, next to the official one.\nSinónimos: incidencia, aclaración, análisis de sensibilidad, par contaminado",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "text": {
+          "description": "What happened, in Spanish: it is printed in the report.",
+          "maxLength": 1000,
+          "minLength": 3,
+          "title": "Text",
+          "type": "string"
+        },
+        "text_en": {
+          "default": "",
+          "description": "The same in English (the English report uses the Spanish text when empty).",
+          "maxLength": 1000,
+          "title": "Text En",
+          "type": "string"
+        },
+        "duel": {
+          "default": "",
+          "description": "Duel the note is about. Empty: the whole tournament.",
+          "maxLength": 40,
+          "title": "Duel",
+          "type": "string"
+        },
+        "benchmark": {
+          "default": "",
+          "maxLength": 40,
+          "title": "Benchmark",
+          "type": "string"
+        },
+        "tasks": {
+          "description": "Tasks the note is about, as tournament_duel writes them.",
+          "items": {
+            "type": "string"
+          },
+          "maxItems": 60,
+          "title": "Tasks",
+          "type": "array"
+        },
+        "exclude": {
+          "default": false,
+          "description": "Also show the duel's score without these tasks. The official score never changes.",
+          "title": "Exclude",
+          "type": "boolean"
+        },
+        "id": {
+          "default": "",
+          "description": "Note to change. Empty: a new one.",
+          "maxLength": 60,
+          "title": "Id",
+          "type": "string"
+        }
+      },
+      "required": [
+        "text"
+      ],
+      "title": "TournamentNoteArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "tournament_note_remove",
+    "description": "Delete an incident note of the tournament (confirm=true). Borrar una nota del torneo.\nSinónimos: quitar nota",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "id": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Id",
+          "type": "string"
+        },
+        "confirm": {
+          "default": false,
+          "description": "Must be true.",
+          "title": "Confirm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "title": "TournamentNoteRemoveArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
     "name": "pygmalion_suit_eval_define",
     "description": "Define a suit evaluation: cases with executable checks and a candidate. Definir evaluación de traje.\nThree arms are compared: generic tools, the current suit and a candidate improvement. Cases the candidate was built from (used_for_building, candidate.built_from_cases) are excluded from the score.\nSinónimos: evaluar un traje, casos de aceptación, brazos, mejora candidata, comprobaciones ejecutables",
     "annotations": {

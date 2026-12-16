@@ -33,7 +33,7 @@ def test_the_catalogue_has_unique_names_and_valid_schemas():
 
 def test_destructive_tools_are_annotated_and_need_confirm():
     destructive = {t.name for t in TOOLS if t.annotations["destructiveHint"]}
-    assert destructive == {"model_remove", "suite_remove", "case_remove", "pygmalion_suit_eval_delete", "logit_judge_delete", "rag_set_delete", "rag_case_remove", "rag_run_delete", "briefbench_delete", "webrebuild_delete"}
+    assert destructive == {"model_remove", "suite_remove", "case_remove", "pygmalion_suit_eval_delete", "logit_judge_delete", "rag_set_delete", "rag_case_remove", "rag_run_delete", "briefbench_delete", "webrebuild_delete", "tournament_note_remove"}
     discard = TOOLS_BY_NAME["run_discard"]
     assert not discard.annotations["destructiveHint"] and "confirm" in discard.input_model.model_fields and "reason" in discard.input_model.model_fields, "reversible, but it asks for confirm"
     for t in TOOLS:
@@ -789,6 +789,18 @@ def test_suit_evaluation_tools(svc, tmp_path):
     svc.suiteval.post_fn = lambda url, payload: (200, {})
     assert call(svc, "pygmalion_suit_eval_export", id=made["id"])["exported"]["delivered"] is True
     assert call(svc, "pygmalion_suit_eval_delete", id=made["id"], confirm=True)["deleted"] == made["id"]
+
+
+def test_tournament_tools(svc, tmp_path):
+    from evaluation_tests.test_tournament import _trial
+    for job, passed in (("R1d1-tb2-mine", True), ("base-tb2-rival", False)):
+        _trial(tmp_path / "jobs", job, "t1", passed)
+    svc.settings.set_many({"agentbench.jobs_dir": str(tmp_path / "jobs"), "tournament.focus": "mine", "tournament.rival_jobs": ["base-*-{rival}*"], "tournament.duels": ["R1d1 = rival"]})
+    assert call(svc, "tournament_table", lang="en")["tally"]["won"] == 1
+    assert call(svc, "tournament_duel", duel="R1d1")["tasks"][0]["rival"]["passed"] is False
+    note = call(svc, "tournament_note", text="Nota de prueba.")
+    assert call(svc, "tournament_export", format="json", folder=str(tmp_path / "out"))["bytes"] > 100
+    assert call(svc, "tournament_note_remove", id=note["id"], confirm=True)["removed"] == note["id"]
 
 
 def test_speechbench_tools(svc, tmp_path):

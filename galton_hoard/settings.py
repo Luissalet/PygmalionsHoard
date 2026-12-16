@@ -118,6 +118,10 @@ SPECS: list[Spec] = [
     Spec("agentbench.per_cell", "int", 1, "agentbench", low=1, high=16),
     Spec("agentbench.retries", "int", 2, "agentbench", low=0, high=5),
     Spec("agentbench.time_scale", "float", 1.0, "agentbench", low=0.1, high=100),
+    Spec("tournament.duels", "str_list", [], "tournament"),
+    Spec("tournament.rival_jobs", "str_list", ["rivals-*-{rival}*"], "tournament"),
+    Spec("tournament.focus", "str", "faustus", "tournament"),
+    Spec("tournament.wins_needed", "int", 2, "tournament", low=1, high=10),
 ]
 SPEC_BY_KEY = {s.key: s for s in SPECS}
 MASK = "…"

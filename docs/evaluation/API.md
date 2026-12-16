@@ -1672,6 +1672,79 @@ Annotations: readOnlyHint, idempotentHint.
 |---|---|---|
 | `limit` (integer) | no |  |
 
+## `tournament_table`
+
+Tournament of agent harnesses: every harness, every duel and the standings. Tabla del torneo de arneses.
+
+Read from the job folders of the agent bench with the duels of the setting tournament.duels. Solved tasks, time and tokens per benchmark, won, tied and lost benchmarks, tasks only one side solved, sign test, builds, repeated trials, and the method in plain sentences. Never starts anything.
+Sinónimos: quién va ganando, torneo, duelos, marcador, eliminados, resultados de todos los arneses
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `lang` (es \| en) | no | Language of the headline, the method and the notes. |
+| `grid` (boolean) | no | Also the task by task grid (one mark per harness and pass). |
+
+## `tournament_duel`
+
+One duel task by task: who solved it, time, tokens and trial folders. Detalle de un duelo.
+
+Sinónimos: qué tareas pierde, qué tarea gana el rival, carpetas de los ensayos
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `duel` (string) | yes | Duel id from tournament_table (the prefix of its job folders). |
+
+## `tournament_export`
+
+Write the shareable tournament report: HTML page, PNG picture, Markdown, CSV or JSON. Exportar el torneo.
+
+The page is self-contained (no scripts, nothing from the network). It prints what the focus harness loses as plainly as what it wins, and how it was measured.
+Sinónimos: compartir resultados, informe del torneo, imagen para publicar, tabla compartible
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `format` (html \| png \| md \| csv \| json) | no | html: one self-contained page; png: that page as a picture; md, csv, json: the same data as text. |
+| `lang` (es \| en) | no |  |
+| `folder` (string) | no | Absolute folder to write to. Empty: the app's own exports folder. |
+
+## `tournament_note`
+
+Add or change an incident note of the tournament report. Anotar una incidencia del torneo.
+
+For what the numbers alone do not say: a launcher that failed, a trial that read the evaluator's solution. With tasks and exclude the report also shows the score without them, next to the official one.
+Sinónimos: incidencia, aclaración, análisis de sensibilidad, par contaminado
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `text` (string) | yes | What happened, in Spanish: it is printed in the report. |
+| `text_en` (string) | no | The same in English (the English report uses the Spanish text when empty). |
+| `duel` (string) | no | Duel the note is about. Empty: the whole tournament. |
+| `benchmark` (string) | no |  |
+| `tasks` (array) | no | Tasks the note is about, as tournament_duel writes them. |
+| `exclude` (boolean) | no | Also show the duel's score without these tasks. The official score never changes. |
+| `id` (string) | no | Note to change. Empty: a new one. |
+
+## `tournament_note_remove`
+
+Delete an incident note of the tournament (confirm=true). Borrar una nota del torneo.
+
+Sinónimos: quitar nota
+
+Annotations: destructiveHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `id` (string) | yes |  |
+| `confirm` (boolean) | no | Must be true. |
+
 ## `pygmalion_suit_eval_define`
 
 Define a suit evaluation: cases with executable checks and a candidate. Definir evaluación de traje.

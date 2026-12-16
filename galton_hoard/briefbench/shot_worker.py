@@ -28,7 +28,7 @@ def main() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(headless=True, args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--disable-gpu"])
         try:
-            context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=1)
+            context = browser.new_context(viewport={"width": width, "height": height}, device_scale_factor=float(cfg.get("scale") or 1))
             page = context.new_page()
             page.set_default_timeout(timeout)
             page.on("console", lambda m: result["console_errors"].append(m.text[:300]) if m.type == "error" else None)
@@ -44,7 +44,7 @@ def main() -> None:
             page.route("**/*", gate)
             page.goto(html_url, wait_until="load")
             page.wait_for_timeout(int(cfg.get("settle_ms") or 0))
-            page.screenshot(path=str(out / "shot.png"), type="png")
+            page.screenshot(path=str(out / "shot.png"), type="png", full_page=bool(cfg.get("full_page")))
             info = page.evaluate("""() => ({title: document.title || '', text: (document.body ? document.body.innerText : '').trim().length,
                                            elements: document.getElementsByTagName('*').length, canvases: document.getElementsByTagName('canvas').length,
                                            svgs: document.getElementsByTagName('svg').length, scrollHeight: document.documentElement.scrollHeight,

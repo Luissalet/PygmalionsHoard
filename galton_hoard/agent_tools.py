@@ -1282,6 +1282,36 @@ class AgentBenchListArgs(BaseModel):
     limit: int = Field(15, ge=1, le=100)
 
 
+class TournamentTableArgs(BaseModel):
+    lang: Literal["es", "en"] = Field("es", description="Language of the headline, the method and the notes.")
+    grid: bool = Field(False, description="Also the task by task grid (one mark per harness and pass).")
+
+
+class TournamentDuelArgs(BaseModel):
+    duel: str = Field(..., min_length=1, max_length=40, description="Duel id from tournament_table (the prefix of its job folders).")
+
+
+class TournamentExportArgs(BaseModel):
+    format: Literal["html", "png", "md", "csv", "json"] = Field("html", description="html: one self-contained page; png: that page as a picture; md, csv, json: the same data as text.")
+    lang: Literal["es", "en"] = Field("es")
+    folder: str = Field("", max_length=400, description="Absolute folder to write to. Empty: the app's own exports folder.")
+
+
+class TournamentNoteArgs(BaseModel):
+    text: str = Field(..., min_length=3, max_length=1000, description="What happened, in Spanish: it is printed in the report.")
+    text_en: str = Field("", max_length=1000, description="The same in English (the English report uses the Spanish text when empty).")
+    duel: str = Field("", max_length=40, description="Duel the note is about. Empty: the whole tournament.")
+    benchmark: str = Field("", max_length=40)
+    tasks: list[str] = Field(default_factory=list, max_length=60, description="Tasks the note is about, as tournament_duel writes them.")
+    exclude: bool = Field(False, description="Also show the duel's score without these tasks. The official score never changes.")
+    id: str = Field("", max_length=60, description="Note to change. Empty: a new one.")
+
+
+class TournamentNoteRemoveArgs(BaseModel):
+    id: str = Field(..., min_length=1, max_length=60)
+    confirm: bool = Field(False, description="Must be true.")
+
+
 def _rulebench_task(task_id: str) -> dict[str, Any]:
     from .rulebench import TASKS as RB_TASKS
     task = next((t for t in RB_TASKS if t["id"] == task_id), None)
@@ -1671,6 +1701,24 @@ def run_agentbench_sync(svc: Services, a: AgentBenchRef) -> dict[str, Any]:
 def run_agentbench_list(svc: Services, a: AgentBenchListArgs) -> dict[str, Any]:
     rows = svc.agentbench.campaigns(limit=a.limit)
     return cap_result({"campaigns": rows, "count": len(rows)})
+
+
+# ------------------------------------------------------------------ tournament
+def run_tournament_table(svc: Services, a: TournamentTableArgs) -> dict[str, Any]:
+    from .tournament.report import facts
+    data = svc.tournament.table()
+    if not (a.grid or _from_ui()):
+        data.pop("grid")
+    return cap_result({"report": facts(data, a.lang), **data})
+
+
+def run_tournament_duel(svc: Services, a: TournamentDuelArgs) -> dict[str, Any]:
+    return cap_result(svc.tournament.duel(a.duel))
+
+
+def run_tournament_note_remove(svc: Services, a: TournamentNoteRemoveArgs) -> dict[str, Any]:
+    _confirm(a.confirm, f"note {a.id}")
+    return svc.tournament.note_remove(a.id)
 
 
 # ================================================================================ catalogue
@@ -2352,6 +2400,22 @@ TOOLS: list[Tool] = [
          AgentBenchRef, ann(False, idempotent=True), run_agentbench_cancel),
     Tool("agentbench_list", _d("Recent agent-bench campaigns. Historial de campañas de agentes.", synonyms="campañas anteriores"),
          AgentBenchListArgs, ann(True), run_agentbench_list),
+    Tool("tournament_table", _d("Tournament of agent harnesses: every harness, every duel and the standings. Tabla del torneo de arneses.",
+                                "Read from the job folders of the agent bench with the duels of the setting tournament.duels. Solved tasks, time and tokens per benchmark, won, "
+                                "tied and lost benchmarks, tasks only one side solved, sign test, builds, repeated trials, and the method in plain sentences. Never starts anything.",
+                                "quién va ganando, torneo, duelos, marcador, eliminados, resultados de todos los arneses"), TournamentTableArgs, ann(True), run_tournament_table),
+    Tool("tournament_duel", _d("One duel task by task: who solved it, time, tokens and trial folders. Detalle de un duelo.",
+                               synonyms="qué tareas pierde, qué tarea gana el rival, carpetas de los ensayos"), TournamentDuelArgs, ann(True), run_tournament_duel),
+    Tool("tournament_export", _d("Write the shareable tournament report: HTML page, PNG picture, Markdown, CSV or JSON. Exportar el torneo.",
+                                 "The page is self-contained (no scripts, nothing from the network). It prints what the focus harness loses as plainly as what it wins, and how it was measured.",
+                                 "compartir resultados, informe del torneo, imagen para publicar, tabla compartible"),
+         TournamentExportArgs, ann(False, idempotent=True), lambda s, a: s.tournament.export(a.format, lang=a.lang, folder=a.folder), timeout_s=150.0),
+    Tool("tournament_note", _d("Add or change an incident note of the tournament report. Anotar una incidencia del torneo.",
+                               "For what the numbers alone do not say: a launcher that failed, a trial that read the evaluator's solution. With tasks and exclude the report also shows "
+                               "the score without them, next to the official one.", "incidencia, aclaración, análisis de sensibilidad, par contaminado"),
+         TournamentNoteArgs, ann(False, idempotent=False), lambda s, a: s.tournament.note_save(**a.model_dump())),
+    Tool("tournament_note_remove", _d("Delete an incident note of the tournament (confirm=true). Borrar una nota del torneo.", synonyms="quitar nota"),
+         TournamentNoteRemoveArgs, ann(False, destructive=True), run_tournament_note_remove),
     Tool("pygmalion_suit_eval_define", _d("Define a suit evaluation: cases with executable checks and a candidate. Definir evaluación de traje.",
                                           "Three arms are compared: generic tools, the current suit and a candidate improvement. Cases the candidate was built from "
                                           "(used_for_building, candidate.built_from_cases) are excluded from the score.",

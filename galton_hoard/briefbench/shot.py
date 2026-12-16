@@ -24,11 +24,13 @@ def browser_python(configured: str = "", fallback: str = "") -> str:
     return _browser_python((configured or fallback or "").strip())
 
 
-def render(html_path: Path, out_dir: Path, *, python: str, settle_ms: int, motion_ms: int, timeout_s: float = 30.0, total_timeout_s: float = 120.0) -> dict[str, Any]:
+def render(html_path: Path, out_dir: Path, *, python: str, settle_ms: int, motion_ms: int, timeout_s: float = 30.0, total_timeout_s: float = 120.0,
+           width: int = WIDTH, height: int = HEIGHT, scale: float = 1, full_page: bool = False) -> dict[str, Any]:
     """Run the worker. Returns its report (``ok`` false with an ``error`` when the page did not render); raises only when there is no browser to run."""
     if not python:
         raise GaltonError("unavailable", "bk_no_browser")
-    cfg = {"html": str(html_path), "out": str(out_dir), "width": WIDTH, "height": HEIGHT, "settle_ms": settle_ms, "motion_ms": motion_ms, "timeout_s": timeout_s}
+    cfg = {"html": str(html_path), "out": str(out_dir), "width": width, "height": height, "scale": scale, "full_page": full_page, "settle_ms": settle_ms,
+           "motion_ms": motion_ms, "timeout_s": timeout_s}
     try:
         done = subprocess.run([python, str(WORKER)], input=json.dumps(cfg), capture_output=True, text=True, encoding="utf-8", timeout=total_timeout_s, creationflags=_NO_WINDOW)
     except subprocess.TimeoutExpired:
