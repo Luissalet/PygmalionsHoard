@@ -46,7 +46,7 @@ def test_catalog_complete_and_static_without_engines(client, app):
         'evaluation_' + t['name'] if t['name'] in training_names else t['name']
         for t in evaluation()
     ]
-    expected = [*training_names, *evaluation_names, 'pygmalion_modules', 'pygmalion_set_module']
+    expected = [*training_names, *evaluation_names, 'pygmalion_modules', 'pygmalion_set_module', 'pygmalion_link_health']
     assert sorted(t['name'] for t in tools) == sorted(expected)
     by_name={t['name']:t for t in tools}
     for original in training(): assert by_name[original['name']]==original
@@ -60,6 +60,35 @@ def test_catalog_complete_and_static_without_engines(client, app):
     assert call(client,'settings_get').status_code==409
     assert not list(app.state.data_dir.rglob('*.db'))
     assert client.get('/').status_code==200
+
+def test_link_health_leaves_training_and_evaluation_off(tmp_path, monkeypatch):
+    from mcp_server import catalog
+    from pygmalion_hoard.fusion import native
+    from pygmalion_hoard.hoard_link import family
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Probe started an engine or emitted an event")
+
+    monkeypatch.setattr(native, "factory", forbidden)
+    monkeypatch.setattr(family, "record_call", forbidden)
+    app = create_app(data_dir=tmp_path, port=5202)
+    with TestClient(app, base_url="http://127.0.0.1:5202") as client:
+        tools = client.get("/api/agent/tools").json()["tools"]
+        probe = next(row for row in tools if row["name"] == "pygmalion_link_health")
+        assert probe["annotations"]["readOnlyHint"] is True
+        assert not probe["inputSchema"].get("required")
+        assert next(row for row in catalog() if row["name"] == probe["name"]) == probe
+        body = {"name": probe["name"], "arguments": {}}
+        headers = {"Authorization": "Bearer " + app.state.token}
+        assert client.post("/api/agent/call", json=body).status_code == 401
+        result = client.post("/api/agent/call", json=body, headers=headers)
+        assert result.status_code == 200
+        assert result.json() == {"ok": True, "app": "pygmalion", "status": "ready"}
+        for path in ("/api/agent/call/", "/api/agent/CALL", "/api/agent/CALL/"):
+            assert client.post(path, json=body, headers=headers).status_code == 404
+        assert all(module.app is None for module in app.state.modules.values())
+        assert not list(tmp_path.rglob("*.db"))
+
 
 def test_training_and_evaluation_independent_native_bridge(client, app):
     switch(client,'training')
@@ -231,7 +260,7 @@ assert "pygmalion_hoard.services" not in sys.modules
     result=subprocess.run([sys.executable,'-c',code],cwd=ROOT,capture_output=True,text=True,timeout=30,env={**os.environ,'PYGMALION_DATA_DIR':str(tmp_path)})
     assert result.returncode==0,result.stderr
     native = json.loads((ROOT / 'pygmalion_hoard/fusion/catalog.json').read_text(encoding='utf-8'))
-    expected = [*(tool['name'] for tool in native), 'pygmalion_modules', 'pygmalion_set_module']
+    expected = [*(tool['name'] for tool in native), 'pygmalion_modules', 'pygmalion_set_module', 'pygmalion_link_health']
     assert sorted(json.loads(result.stdout)) == sorted(expected)
     assert list(tmp_path.iterdir())==[]
 
@@ -407,3 +436,55 @@ def test_disabled_copilot_does_not_open_native_history_or_start_engines(client,a
     assert all(module.app is None for module in app.state.modules.values())
     assert client.get('/api/copilot/info').status_code==200
     assert files()==before
+
+
+def test_galton_link_health_never_dispatches_to_module(tmp_path, monkeypatch):
+    app = create_app(data_dir=tmp_path, port=5202)
+    module = app.state.modules["evaluation"]
+
+    async def forbidden(*args, **kwargs):
+        raise AssertionError("A link probe reached the native module")
+
+    from pygmalion_hoard.fusion.native_response import NativeResponse
+    monkeypatch.setattr(NativeResponse, "__call__", forbidden)
+    monkeypatch.setattr(module, "set_enabled", forbidden)
+    with TestClient(app, base_url="http://127.0.0.1:5202") as client:
+        files = sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*"))
+        name = "galton_link_health"
+        payload = {"name": name, "tool": name, "arguments": {}, "caller": "hub-link-check"}
+        headers = {"Authorization": "Bearer " + app.state.token}
+        prefix = "/evaluation/api/agent"
+        catalogue = client.get(prefix + "/tools").json()
+        assert catalogue["app"] == "galton" and catalogue["instructions"]
+        tools = catalogue["tools"]
+        assert [row["name"] for row in tools].count(name) == 1
+        manifest_path = Path(__file__).resolve().parents[1] / "compatibility/galton/faustus-plugin.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        assert manifest["x-family"]["link_check"]["tools"] == [row["name"] for row in tools]
+        probe = next(row for row in tools if row["name"] == name)
+        assert probe["annotations"]["readOnlyHint"]
+        assert probe["inputSchema"]["additionalProperties"] is False
+        assert name not in {row["name"] for row in client.get("/api/agent/tools").json()["tools"]}
+        for url in (prefix + "/call", prefix + "/call/", prefix.upper() + "/CALL",
+                    prefix.replace("/api", "//api") + "/call", prefix + "/call?probe=1"):
+            response = client.post(url, json=payload, headers=headers)
+            assert response.status_code == 200
+            assert response.json() == {"ok": True, "app": "galton", "status": "ready"}
+        assert client.post(prefix + "/call", json=payload).status_code == 401
+        assert client.post(prefix + "/call", json=payload, headers={**headers, "Origin": "https://example.invalid"}).status_code == 403
+        for invalid in ({**payload, "arguments": {"extra": 1}}, {**payload, "tool": "other"}, {**payload, "args": []}):
+            assert client.post(prefix + "/call", json=invalid, headers=headers).status_code == 400
+        for url in (prefix + "/" + name, prefix.upper() + "/" + name + "/", "/evaluation/api/ui/call"):
+            assert client.post(url, json=payload, headers=headers).status_code == 404
+        assert all(m.app is None for m in app.state.modules.values())
+        assert sorted(p.relative_to(tmp_path) for p in tmp_path.rglob("*")) == files
+
+        from starlette.responses import JSONResponse
+
+        async def capture(self, scope, receive, send):
+            ordinary = json.loads((await receive())["body"])
+            await JSONResponse(ordinary)(scope, receive, send)
+
+        monkeypatch.setattr(NativeResponse, "__call__", capture)
+        ordinary = {"name": tools[0]["name"], "arguments": {"example": "payload"}}
+        assert client.post(prefix + "/call", json=ordinary, headers=headers).json() == ordinary

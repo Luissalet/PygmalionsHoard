@@ -131,3 +131,5 @@ npm run build                                              # rebuild both web cl
 To regenerate the Training API reference in `docs/API.md`, run `python scripts/gen_api_doc.py`.
 
 FastAPI, SQLite (WAL) and a two-lane job manager; React 19, Vite and Tailwind for the UI. See [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [AGENTS.md](AGENTS.md). Licence: MIT.
+
+The read-only `pygmalion_link_health` tool returns the app ID and its HTTP status with an authenticated, argument-free call without opening datasets or starting training and evaluation engines.

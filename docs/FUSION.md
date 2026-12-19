@@ -39,3 +39,16 @@ Build both native clients with `npm run build` and check both API docs generator
 Native `/training/api/copilot/*` and `/evaluation/api/copilot/*` dispatch to their own active engine, without redirecting to the shell. The canonical shared launcher may request root `/api/copilot/info` and `/api/copilot/proxy`: the shell selects the native engine only when Referer belongs to this same origin and points inside `/training/` or `/evaluation/`. Root/no-module requests retain the central shell assistant. Shared launcher/panel assets may use the central route.
 
 Each native engine keeps its original `app_id`, `tool_server_id` and the existing `copilot-space-id` from its mapped data folder; context fields remain intact and the native relay applies its own origin. A request for a disabled module returns409 before reading its token/history or opening its engine. Neither discovery nor assistant queries enable a module. This is product routing only; the shared SDK and compiled client code remain unchanged.
+
+- Root `/api/agent/tools` and `/api/agent/call`: 189 tools, including independent-module controls and the passive link health probe.
+
+### Sonda HTTP de Galton / Galton HTTP link probe
+
+`GET /evaluation/api/agent/tools` anuncia `galton_link_health`.
+`POST /evaluation/api/agent/call` la atiende con el token del propietario y
+argumentos vacíos aun con el módulo desactivado. Comprueba la conexión con la
+identidad de compatibilidad sin activar el motor ni registrar una operación.
+
+The same HTTP endpoints advertise and run the probe with the owner's bearer
+token and empty arguments, even with the module switched off. It checks the
+compatibility link without starting the engine or logging a workload.

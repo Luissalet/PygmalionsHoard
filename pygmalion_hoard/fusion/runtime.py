@@ -138,6 +138,20 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         module.desired = key in saved.get("enabled", [])
     catalog = json.loads((root / "catalog.json").read_text(encoding="utf-8"))
     by_name = {t["name"]: t for t in catalog}
+    from galton_hoard.agent_instructions import AGENT_INSTRUCTIONS
+    alias_instructions = AGENT_INSTRUCTIONS
+    alias_link_health = {
+        "name": "galton_link_health",
+        "description": "Comprueba el enlace con Galton. / Check the Galton link.",
+        "inputSchema": {"type": "object", "properties": {}, "additionalProperties": False},
+        "annotations": {"readOnlyHint": True, "idempotentHint": True,
+                        "destructiveHint": False, "openWorldHint": False},
+    }
+    alias_tools = [
+        dict({key: value for key, value in row.items() if key not in ("module", "native_name")},
+             name=row.get("native_name", row["name"]))
+        for row in catalog if row.get("module") == "evaluation"
+    ]
 
     from .native import configure_modules
     configure_modules(modules, port)
@@ -177,6 +191,27 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         verdict = check_request(request.method, dict(request.headers), port, (), strict_ports=True)
         if verdict:
             return JSONResponse({"error": verdict[1]}, status_code=verdict[0])
+        path = "/" + "/".join(part for part in request.url.path.casefold().split("/") if part)
+        if request.method == "GET" and path == "/evaluation/api/agent/tools":
+            return JSONResponse({"app": "galton", "tools": [*alias_tools, alias_link_health],
+                                 "instructions": alias_instructions})
+        if request.method == "POST" and path == "/evaluation/api/agent/" + alias_link_health["name"]:
+            return JSONResponse({"error": "Unknown tool route"}, status_code=404)
+        if request.method == "POST" and path in ("/evaluation/api/agent/call", "/evaluation/api/ui/call"):
+            try:
+                body = await request.json()
+            except ValueError:
+                body = None
+            if isinstance(body, dict) and alias_link_health["name"] in (body.get("name"), body.get("tool")):
+                if path != "/evaluation/api/agent/call":
+                    return JSONResponse({"error": "Unknown tool route"}, status_code=404)
+                auth = request.headers.get("authorization", "")
+                if not auth.isascii() or not secrets.compare_digest(auth, "Bearer " + token):
+                    return JSONResponse({"error": "Invalid token"}, status_code=401)
+                if (any(body.get(key, alias_link_health["name"]) != alias_link_health["name"] for key in ("name", "tool"))
+                        or any(body.get(key, {}) != {} for key in ("arguments", "args"))):
+                    return JSONResponse({"error": "Invalid arguments"}, status_code=400)
+                return JSONResponse({"ok": True, "app": "galton", "status": "ready"})
         if request.url.path in ("/api/copilot/info", "/api/copilot/proxy"):
             # The shared launcher uses root URLs. Keep each native page's
             # historical assistant namespace and saved conversation space.
@@ -243,7 +278,11 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         persist()
         return await module_list()
 
+    from .link_health import link_health_definition
+
+    link_health = link_health_definition()
     controls = [
+        link_health,
         {"name": product + "_modules", "description": "List modules, their enabled state and data locations. Does not start engines.",
          "inputSchema": {"type": "object", "properties": {}}},
         {"name": product + "_set_module", "description": "Explicitly enable or disable one module. All modules default OFF. Enable only when the user requests this function.",
@@ -270,6 +309,10 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         tool, args = payload.get("name"), payload.get("arguments") or {}
         if not isinstance(tool, str) or not isinstance(args, dict):
             raise HTTPException(400, "Expected a tool name and arguments object")
+        if tool == link_health["name"]:
+            if payload.get("arguments") not in (None, {}):
+                raise HTTPException(400, "Link health takes no arguments.")
+            return {"ok": True, "app": product, "status": "ready"}
         if tool == product + "_modules":
             return await module_list()
         if tool == product + "_set_module":

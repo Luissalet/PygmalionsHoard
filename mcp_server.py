@@ -34,7 +34,10 @@ def catalog():
     tools = json.loads((ROOT / "pygmalion_hoard" / "fusion" / "catalog.json").read_text(encoding="utf-8"))
     from importlib import import_module
     specs = import_module("pygmalion_hoard.fusion.native").SPECS
+    from pygmalion_hoard.fusion.link_health import link_health_definition
+
     return [
+        link_health_definition(),
         {"name": PRODUCT + "_modules", "description": "List modules without starting any engine.", "inputSchema": {"type": "object", "properties": {}}},
         {"name": PRODUCT + "_set_module", "description": "Enable or disable one module explicitly. All modules default OFF; enable only on the user's request.",
          "inputSchema": {"type": "object", "properties": {"module": {"type": "string", "enum": [s["id"] for s in specs]}, "enabled": {"type": "boolean"}}, "required": ["module", "enabled"]}},

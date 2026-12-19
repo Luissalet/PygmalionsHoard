@@ -131,3 +131,5 @@ npm run build                                              # recompila ambas int
 Para regenerar la referencia de la API de Entrenamiento en `docs/API.md`, ejecuta `python scripts/gen_api_doc.py`.
 
 FastAPI, SQLite (WAL) y un gestor de trabajos de dos carriles; React 19, Vite y Tailwind para la interfaz. Véanse [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) y [AGENTS.md](AGENTS.md). Licencia: MIT.
+
+La sonda de solo lectura `pygmalion_link_health` admite una llamada HTTP autenticada sin argumentos y devuelve el ID y el estado de la app sin abrir conjuntos de datos ni activar los motores de entrenamiento y evaluación.
