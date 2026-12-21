@@ -2278,7 +2278,7 @@
             }
           ],
           "default": null,
-          "description": "server: {url, model}.",
+          "description": "server: {url, model, mode, parallel, max_tokens}. mode 'letters' (default) reads the probability of each answer; 'number' lets the model think and write its estimate.",
           "title": "Server"
         },
         "embedding": {

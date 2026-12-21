@@ -91,7 +91,7 @@ class ServerScorer:
     def _post(self, client: httpx.Client, messages: list[dict[str, str]], *, thinking_flag: bool) -> httpx.Response:
         body: dict[str, Any] = {"model": self.model, "messages": messages, "max_tokens": 1, "temperature": 0, "logprobs": True, "top_logprobs": self.top, "stream": False}
         if thinking_flag:
-            body["chat_template_kwargs"] = {"enable_thinking": False}
+            body["chat_template_kwargs"] = {"enable_thinking": False, "thinking": False}        # templates name the switch one way or the other
         headers = {"Authorization": f"Bearer {self.api_key}"} if self.api_key else {}
         return client.post(f"{self.url}/v1/chat/completions", json=body, headers=headers, timeout=self.timeout)
 

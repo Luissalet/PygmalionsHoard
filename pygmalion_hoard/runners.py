@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import math
+import re
 import shutil
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -55,6 +56,19 @@ def ensure_disk(folder: Path, need: int, what: Any) -> None:
         return
     if free < need * 1.05:
         raise PygmalionError("failed", "disk_low", what=what, need_gb=round(need / 1e9, 1), free_gb=round(free / 1e9, 1))
+
+
+def written_share(client: Any, url: str, model: str, messages: list[dict[str, str]], max_tokens: int) -> Optional[float]:
+    """The estimate a model writes (``PROBABILIDAD: 40``) as a share; None when it did not answer or did not write one."""
+    import httpx
+    try:
+        reply = client.post(f"{url}/v1/chat/completions", json={"model": model, "messages": messages, "max_tokens": max_tokens, "temperature": 0, "stream": False})
+        reply.raise_for_status()
+        text = str(((reply.json().get("choices") or [{}])[0].get("message") or {}).get("content") or "")
+    except (httpx.HTTPError, ValueError, AttributeError):
+        return None
+    said = re.findall(r"PROBABILIDAD\W*(\d{1,3})(?:[.,]\d+)?", text, re.I) or re.findall(r"^\W*(\d{1,3})\s*%?\W*$", text.strip().rsplit("\n", 1)[-1])
+    return min(100, int(said[-1])) / 100 if said else None
 
 
 def share_of(logprobs: dict[str, Optional[float]]) -> float:
@@ -211,7 +225,8 @@ class Runners:
             rows = [chosen[int(i * len(chosen) / n)] for i in range(n)]
         art = None if p.get("server") else self.d.lineage.resolve(p["model"], (*BASE_KINDS, "adapter"))
         history = bool(p.get("history")) or self._taught_with_history(art)
-        requests = [{"key": r["id"], "messages": lab.prompt(r["text"], r["history"] if history else ""), "labels": list(ANSWERS)} for r in rows]
+        ask = lab.prompt_for_number if (p.get("server") or {}).get("mode") == "number" else lab.prompt
+        requests = [{"key": r["id"], "messages": ask(r["text"], r["history"] if history else ""), "labels": list(ANSWERS)} for r in rows]
         if p.get("server"):
             found = self._ask_server(ctx, p["server"], requests)
             kept = [lab.save_scores(p["experiment"], p.get("name") or str(p["server"].get("model") or "servidor"), found,
@@ -244,17 +259,32 @@ class Runners:
         return any(s.get("type") == "reviews" and s.get("history") for s in (recipe.get("build") or {}).get("sources") or [])
 
     def _ask_server(self, ctx: JobContext, server: dict[str, Any], requests: list[dict[str, Any]]) -> dict[str, float]:
+        """Letters (the default): the probability of each answer as the next token. ``mode`` = ``number``: the model writes its estimate, after
+        thinking if it wants to. ``parallel`` requests at once."""
+        from concurrent.futures import ThreadPoolExecutor
         from galton_hoard.logitjudge.scorers import ServerScorer
-        scorer = ServerScorer(server, timeout_s=300.0)
+        scorer = ServerScorer(server, timeout_s=float(server.get("timeout_s") or 600.0))
+        found: dict[str, float] = {}
         client = scorer.client_factory()
-        found = {}
+
+        def one(r: dict[str, Any]) -> tuple[str, Optional[float]]:
+            if ctx.cancel.is_set():
+                return r["key"], None
+            if server.get("mode") == "number":
+                return r["key"], written_share(client, scorer.url, scorer.model, r["messages"], int(server.get("max_tokens") or 4000))
+            return r["key"], share_of(scorer.score(client, r["messages"], r["labels"]))
+
         try:
-            for number, r in enumerate(requests, 1):
-                ctx.check_cancel()
-                found[r["key"]] = share_of(scorer.score(client, r["messages"], r["labels"]))
-                ctx.progress(step=number, total=len(requests))
+            with ThreadPoolExecutor(max_workers=max(1, min(16, int(server.get("parallel") or 4)))) as pool:
+                for number, (key, value) in enumerate(pool.map(one, requests), 1):
+                    if value is not None:
+                        found[key] = value
+                    ctx.progress(step=number, total=len(requests))
         finally:
             client.close()
+        ctx.check_cancel()
+        if len(found) < 0.8 * len(requests):
+            raise PygmalionError("failed", "reviews_server_mute", n=len(requests) - len(found), total=len(requests))
         return found
 
     # ------------------------------------------------------------------ merges

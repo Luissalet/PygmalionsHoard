@@ -361,6 +361,8 @@ export const MESSAGES = {
   hint_reviews_model_silent: ["Arráncalo o deja que contesten los números.", "Start it, or let the numbers answer."],
   err_reviews_model_no_letters: ["El servidor {url} no ha dado la probabilidad de las dos respuestas.", "The server {url} did not return the probability of the two answers."],
   hint_reviews_model_no_letters: ["Tiene que devolver log-probabilidades y tener cargado el revisor entrenado.", "It must return log-probabilities and have the trained reviewer loaded."],
+  err_reviews_server_mute: ["El servidor no ha dado una respuesta útil a {n} de {total} entregas.", "The server gave no usable answer to {n} of {total} deliveries."],
+  hint_reviews_server_mute: ["Mira el registro del trabajo y el servidor; no se ha guardado nada.", "Look at the job log and at the server; nothing was kept."],
   err_reviews_server_needed: ["El servidor necesita una url y un modelo.", "The server needs a url and a model."],
   err_reviews_no_model: ["El revisor entrenado no tiene aquí ningún proceso con el modelo.", "The trained reviewer has no model process here."],
   hint_reviews_no_model: ["Pon en reviews.model_url el servidor que lo tiene cargado, o usa los números.", "Set reviews.model_url to the server that has it loaded, or serve the numbers."],

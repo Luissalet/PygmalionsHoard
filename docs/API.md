@@ -444,7 +444,7 @@ Annotations: idempotentHint, openWorldHint.
 | `experiment` (string) | no |  |
 | `model` (string) | no | model: artifact id or name of the adapter or base. |
 | `with_base` (boolean) | no | model: also ask the base without its adapter. |
-| `server` (object/null) | no | server: {url, model}. |
+| `server` (object/null) | no | server: {url, model, mode, parallel, max_tokens}. mode 'letters' (default) reads the probability of each answer; 'number' lets the model think and write its estimate. |
 | `embedding` (string) | no | simple: an embedding model, to measure the text as a vector too. |
 | `systems` (array) | no | blend: names of the systems. |
 | `sample` (integer) | no | Ask only about this many test deliveries, always the same ones; 0 = all. |

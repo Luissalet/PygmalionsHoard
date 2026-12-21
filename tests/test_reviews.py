@@ -172,6 +172,33 @@ def test_from_the_board_to_a_note_on_a_new_delivery(lab):
     assert blended["kind"] == "blend"
 
 
+def test_a_large_model_is_asked_about_a_fixed_sample(lab, monkeypatch):
+    import httpx
+
+    from galton_hoard.logitjudge import scorers
+    from pygmalion_hoard import runners
+
+    def serve(request):
+        body = json.loads(request.content)
+        asked = body["messages"][1]["content"]
+        assert "PROBABILIDAD:" in asked and "logprobs" not in body
+        return httpx.Response(200, json={"choices": [{"message": {"content": f"No commit is cited, 90 lines.\nPROBABILIDAD: {80 if 'COMMITS: ninguno' in asked else 15}"}}]})
+
+    real = httpx.Client
+    monkeypatch.setattr(scorers.httpx, "Client", lambda **k: real(transport=httpx.MockTransport(serve)))
+    args = {"what": "server", "server": {"url": "http://127.0.0.1:9", "model": "big", "mode": "number"}, "sample": 20, "wait_s": 20}
+    lab.jobs.deps.reviews = lab.reviews
+    job = lab.ops.reviews_score("prueba", "server", server=args["server"], sample=20)["job"]
+    context = runners.Runners(lab.jobs.deps)
+    fake = type("Ctx", (), {"params": lab.store.job(job["id"])["params"], "cancel": __import__("threading").Event(), "check_cancel": lambda s: None, "progress": lambda s, **k: None})()
+    kept = context.reviews_score(fake)["systems"][0]
+    said = lab.reviews.system("prueba", kept["name"])["scores"]
+    assert kept["n"] == 20 and set(said.values()) <= {0.8, 0.15}
+    again = context.reviews_score(fake)["systems"][0]
+    assert set(lab.reviews.system("prueba", again["name"])["scores"]) == set(said), "always the same deliveries"
+    assert runners.written_share(real(transport=httpx.MockTransport(lambda r: httpx.Response(200, json={"choices": [{"message": {"content": "I can not say"}}]}))), "http://x", "m", [], 10) is None
+
+
 def test_a_trained_reviewer_answers_through_its_server(lab):
     import math
 

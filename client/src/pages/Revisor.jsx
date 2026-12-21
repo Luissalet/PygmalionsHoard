@@ -186,7 +186,7 @@ function Work({ view, picked, run, busy, done }) {
   const [epochs, setEpochs] = useState(2);
   const [everything, setEverything] = useState(false);
   const [history, setHistory] = useState(false);
-  const [server, setServer] = useState({ url: "", model: "", sample: 120 });
+  const [server, setServer] = useState({ url: "", model: "", sample: 200, mode: "letters" });
   const go = (key, tool, args) => run(key, async () => done(await api.call(tool, { experiment, ...args })));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
@@ -214,12 +214,13 @@ function Work({ view, picked, run, busy, done }) {
           <Busy className="btn" busy={busy.blend} disabled={picked.length < 2} onClick={() => go("blend", "reviews_score", { what: "blend", systems: picked })}>{t("rv_blend", { n: picked.length })}</Busy>
         </div>
       </form>
-      <form className="panel space-y-3" onSubmit={(e) => { e.preventDefault(); go("server", "reviews_score", { what: "server", server: { url: server.url.trim(), model: server.model.trim() }, sample: Number(server.sample) }); }}>
+      <form className="panel space-y-3" onSubmit={(e) => { e.preventDefault(); go("server", "reviews_score", { what: "server", server: { url: server.url.trim(), model: server.model.trim(), mode: server.mode }, name: server.mode === "number" ? `${server.model.trim()} pensando` : "", sample: Number(server.sample) }); }}>
         <h3>{t("rv_ask_server")}</h3>
         <div className="grid gap-3 sm:grid-cols-2">
           <Field label={t("rv_url")}><input className="field" placeholder="http://127.0.0.1:8000" value={server.url} onChange={(e) => setServer({ ...server, url: e.target.value })} /></Field>
           <Field label={t("rv_model")}><input className="field" value={server.model} onChange={(e) => setServer({ ...server, model: e.target.value })} /></Field>
           <Field label={t("rv_sample")}><input className="field" type="number" min="0" max="5000" value={server.sample} onChange={(e) => setServer({ ...server, sample: e.target.value })} /></Field>
+          <Field label={t("rv_mode")}><select className="field" value={server.mode} onChange={(e) => setServer({ ...server, mode: e.target.value })}><option value="letters">{t("rv_mode_letters")}</option><option value="number">{t("rv_mode_number")}</option></select></Field>
         </div>
         <Busy type="submit" className="btn" busy={busy.server} disabled={!server.url.trim() || !server.model.trim()}>{t("rv_ask")}</Busy>
       </form>

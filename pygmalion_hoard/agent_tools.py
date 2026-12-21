@@ -757,7 +757,7 @@ class ReviewsScoreArgs(BaseModel):
     experiment: str = Field("", max_length=80)
     model: str = Field("", max_length=400, description="model: artifact id or name of the adapter or base.")
     with_base: bool = Field(False, description="model: also ask the base without its adapter.")
-    server: Optional[dict[str, Any]] = Field(None, description="server: {url, model}.")
+    server: Optional[dict[str, Any]] = Field(None, description="server: {url, model, mode, parallel, max_tokens}. mode 'letters' (default) reads the probability of each answer; 'number' lets the model think and write its estimate.")
     embedding: str = Field("", max_length=400, description="simple: an embedding model, to measure the text as a vector too.")
     systems: list[str] = Field(default_factory=list, description="blend: names of the systems.")
     sample: int = Field(0, ge=0, le=5000, description="Ask only about this many test deliveries, always the same ones; 0 = all.")

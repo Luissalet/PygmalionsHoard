@@ -148,6 +148,12 @@ class ReviewLab:
         text = f"{history}\n\n{text}" if history else text
         return [{"role": "system", "content": render.SYSTEM}, {"role": "user", "content": f"<<<\n{text}\n>>>\n\n{render.QUESTION}"}]
 
+    @staticmethod
+    def prompt_for_number(text: str, history: str = "") -> list[dict[str, str]]:
+        """The same delivery for a model that writes its estimate (a large one, that may think first) instead of being read letter by letter."""
+        text = f"{history}\n\n{text}" if history else text
+        return [{"role": "system", "content": render.SYSTEM}, {"role": "user", "content": f"<<<\n{text}\n>>>\n\n{render.NUMBER_QUESTION}"}]
+
     def training_records(self, name: str, *, with_reasons: bool = True, everything: bool = False, history: bool = False) -> Iterable[dict[str, Any]]:
         """Chat records: the delivery and its answer (``A`` approved, ``B`` changes, then why). The validation part goes to the evaluation of
         the training, or into the training itself with ``everything`` (the last run, once its settings are chosen). The test part is never given.
