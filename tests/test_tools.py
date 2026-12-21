@@ -199,7 +199,7 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert ctx.svc.store.job(built["job"]["id"])["result"]["parts"]["test"]["n"] > 20
     simple = t("reviews_score", what="simple", wait_s=30)
     t.wait()
-    assert [s["kind"] for s in ctx.svc.store.job(simple["job"]["id"])["result"]["systems"]] == ["constant", "numbers"]
+    assert [s["kind"] for s in ctx.svc.store.job(simple["job"]["id"])["result"]["systems"]] == ["constant", "numbers", "numbers"]
     assert t("reviews_report")["baseline"] == "números"
     assert t("reviews_serve", system="números")["system"] == "números"
     assert 0 < t("reviews_predict", task=161)["probability"] < 1
@@ -207,7 +207,7 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     t.wait()
     assert ctx.svc.store.job(learned["job"]["id"])["state"] == "done" and ctx.svc.store.job(learned["job"]["id"])["params"]["choices"] == ["A", "B"]
     assert t("reviews_forget", system="siempre igual", confirm=True)["deleted"] == "siempre igual"
-    assert len(t("reviews_view")["systems"]) == 1
+    assert len(t("reviews_view")["systems"]) == 2
 
     # --- capture (calls recorded by the proxy are seeded straight into the store; tests/test_capture.py drives the proxy itself)
     status = t("capture_proxy")

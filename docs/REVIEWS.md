@@ -22,7 +22,7 @@ Everything is kept in `<data>/reviews/`. The texts are private work: they never 
 | Kind | What it is |
 | --- | --- |
 | constant | Always the share of changes seen when learning |
-| numbers | A logistic regression on what can be counted: size of the change, tests, documents, revision, earlier rounds, words such as «pendiente», and the running rates |
+| numbers | A logistic regression on what can be counted: size of the change, tests, documents, revision, earlier rounds, words such as «pendiente», and the running rates of author, repository and reviewer; also without those rates |
 | vectors | The text of the delivery as a vector of a local embedding model, and a logistic regression on it |
 | model | A language model, plain or with an adapter trained by `reviews_train`; the answer is the probability of one letter against the other |
 | server | Any chat server that returns log-probabilities, on all the deliveries or on a fixed sample |

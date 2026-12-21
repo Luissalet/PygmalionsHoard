@@ -144,7 +144,7 @@ def test_from_the_board_to_a_note_on_a_new_delivery(lab):
     listed = call_tool(lab, "reviews_view", {"system": "números", "limit": 5})["cases"]
     assert [c["score"] for c in listed] == sorted((c["score"] for c in listed), reverse=True)
     shown = call_tool(lab, "reviews_view", {"case": listed[0]["id"]})
-    assert set(shown["said"]) == {"números", "siempre igual"}
+    assert set(shown["said"]) == {"números", "números sin historial", "siempre igual"}
     assert call_tool(lab, "reviews_predict", {"task": 161})["enabled"] is False, "nobody has been chosen yet"
     with pytest.raises(PygmalionError):
         call_tool(lab, "reviews_serve", {"system": "vector del texto"})

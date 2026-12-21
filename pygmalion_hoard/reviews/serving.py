@@ -43,7 +43,7 @@ class ReviewServer:
             state = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {"enabled": False, "system": ""}
-        return {k: v for k, v in state.items() if k not in ("model", "numbers")}
+        return {k: v for k, v in state.items() if k != "model"}
 
     def choose(self, experiment: str, system: str, enabled: bool = True) -> dict[str, Any]:
         """Serve ``system`` with the calibration and the threshold of the last comparison. Turning it off keeps the choice."""
@@ -62,8 +62,8 @@ class ReviewServer:
             parts = {row["name"]: row} if row["kind"] != "blend" else {n: self.lab.system(name, n) for n in row["of"]}
             state = {"enabled": enabled, "experiment": name, "system": row["name"], "kind": row["kind"], "chosen": self.clock(), "how": measured["how"],
                      "threshold": measured["threshold"], "measured": {k: measured["values"][k] for k in ("auroc", "precision", "recall", "alerts")}, "share": measured["share"],
-                     "chars": view["summary"]["chars"], "numbers": view["summary"]["numbers"],
-                     "model": {"row": {k: row.get(k) for k in ("kind", "of", "model", "artifact")}, "parts": {k: {x: v.get(x) for x in ("kind", "model", "artifact")} for k, v in parts.items()}}}
+                     "chars": view["summary"]["chars"],
+                     "model": {"row": {k: row.get(k) for k in ("kind", "of", "model", "artifact")}, "parts": {k: {x: v.get(x) for x in ("kind", "model", "artifact", "columns")} for k, v in parts.items()}}}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         atomic.write_text_atomic(self.path, json.dumps(state, ensure_ascii=False))
         return self.status()
@@ -136,13 +136,13 @@ class ReviewServer:
             diffs.attach([r], [cache])
         names, table = features.table([r], rows)
         row = dict(zip(names, table[0]))
-        numbers = [row.get(n, 0.0) for n in state["numbers"]]
         why: list[dict[str, Any]] = []
         said, reason = {}, ""
         for name, part in state["model"]["parts"].items():
             if part["kind"] == "numbers":
+                numbers = [row.get(n, 0.0) for n in part["columns"]]
                 said[name] = float(linear.predict(part["model"], [numbers])[0])
-                why = features.spoken(row, dict(zip(state["numbers"], linear.pushes(part["model"], numbers).tolist())))
+                why = features.spoken(row, dict(zip(part["columns"], linear.pushes(part["model"], numbers).tolist())))
             elif part["kind"] == "model":
                 if self.ask_model is None:
                     raise PygmalionError("unsupported", "reviews_no_model")

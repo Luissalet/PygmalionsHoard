@@ -159,11 +159,11 @@ class ReviewLab:
         folder = self.folder(name)
         row = {"name": system, "made": self.clock(), "n": len(scores), **detail, "scores": {k: round(float(v), 6) for k, v in scores.items()}}
         atomic.write_text_atomic(folder / "scores" / f"{slug(system, 60)}.json", json.dumps(row, ensure_ascii=False))
-        return {k: v for k, v in row.items() if k not in ("scores", "model")}
+        return {k: v for k, v in row.items() if k not in ("scores", "model", "columns")}
 
     def systems(self, name: str, with_scores: bool = False) -> list[dict[str, Any]]:
         rows = [_read(p, {}) for p in sorted((self.folder(name) / "scores").glob("*.json"), key=lambda p: p.stat().st_mtime)]
-        return [r if with_scores else {k: v for k, v in r.items() if k not in ("scores", "model")} for r in rows if r.get("name")]
+        return [r if with_scores else {k: v for k, v in r.items() if k not in ("scores", "model", "columns")} for r in rows if r.get("name")]
 
     def system(self, name: str, system: str) -> dict[str, Any]:
         row = _read(self.folder(name) / "scores" / f"{slug(system, 60)}.json", None)
@@ -177,7 +177,8 @@ class ReviewLab:
         return {"deleted": row["name"]}
 
     def baselines(self, name: str, vectors: Optional[Path] = None, note: Note = _quiet) -> list[dict[str, Any]]:
-        """The models anything trained has to beat: always the same answer, the numbers of the delivery, and its text as a vector."""
+        """The models anything trained has to beat: always the same answer, the numbers of the delivery (with and without the record of its
+        author, its repository and its reviewer) and its text as a vector."""
         import numpy as np
         rows = {part: self.records(name, (part,)) for part in ("train", "valid", "test")}
         y = {k: [r["y"] for r in v] for k, v in rows.items()}
@@ -186,7 +187,10 @@ class ReviewLab:
         share = sum(y["train"]) / max(1, len(y["train"]))
         out = [self.save_scores(name, "siempre igual", {r["id"]: share for r in held}, {"kind": "constant", "share": round(share, 4)})]
         note("numbers", 1, 3)
-        columns = {"números": lambda r: r["numbers"]}
+        names = _read(self.folder(name) / "summary.json", {}).get("numbers") or []
+        plain = [i for i, n in enumerate(names) if not n.endswith(("_rate", "_seen"))]       # what the delivery is, not who made it nor who reviews it
+        columns = {"números": lambda r: r["numbers"], "números sin historial": lambda r: [r["numbers"][i] for i in plain]}
+        used = {"números": names, "números sin historial": [names[i] for i in plain]}
         if vectors is not None and Path(vectors).is_file():
             data = np.load(vectors, allow_pickle=False)
             table = dict(zip(data["ids"].tolist(), data["vectors"]))
@@ -196,10 +200,10 @@ class ReviewLab:
             grid = (0.3, 1, 3, 10, 30, 100, 300) if X["train"].shape[1] < 200 else (100, 300, 1000, 3000, 10000, 30000)
             model, strength, score = linear.choose(X["train"], y["train"], X["valid"], y["valid"], weights, grid)
             p = np.concatenate([linear.predict(model, X["valid"]), linear.predict(model, X["test"])])
-            keep = {"model": model} if label == "números" else {}
+            keep = {"model": model, "columns": used[label]} if label in used else {}
             out.append(self.save_scores(name, label, dict(zip([r["id"] for r in held], p.tolist())),
                                         {"kind": "numbers" if keep else "vectors", "strength": strength, "validation": round(float(score), 4), **keep}))
-            note("numbers", step, 3)
+            note("numbers", step, len(columns) + 1)
         return out
 
     def blend(self, name: str, systems: list[str], label: str = "") -> dict[str, Any]:
