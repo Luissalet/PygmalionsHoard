@@ -236,9 +236,19 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
             raise HTTPException(404, "Unknown module")
         return modules[key]
 
+    def working():
+        """A job queued or running in either half: the Hub does not close the app meanwhile."""
+        training, evaluation = modules["training"].app, modules["evaluation"].app
+        if training is not None:
+            jobs = training.state.services.jobs
+            if jobs.enabled and any(lane["queued"] or lane["current"] for lane in jobs.status()["lanes"].values()):
+                return True
+        return evaluation is not None and bool(evaluation.state.services.store.runs(states=("queued", "waiting_gpu", "running"), limit=1))
+
     @app.get("/api/health")
     async def health():
-        return {"service": product + "-hoard", "name": name, "version": "1.0.0", "status": "healthy",
+        return {**({"busy": True} if await asyncio.to_thread(working) else {}),
+                "service": product + "-hoard", "name": name, "version": "1.0.0", "status": "healthy",
                 "modules": [m.status() for m in modules.values()],
                 "dataDirConfigured": True, "offline": os.environ.get("PYGMALION_OFFLINE") == "1",
                 "hoard_link": {}, "counts": {},
