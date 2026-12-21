@@ -86,6 +86,8 @@ SPECS: dict[str, Spec] = {
     "capture.timeout_s": _s("int", 900, "capture", "Seconds a forwarded call may take.", low=10, high=7200),
     "jobs.stop_grace_s": _s("int", 30, "jobs", "Seconds a worker gets to save a checkpoint after a stop request.", low=1, high=600),
     "reviews.board": _s("path", "", "reviews", "The board's database (agora.db of the family hub). It is opened read-only."),
+    "reviews.model_url": _s("str", "", "reviews", "Chat server that has the trained reviewer loaded, e.g. http://127.0.0.1:8100 (only when a trained system answers)."),
+    "reviews.model_name": _s("str", "", "reviews", "Name of the trained reviewer in that server (empty: the one it serves)."),
     "reviews.repos": _s("str", "", "reviews", "Folders with the repositories the deliveries cite, separated by ';' (a repository, or a folder of repositories)."),
 }
 

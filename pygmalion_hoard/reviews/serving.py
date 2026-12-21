@@ -16,9 +16,39 @@ from typing import Any, Callable, Optional
 from ..errors import PygmalionError
 from ..hoard_link import atomic
 from . import diffs, features, linear, source
-from .lab import ReviewLab, repositories
+from .lab import ANSWERS, ReviewLab, repositories
 
 Ask = Callable[[dict[str, Any], list[dict[str, str]]], tuple[float, str]]          # (served system, the messages of the delivery) -> (probability, reason)
+
+
+def ask_server(settings: Any, client_factory: Optional[Callable[[], Any]] = None) -> Ask:
+    """The trained reviewer behind a chat server (the merged adapter published as a llama.cpp server, or any other that returns
+    log-probabilities): one call gives the probability of the letter and, when the letter is the second one, the reason after it."""
+    def ask(_part: dict[str, Any], messages: list[dict[str, str]]) -> tuple[float, str]:
+        import httpx
+        from galton_hoard.logitjudge.scorers import labels_from_top, top_of_reply
+        url = str(settings.get("reviews.model_url") or "").strip().rstrip("/")
+        if not url:
+            raise PygmalionError("unsupported", "reviews_no_model")
+        body = {"model": str(settings.get("reviews.model_name") or "") or "revisor", "messages": messages, "max_tokens": 90, "temperature": 0, "logprobs": True,
+                "top_logprobs": 20, "stream": False, "chat_template_kwargs": {"enable_thinking": False}}
+        client = client_factory() if client_factory else httpx.Client(timeout=120.0)
+        try:
+            reply = client.post(f"{url.removesuffix('/v1')}/v1/chat/completions", json=body)
+            reply.raise_for_status()
+            data = reply.json()
+        except (httpx.HTTPError, ValueError) as exc:
+            raise PygmalionError("unavailable", "reviews_model_silent", url=url, detail=type(exc).__name__) from exc
+        finally:
+            client.close()
+        found = labels_from_top(top_of_reply(data) or [], list(ANSWERS))
+        if all(v is None for v in found.values()):
+            raise PygmalionError("unsupported", "reviews_model_no_letters", url=url)
+        a, b = (-30.0 if found[k] is None else found[k] for k in ANSWERS)
+        text = str((data["choices"][0].get("message") or {}).get("content") or "").strip()
+        reason = text[1:].strip() if text.startswith(ANSWERS[1]) else ""
+        return 1 / (1 + math.exp(max(-60.0, min(60.0, a - b)))), reason[:300]
+    return ask
 
 
 def odds(p: float, floor: float = 1e-6) -> float:
@@ -32,7 +62,7 @@ def adjusted(p: float, how: dict[str, float]) -> float:
 
 class ReviewServer:
     def __init__(self, lab: ReviewLab, settings: Any, *, ask_model: Optional[Ask] = None, clock: Callable[[], float] = time.time):
-        self.lab, self.settings, self.ask_model, self.clock = lab, settings, ask_model, clock
+        self.lab, self.settings, self.ask_model, self.clock = lab, settings, ask_model or ask_server(settings), clock
         self.path = lab.root / "serving.json"
         self._lock = threading.Lock()
         self._board: tuple[Any, list[dict[str, Any]]] = (None, [])
@@ -144,8 +174,6 @@ class ReviewServer:
                 said[name] = float(linear.predict(part["model"], [numbers])[0])
                 why = features.spoken(row, dict(zip(part["columns"], linear.pushes(part["model"], numbers).tolist())))
             elif part["kind"] == "model":
-                if self.ask_model is None:
-                    raise PygmalionError("unsupported", "reviews_no_model")
                 from .render import delivery_text
                 said[name], reason = self.ask_model(part, self.lab.prompt(delivery_text(r, int(state["chars"])),
                                                                           features.history_line(r, features.rate_tables(rows)) if part.get("history") else ""))

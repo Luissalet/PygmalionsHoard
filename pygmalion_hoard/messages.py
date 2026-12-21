@@ -281,6 +281,8 @@ ERRORS: dict[str, tuple[str, str]] = {
     "reviews_not_servable": ("{name} can not answer about new deliveries.", "The numbers, a model and a blend of both can."),
     "reviews_none_served": ("No system has been chosen to answer about new deliveries.", "Choose one with reviews_serve."),
     "reviews_no_delivery": ("Task {task} has no delivery {revision} on the board.", ""),
+    "reviews_model_silent": ("The server of the trained reviewer does not answer: {url} ({detail})", "Start it, or let the numbers answer."),
+    "reviews_model_no_letters": ("The server {url} did not return the probability of the two answers.", "It must return log-probabilities and have the trained reviewer loaded."),
     "reviews_server_needed": ("The server needs a url and a model.", ""),
     "reviews_no_model": ("The trained reviewer has no model process here.", "Set reviews.model_url to the server that has it loaded, or serve the numbers."),
     # -- extra

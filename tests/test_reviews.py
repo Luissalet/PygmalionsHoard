@@ -172,6 +172,33 @@ def test_from_the_board_to_a_note_on_a_new_delivery(lab):
     assert blended["kind"] == "blend"
 
 
+def test_a_trained_reviewer_answers_through_its_server(lab):
+    import math
+
+    import httpx
+
+    from pygmalion_hoard.reviews.serving import ask_server
+    seen = []
+
+    def serve(request):
+        seen.append(json.loads(request.content))
+        top = [{"token": "B", "logprob": math.log(0.6)}, {"token": "A", "logprob": math.log(0.2)}]
+        return httpx.Response(200, json={"choices": [{"message": {"content": "B\nFalta la prueba de la exportación."}, "logprobs": {"content": [{"token": "B", "logprob": -0.5, "top_logprobs": top}]}}]})
+
+    held = lab.reviews.records("prueba", ("valid", "test"))
+    lab.reviews.save_scores("prueba", "entrenado", {r["id"]: 0.7 if r["y"] else 0.3 for r in held}, {"kind": "model", "artifact": "a_x", "history": True})
+    lab.reviews.baselines("prueba")
+    call_tool(lab, "reviews_report", {})
+    call_tool(lab, "reviews_serve", {"system": "entrenado"})
+    with pytest.raises(PygmalionError, match="no model process"):
+        call_tool(lab, "reviews_predict", {"task": 161})
+    lab.settings.set({"reviews.model_url": "http://127.0.0.1:8100/v1"})
+    lab.reviewer.ask_model = ask_server(lab.settings, lambda: httpx.Client(transport=httpx.MockTransport(serve)))
+    said = call_tool(lab, "reviews_predict", {"task": 161})
+    assert said["reason"] == "Falta la prueba de la exportación." and said["probability"] > 0.5 and said["changes"]
+    assert "HISTORIAL" in seen[0]["messages"][1]["content"] and "Pending: the export" in seen[0]["messages"][1]["content"]
+
+
 def test_the_training_records_never_hold_the_test_part(lab):
     test_ids = {r["id"] for r in lab.reviews.records("prueba", ("test",))}
     given = list(lab.reviews.training_records("prueba"))
