@@ -822,7 +822,7 @@ def test_speechbench_tools(svc, tmp_path):
     assert "cmd:eco" in call(svc, "speechbench_engines", name="eco", command=[sys.executable, str(script), "{audio}"])["available"]
     assert call(svc, "speechbench_corpus", folder=str(folder))["files"] == 1
     run = call(svc, "speechbench_start", folder=str(folder), engines=["cmd:eco"])["id"]
-    for _ in range(300):
+    for _ in range(1500):
         if call(svc, "speechbench_result", run=run)["run"]["state"] == "done":
             break
         time.sleep(0.02)

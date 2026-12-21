@@ -25,14 +25,14 @@ Everything is kept in `<data>/reviews/`. The texts are private work: they never 
 | numbers | A logistic regression on what can be counted: size of the change, tests, documents, revision, earlier rounds, words such as «pendiente», and the running rates of author, repository and reviewer; also without those rates |
 | vectors | The text of the delivery as a vector of a local embedding model, and a logistic regression on it |
 | model | A language model, plain or with an adapter trained by `reviews_train`; the answer is the probability of one letter against the other |
-| server | Any chat server that returns log-probabilities, on all the deliveries or on a fixed sample |
+| server | Any chat server, on all the deliveries or on a fixed sample. `mode=letters` reads the probability of each answer; `mode=number` lets the model think and write its estimate, for servers without log-probabilities |
 | blend | Several of the above as one, fitted on the validation part |
 
 `reviews_train` starts an ordinary LoRA run with the settings of a one-letter answer: the loss is taken per record (`loss_by=example`) so a letter weighs as much as a paragraph, most of it falls on the letter (`answer_share`), the evaluation measures how well the letter ranks the records (`choices`) and the best adapter is kept (`keep_best`). These are options of `train_start` for any dataset.
 
 ## Measuring
 
-`reviews_report` hands the answers to the evaluation module (`verdict_compare`). Calibration and threshold come from the validation part; the test part is measured once. It gives the area under the ROC curve, average precision, precision, recall, share of warnings, calibration and the figures per repository, with 95 % intervals that resample whole tasks, and the paired difference with the baseline. A system beats the baseline only when the whole interval of that difference is on its side.
+`reviews_report` hands the answers to the evaluation module (`verdict_compare`). Calibration and threshold come from the validation part; the test part is measured once. It gives the area under the ROC curve, average precision, precision, recall, share of warnings, calibration and the figures per repository, with 95 % intervals that resample whole tasks, and the paired difference with the baseline. The ranking is also given without the routine approvals, which are easier to guess and say little about the work. A system beats the baseline only when the whole interval of that difference is on its side.
 
 ## Answering about new deliveries
 

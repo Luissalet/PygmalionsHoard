@@ -39,6 +39,7 @@ function Systems({ view, picked, setPicked, selected, setSelected, onServe, onFo
             <th>{t("rv_system")}</th>
             <th className="r" title={t("rv_order_hint")}>{t("rv_order")}</th>
             <th className="rv-wide" />
+            <th className="r" title={t("rv_firm_hint")}>{t("rv_firm")}</th>
             <th className="r" title={t("rv_precision_hint")}>{t("rv_precision")}</th>
             <th className="r" title={t("rv_recall_hint")}>{t("rv_recall")}</th>
             <th className="r">{t("rv_alerts")}</th>
@@ -58,6 +59,7 @@ function Systems({ view, picked, setPicked, selected, setSelected, onServe, onFo
                 <td><button type="button" className="rv-link" onClick={() => setSelected(s.name)}>{s.name}</button>{serving && <Chip className={view.serving.enabled ? "chip-ok" : ""}>{t(view.serving.enabled ? "rv_answering" : "rv_chosen_off")}</Chip>}</td>
                 <td className="r num" title={range(v.auroc, lang)}>{v.auroc?.value == null ? "—" : num(v.auroc.value, 3, lang)}</td>
                 <td className="rv-wide"><Span measure={v.auroc} mark={base} label={t("rv_interval", { range: range(v.auroc, lang) })} /></td>
+                <td className="r num" title={range(m?.firm?.auroc, lang)}>{m?.firm?.auroc?.value == null ? "—" : num(m.firm.auroc.value, 3, lang)}</td>
                 <td className="r num" title={range(v.precision, lang)}>{pct(v.precision?.value, lang)}</td>
                 <td className="r num" title={range(v.recall, lang)}>{pct(v.recall?.value, lang)}</td>
                 <td className="r num">{pct(v.alerts?.value, lang)}</td>

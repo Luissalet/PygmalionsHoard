@@ -1562,7 +1562,7 @@ Annotations: none.
 
 | Argument | Required | Description |
 |---|---|---|
-| `cases` (array) | yes | Known answers: [{id, y: 1\|0, group (cases that go together), label (e.g. repository), part: 'valid'\|'test'}]. |
+| `cases` (array) | yes | Known answers: [{id, y: 1\|0, group (cases that go together), label (e.g. repository), part: 'valid'\|'test', doubt: true when the answer is not trusted}]. |
 | `systems` (array) | yes | What each predictor said before knowing: [{name, scores: {case id: probability of y=1}}]. |
 | `baseline` (string) | no | System the others are compared with; the first one when empty. |
 | `precision` (number/null) | no | Choose each threshold on validation to reach this precision; best F1 when empty. |

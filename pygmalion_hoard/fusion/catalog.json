@@ -9606,7 +9606,7 @@
     "inputSchema": {
       "properties": {
         "cases": {
-          "description": "Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test'}].",
+          "description": "Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test', doubt: true when the answer is not trusted}].",
           "items": {
             "additionalProperties": true,
             "type": "object"

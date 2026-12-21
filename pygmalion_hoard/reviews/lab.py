@@ -235,7 +235,7 @@ class ReviewLab:
 
     # ------------------------------------------------------------------ the table
     def cases(self, name: str) -> list[dict[str, Any]]:
-        return [{"id": r["id"], "y": r["y"], "group": f"t{r['task']}", "label": r["repo"].replace("\\", "/").rstrip("/").rsplit("/", 1)[-1], "part": r["part"]}
+        return [{"id": r["id"], "y": r["y"], "group": f"t{r['task']}", "label": r["repo"].replace("\\", "/").rstrip("/").rsplit("/", 1)[-1], "part": r["part"], "doubt": bool(r["routine"])}
                 for r in self.records(name, ("valid", "test"))]
 
     def keep_report(self, name: str, report: dict[str, Any]) -> dict[str, Any]:

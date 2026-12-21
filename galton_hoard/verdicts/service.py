@@ -27,7 +27,7 @@ def clean_cases(raw: Any) -> list[dict[str, Any]]:
             raise GaltonError("invalid", "vb_case_shape", n=number)
         seen.add(str(c["id"]))
         out.append({"id": str(c["id"]), "y": int(c["y"]), "group": str(c.get("group") or c["id"]), "label": str(c.get("label") or "")[:80],
-                    "part": "valid" if c.get("part") == "valid" else "test"})
+                    "part": "valid" if c.get("part") == "valid" else "test", "doubt": bool(c.get("doubt"))})
     return out
 
 

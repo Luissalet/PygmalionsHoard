@@ -42,6 +42,8 @@ const D = {
   rv_order: ["Ordena bien", "Ranks right"],
   rv_order_hint: ["De dos entregas, una con cambios y otra sin ellos, las veces que pone antes la primera. 0,5 es azar.", "Of two deliveries, one sent back and one not, how often it puts the first one higher. 0.5 is chance."],
   rv_interval: ["Entre {range}", "Between {range}"],
+  rv_firm: ["Sin trámites", "Without formalities"],
+  rv_firm_hint: ["Lo mismo sin contar las aprobaciones de trámite.", "The same without the approvals given as a formality."],
   rv_precision: ["Acierta al avisar", "Right when it warns"],
   rv_precision_hint: ["De las que señala, las que volvieron con cambios.", "Of the ones it flags, those that came back with changes."],
   rv_recall: ["Las que caza", "Caught"],

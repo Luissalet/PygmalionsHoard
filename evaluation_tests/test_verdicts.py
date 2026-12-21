@@ -71,6 +71,16 @@ def test_a_better_predictor_is_clear_and_noise_is_not():
     assert not next(s for s in back["systems"] if s["name"] == "noise")["against"]["auroc"]["clear"]
 
 
+def test_doubtful_answers_get_a_second_figure_without_them():
+    cases, good, _noise = _world()
+    assert "firm" not in M.compare(cases, [{"name": "good", "scores": good}], rounds=60)["systems"][0]
+    for c in cases[::4]:
+        c["y"], c["doubt"] = 1 - c["y"], True
+    row = M.compare(cases, [{"name": "good", "scores": good}], rounds=60)["systems"][0]
+    assert row["firm"]["n"] < row["n"] and row["firm"]["auroc"]["value"] > row["values"]["auroc"]["value"] + 0.1
+    assert M.brief({"systems": [row]})["systems"][0]["firm"] == row["firm"]
+
+
 def test_a_case_missing_in_one_system_is_left_out_for_all():
     cases, good, noise = _world(120)
     noise.pop("c100")

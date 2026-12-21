@@ -190,13 +190,14 @@ def by_group(y: Sequence[Any], p: Sequence[Any], labels: Sequence[Any], groups: 
 
 def brief(report: dict[str, Any]) -> dict[str, Any]:
     """The report without the figures per label and the calibration bins: what fits in an assistant's answer however many systems there are."""
-    keep = ("name", "n", "positives", "share", "threshold", "values", "validation", "against")
+    keep = ("name", "n", "positives", "share", "threshold", "values", "firm", "validation", "against")
     return {**report, "systems": [{**{k: s[k] for k in keep if k in s}, "calibration_gap": (s.get("calibration") or {}).get("ece")} for s in report.get("systems") or []]}
 
 
 def compare(cases: list[dict[str, Any]], systems: list[dict[str, Any]], *, baseline: str = "", precision: Optional[float] = None, rounds: int = ROUNDS) -> dict[str, Any]:
-    """The whole report. ``cases``: ``{id, y, group, label?, part}`` with ``part`` = ``valid`` (chooses calibration and threshold) or ``test``
-    (measured once). ``systems``: ``{name, scores: {id: p}}``. A case that one system lacks is left out for all of them, and counted."""
+    """The whole report. ``cases``: ``{id, y, group, label?, part, doubt?}`` with ``part`` = ``valid`` (chooses calibration and threshold) or
+    ``test`` (measured once). ``systems``: ``{name, scores: {id: p}}``. A case that one system lacks is left out for all of them, and counted.
+    When some answers are marked ``doubt``, ``firm`` repeats the ranking figure on the others."""
     usable = [c for c in cases if all(c["id"] in s["scores"] for s in systems)]
     valid, test = ([c for c in usable if c.get("part") == part] for part in ("valid", "test"))
     if len(test) < 10 or len({c["y"] for c in test}) < 2:
@@ -215,6 +216,12 @@ def compare(cases: list[dict[str, Any]], systems: list[dict[str, Any]], *, basel
         rows.append({"name": s["name"], **measure(y_test, p, threshold, groups, rounds=rounds), "how": how, "validation": {
             "auroc": _r(auroc(y_valid, raw_valid)) if valid else None, "average_precision": _r(average_precision(y_valid, raw_valid)) if valid else None},
             "groups": by_group(y_test, p, labels, groups, threshold)})
+    firm = [i for i, c in enumerate(test) if not c.get("doubt")]
+    if len(firm) < len(test) and min(sum(y_test[i] for i in firm), len(firm) - sum(y_test[i] for i in firm)) >= MIN_SIDE:
+        y_firm, weights = np.asarray([y_test[i] for i in firm], dtype=float), _resamples([groups[i] for i in firm], min(rounds, 600), 7)
+        for row in rows:
+            p = scored[row["name"]][firm]
+            row["firm"] = {"n": len(firm), "positives": int(y_firm.sum()), "auroc": {"value": _r(auroc(y_firm, p)), "interval": _interval([auroc(y_firm, p, w) for w in weights])}}
     first = baseline if baseline in scored else systems[0]["name"]
     for row in rows:
         if row["name"] != first:

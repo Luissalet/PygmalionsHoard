@@ -1796,7 +1796,7 @@ def run_logit_judge_delete(svc: Services, a: LogitDeleteArgs) -> dict[str, Any]:
 
 # ---------------------------------------------------------------------------- yes/no predictors on known answers
 class VerdictCompareArgs(BaseModel):
-    cases: list[dict[str, Any]] = Field(..., min_length=1, description="Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test'}].")
+    cases: list[dict[str, Any]] = Field(..., min_length=1, description="Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test', doubt: true when the answer is not trusted}].")
     systems: list[dict[str, Any]] = Field(..., min_length=1, description="What each predictor said before knowing: [{name, scores: {case id: probability of y=1}}].")
     baseline: str = Field("", max_length=80, description="System the others are compared with; the first one when empty.")
     precision: Optional[float] = Field(None, gt=0, lt=1, description="Choose each threshold on validation to reach this precision; best F1 when empty.")
