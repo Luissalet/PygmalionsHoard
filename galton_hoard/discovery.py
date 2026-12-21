@@ -72,7 +72,7 @@ QUANT_WORDS = re.compile(r"(nvfp4|mxfp4|fp8|fp4|awq|gptq|int8|int4)", re.I)
 
 
 def lan_base(url: Any) -> str:
-    """``http://host:port`` of a model address as Faustus lists it (``http://192.168.0.185:8003/v1/chat/completions``): the root of the server, which
+    """``http://host:port`` of a model address as Faustus lists it (``http://127.0.0.1:8003/v1/chat/completions``): the root of the server, which
     is how every other server contestant is addressed. Empty when there is no host."""
     try:
         parts = urlsplit(str(url or "").strip())

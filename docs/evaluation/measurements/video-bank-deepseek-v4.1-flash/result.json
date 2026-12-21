@@ -46,9 +46,9 @@
     "rendered": 10,
     "judged": 10,
     "warnings": [],
-    "writer_runs_on": "llama-server http://192.168.0.185:8888",
+    "writer_runs_on": "llama-server http://127.0.0.1:8888",
     "jury_mode": "images",
-    "jury_runs_on": "llama-server http://192.168.0.185:8888"
+    "jury_runs_on": "llama-server http://127.0.0.1:8888"
    },
    "total": 30,
    "done": 30,
