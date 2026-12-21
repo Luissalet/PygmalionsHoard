@@ -185,16 +185,18 @@ function Work({ view, picked, run, busy, done }) {
   const [base, setBase] = useState("");
   const [epochs, setEpochs] = useState(2);
   const [everything, setEverything] = useState(false);
+  const [history, setHistory] = useState(false);
   const [server, setServer] = useState({ url: "", model: "", sample: 120 });
   const go = (key, tool, args) => run(key, async () => done(await api.call(tool, { experiment, ...args })));
   return (
     <div className="grid gap-4 lg:grid-cols-2">
-      <form className="panel space-y-3" onSubmit={(e) => { e.preventDefault(); go("train", "reviews_train", { base, epochs: Number(epochs), everything }); }}>
+      <form className="panel space-y-3" onSubmit={(e) => { e.preventDefault(); go("train", "reviews_train", { base, epochs: Number(epochs), everything, history }); }}>
         <h3>{t("rv_train")}</h3>
         <ArtifactSelect label={t("rv_base")} kinds={["base", "merged"]} value={base} onChange={setBase} />
         <div className="flex flex-wrap items-end gap-4">
           <Field label={t("rv_epochs")}><input className="field" type="number" min="0.1" max="20" step="0.1" value={epochs} onChange={(e) => setEpochs(e.target.value)} /></Field>
           <Check checked={everything} onChange={setEverything}>{t("rv_everything")}</Check>
+          <Check checked={history} onChange={setHistory}>{t("rv_history")}</Check>
         </div>
         <Busy type="submit" className="btn btn-primary" busy={busy.train} disabled={!base}>{t("rv_train")}</Busy>
       </form>

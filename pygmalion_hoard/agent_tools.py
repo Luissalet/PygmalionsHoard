@@ -748,6 +748,7 @@ class ReviewsTrainArgs(TrainOverrides):
     name: str = Field("", max_length=80)
     everything: bool = Field(False, description="Teach the validation part too, once the settings are chosen (no evaluation during the run).")
     with_reasons: bool = Field(True, description="Also teach the reason after the answer.")
+    history: bool = Field(False, description="Put before each delivery how often its author, reviewer and repository ended in changes until then.")
     wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
 
 
@@ -760,6 +761,7 @@ class ReviewsScoreArgs(BaseModel):
     embedding: str = Field("", max_length=400, description="simple: an embedding model, to measure the text as a vector too.")
     systems: list[str] = Field(default_factory=list, description="blend: names of the systems.")
     sample: int = Field(0, ge=0, le=5000, description="Ask only about this many test deliveries, always the same ones; 0 = all.")
+    history: bool = Field(False, description="Give the model the record of author, reviewer and repository too. An adapter is always asked the way it was taught.")
     name: str = Field("", max_length=80, description="Name in the table.")
     wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
 
@@ -812,13 +814,13 @@ def run_reviews_build(svc: Services, a: ReviewsBuildArgs) -> dict[str, Any]:
 
 
 def run_reviews_train(svc: Services, a: ReviewsTrainArgs) -> dict[str, Any]:
-    own = {k: v for k, v in a.overrides().items() if k not in ("base", "experiment", "name", "everything", "with_reasons", "wait_s")}
-    return _ops(svc).reviews_train(a.experiment, a.base, a.name, everything=a.everything, with_reasons=a.with_reasons, overrides=own, wait_s=a.wait_s)
+    own = {k: v for k, v in a.overrides().items() if k not in ("base", "experiment", "name", "everything", "with_reasons", "history", "wait_s")}
+    return _ops(svc).reviews_train(a.experiment, a.base, a.name, everything=a.everything, with_reasons=a.with_reasons, history=a.history, overrides=own, wait_s=a.wait_s)
 
 
 def run_reviews_score(svc: Services, a: ReviewsScoreArgs) -> dict[str, Any]:
     return _ops(svc).reviews_score(a.experiment, a.what, model=a.model, server=a.server, embedding=a.embedding, systems=a.systems, name=a.name, with_base=a.with_base,
-                                   sample=a.sample, wait_s=a.wait_s)
+                                   sample=a.sample, history=a.history, wait_s=a.wait_s)
 
 
 def run_reviews_report(svc: Services, a: ReviewsReportArgs) -> dict[str, Any]:

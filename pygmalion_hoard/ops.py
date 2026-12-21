@@ -147,7 +147,7 @@ class Operations:
         return self._answer(self.jobs.submit("reviews_build", {"spec": spec}, title=msg("title_reviews_build")), wait_s)
 
     def reviews_score(self, experiment: str, what: str, *, model: str = "", server: Optional[dict[str, Any]] = None, embedding: str = "", systems: Optional[list[str]] = None,
-                      name: str = "", with_base: bool = False, sample: int = 0, wait_s: float = 0.0) -> dict[str, Any]:
+                      name: str = "", with_base: bool = False, sample: int = 0, history: bool = False, wait_s: float = 0.0) -> dict[str, Any]:
         """Ask one kind of system about the validation and test deliveries and keep what it said."""
         experiment = self.svc.reviews.folder(experiment).name
         if what == "blend":
@@ -158,7 +158,7 @@ class Operations:
                 embedding = self.lineage.resolve(embedding, ("base",))["id"]
             job = self.jobs.submit("reviews_baselines", {"experiment": experiment, "embedding": embedding}, title=msg("title_reviews_baselines"))
             return self._answer(job, wait_s)
-        params: dict[str, Any] = {"experiment": experiment, "name": name, "sample": sample}
+        params: dict[str, Any] = {"experiment": experiment, "name": name, "sample": sample, "history": history}
         if what == "server":
             if not (server or {}).get("url") or not (server or {}).get("model"):
                 raise PygmalionError("invalid", "reviews_server_needed")
@@ -170,15 +170,15 @@ class Operations:
             shown = name or art["name"]
         return self._answer(self.jobs.submit("reviews_score", params, title=msg("title_reviews_score", name=shown)), wait_s)
 
-    def reviews_train(self, experiment: str, base: str, name: str, *, everything: bool = False, with_reasons: bool = True, overrides: Optional[dict[str, Any]] = None,
+    def reviews_train(self, experiment: str, base: str, name: str, *, everything: bool = False, with_reasons: bool = True, history: bool = False, overrides: Optional[dict[str, Any]] = None,
                       wait_s: float = 0.0) -> dict[str, Any]:
         """Teach a base model the experiment's reviews. The settings are those of a one-letter answer; ``overrides`` changes any of them."""
         self._require_env()
         lab = self.svc.reviews
         experiment = lab.folder(experiment).name
         b = self.lineage.resolve(base, ("base", "merged"))
-        source = {"type": "reviews", "experiment": experiment, "reasons": with_reasons, "everything": everything}
-        label = f"revisor {experiment}" + (" todo" if everything else "") + ("" if with_reasons else " sin motivos")
+        source = {"type": "reviews", "experiment": experiment, "reasons": with_reasons, "everything": everything, "history": history}
+        label = f"revisor {experiment}" + (" historial" if history else "") + (" todo" if everything else "") + ("" if with_reasons else " sin motivos")
         made = (lab.folder(experiment) / "records.jsonl").stat().st_mtime
         known = next((d for d in self.store.datasets() if d["name"] == label), None)
         latest = self.store.versions(known["id"])[-1] if known and self.store.versions(known["id"]) else None

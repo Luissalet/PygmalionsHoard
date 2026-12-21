@@ -121,13 +121,14 @@ class ReviewLab:
             old.unlink()                                      # they were given to other cases
         (folder / "report.json").unlink(missing_ok=True)
         lines, counts = [], {}
+        rates = features.rate_tables(rows)
         for part, items in parts.items():
             _names, numbers = features.table(items, rows)
             for r, row in zip(items, numbers):
                 lines.append(json.dumps({
                     "id": r["id"], "part": part, "y": r["label"], "task": r["task"], "revision": r["revision"], "created": r["created"], "repo": r["repo"] or r["space"],
                     "space": r["space"], "title": r["task_title"][:200], "routine": r["routine"], "flags": r["flags"], "commits": len(r["commits"]), "read": len(r["changes"]),
-                    "text": render.delivery_text(r, chars), "numbers": [round(x, 5) for x in row],
+                    "text": render.delivery_text(r, chars), "history": features.history_line(r, rates), "numbers": [round(x, 5) for x in row],
                     "reason": reasons.brief(r["reason"]) if r["label"] else "", "kinds": reasons.kinds(r["reason"]) if r["label"] else []}, ensure_ascii=False))
             n = len(items)
             counts[part] = {"n": n, "changes": sum(r["label"] for r in items), "routine": sum(r["routine"] for r in items), "read": sum(bool(r["changes"]) for r in items),
@@ -143,15 +144,17 @@ class ReviewLab:
 
     # ------------------------------------------------------------------ what a model is taught and asked
     @staticmethod
-    def prompt(text: str) -> list[dict[str, str]]:
+    def prompt(text: str, history: str = "") -> list[dict[str, str]]:
+        text = f"{history}\n\n{text}" if history else text
         return [{"role": "system", "content": render.SYSTEM}, {"role": "user", "content": f"<<<\n{text}\n>>>\n\n{render.QUESTION}"}]
 
-    def training_records(self, name: str, *, with_reasons: bool = True, everything: bool = False) -> Iterable[dict[str, Any]]:
+    def training_records(self, name: str, *, with_reasons: bool = True, everything: bool = False, history: bool = False) -> Iterable[dict[str, Any]]:
         """Chat records: the delivery and its answer (``A`` approved, ``B`` changes, then why). The validation part goes to the evaluation of
-        the training, or into the training itself with ``everything`` (the last run, once its settings are chosen). The test part is never given."""
+        the training, or into the training itself with ``everything`` (the last run, once its settings are chosen). The test part is never given.
+        ``history`` puts the record of author, reviewer and repository before the delivery."""
         for r in self.records(name, ("train", "valid")):
             answer = "A" if not r["y"] else "B" + (f"\n{r['reason']}" if with_reasons and r["reason"] else "")
-            yield {"messages": [*self.prompt(r["text"]), {"role": "assistant", "content": answer}], "weight": ROUTINE_WEIGHT if r["routine"] else 1.0,
+            yield {"messages": [*self.prompt(r["text"], r["history"] if history else ""), {"role": "assistant", "content": answer}], "weight": ROUTINE_WEIGHT if r["routine"] else 1.0,
                    "_meta": {"source": f"reviews {name} {r['id']}", "split": "train" if everything or r["part"] == "train" else "eval"}}
 
     # ------------------------------------------------------------------ scores

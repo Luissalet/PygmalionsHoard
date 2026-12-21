@@ -73,6 +73,16 @@ def test_rates_only_count_verdicts_already_written(board):
     assert table.at("careless", middle)[1] == len(known)
 
 
+def test_the_history_in_words_says_what_the_numbers_count(board):
+    rows = rows_of(board)
+    tables = features.rate_tables(rows)
+    r = next(x for x in rows if x["owner"] == "careless" and x["created"] > START + 80 * DAY / 4)
+    known = [x for x in rows if x["owner"] == "careless" and x["decided"] < r["created"]]
+    line = features.history_line(r, tables)
+    assert f"autor {sum(x['label'] for x in known)} de {len(known)}" in line and "todos " in line
+    assert "autor nuevo" in features.history_line({**r, "owner": "nobody yet"}, tables)
+
+
 def test_routine_approvals_are_told_apart():
     verdict = {"verdict": "approve", "author": "x", "created": 10.0, "revision": 1}
     r = {"id": "1r1", "created": 0.0, "verdicts": [{**verdict, "text": "Integrated in main."}]}
@@ -169,5 +179,7 @@ def test_the_training_records_never_hold_the_test_part(lab):
     assert {g["messages"][-1]["content"][0] for g in given} == {"A", "B"}
     version = lab.datasets.build({"name": "revisor", "sources": [{"type": "reviews", "experiment": "prueba"}]})["version"]
     assert version["eval"] == len(lab.reviews.records("prueba", ("valid",))), "the cut by date is kept"
+    told = next(iter(lab.reviews.training_records("prueba", history=True)))["messages"][1]["content"]
+    assert told.startswith("<<<\nHISTORIAL") and "HISTORIAL" not in given[0]["messages"][1]["content"]
     everything = lab.datasets.build({"name": "revisor todo", "sources": [{"type": "reviews", "experiment": "prueba", "everything": True}], "split": {"eval_pct": 0, "min_eval": 0}})["version"]
     assert everything["eval"] == 0 and everything["train"] == version["train"] + version["eval"]

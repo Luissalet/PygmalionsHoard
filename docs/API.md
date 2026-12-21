@@ -426,6 +426,7 @@ Annotations: none.
 | `name` (string) | no |  |
 | `everything` (boolean) | no | Teach the validation part too, once the settings are chosen (no evaluation during the run). |
 | `with_reasons` (boolean) | no | Also teach the reason after the answer. |
+| `history` (boolean) | no | Put before each delivery how often its author, reviewer and repository ended in changes until then. |
 | `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
 
 ## `reviews_score`
@@ -447,6 +448,7 @@ Annotations: idempotentHint, openWorldHint.
 | `embedding` (string) | no | simple: an embedding model, to measure the text as a vector too. |
 | `systems` (array) | no | blend: names of the systems. |
 | `sample` (integer) | no | Ask only about this many test deliveries, always the same ones; 0 = all. |
+| `history` (boolean) | no | Give the model the record of author, reviewer and repository too. An adapter is always asked the way it was taught. |
 | `name` (string) | no | Name in the table. |
 | `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
 

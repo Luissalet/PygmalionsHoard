@@ -84,6 +84,7 @@ const D = {
   rv_base: ["Modelo de partida", "Starting model"],
   rv_epochs: ["Vueltas", "Epochs"],
   rv_everything: ["Con todo menos la prueba", "With everything but the test"],
+  rv_history: ["Con el historial de autor y revisor", "With the record of author and reviewer"],
   rv_ask_model: ["Preguntar a un modelo", "Ask a model"],
   rv_model: ["Modelo", "Model"],
   rv_with_base: ["También sin entrenar", "Also untrained"],

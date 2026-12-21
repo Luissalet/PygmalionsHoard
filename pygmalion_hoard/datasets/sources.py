@@ -341,7 +341,8 @@ def load_reviews(spec: dict[str, Any], ctx: "SourceContext") -> Iterator[dict[st
     """An experiment of the reviewer as chat records: each delivery with its answer, already cut by date (see ``reviews/lab.py``)."""
     if ctx.reviews is None:
         raise PygmalionError("invalid", "reviews_none")
-    yield from ctx.reviews.training_records(str(spec.get("experiment") or ""), with_reasons=bool(spec.get("reasons", True)), everything=bool(spec.get("everything")))
+    yield from ctx.reviews.training_records(str(spec.get("experiment") or ""), with_reasons=bool(spec.get("reasons", True)), everything=bool(spec.get("everything")),
+                                                history=bool(spec.get("history")))
 
 
 LOADERS = {"jsonl": load_jsonl, "csv": load_csv, "files": load_files, "folder": load_folder, "family": load_family, "synthetic": load_synthetic, "reviews": load_reviews}

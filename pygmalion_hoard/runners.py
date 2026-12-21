@@ -209,13 +209,14 @@ class Runners:
             chosen = [r for r in rows if r["part"] == "test"]
             n = min(int(p["sample"]), len(chosen))
             rows = [chosen[int(i * len(chosen) / n)] for i in range(n)]
-        requests = [{"key": r["id"], "messages": lab.prompt(r["text"]), "labels": list(ANSWERS)} for r in rows]
+        art = None if p.get("server") else self.d.lineage.resolve(p["model"], (*BASE_KINDS, "adapter"))
+        history = bool(p.get("history")) or self._taught_with_history(art)
+        requests = [{"key": r["id"], "messages": lab.prompt(r["text"], r["history"] if history else ""), "labels": list(ANSWERS)} for r in rows]
         if p.get("server"):
             found = self._ask_server(ctx, p["server"], requests)
             kept = [lab.save_scores(p["experiment"], p.get("name") or str(p["server"].get("model") or "servidor"), found,
-                                    {"kind": "server", "server": {k: p["server"].get(k) for k in ("url", "model")}, "sample": p.get("sample") or 0})]
+                                    {"kind": "server", "server": {k: p["server"].get(k) for k in ("url", "model")}, "sample": p.get("sample") or 0, "history": history})]
             return {"systems": kept}
-        art = self.d.lineage.resolve(p["model"], (*BASE_KINDS, "adapter"))
         base = self._hf_model(art["parents"][0]) if art["kind"] == "adapter" else self._hf_model(p["model"])
         variants = (["base"] if p.get("with_base") else []) + ["adapter"] if art["kind"] == "adapter" else ["base"]
         grant = ctx.acquire_gpu(int((base["size"] or 0) / 1048576 * 1.15) + 8000, f"pygmalion review scores {short(art['name'])}")
@@ -228,8 +229,19 @@ class Runners:
         for variant in variants:
             found = {k: share_of(v) for k, v in outcome.result[variant].items()}
             name = (p.get("name") or short(art["name"])) if variant == "adapter" or art["kind"] != "adapter" else f"{short(base['name'])} sin entrenar"
-            kept.append(lab.save_scores(p["experiment"], name, found, {"kind": "model", "artifact": art["id"] if variant == "adapter" else base["id"], "base": base["name"]}))
+            kept.append(lab.save_scores(p["experiment"], name, found, {"kind": "model", "artifact": art["id"] if variant == "adapter" else base["id"], "base": base["name"],
+                                                                         "sample": p.get("sample") or 0, "history": history}))
         return {"systems": kept}
+
+    def _taught_with_history(self, art: Optional[dict[str, Any]]) -> bool:
+        """An adapter is asked the way it was taught: whether its dataset put the history before each delivery is in the dataset's recipe."""
+        if not art or art["kind"] != "adapter" or not art.get("dataset_version"):
+            return False
+        try:
+            recipe = self.d.store.version(art["dataset_version"])["recipe"]
+        except PygmalionError:
+            return False
+        return any(s.get("type") == "reviews" and s.get("history") for s in (recipe.get("build") or {}).get("sources") or [])
 
     def _ask_server(self, ctx: JobContext, server: dict[str, Any], requests: list[dict[str, Any]]) -> dict[str, float]:
         from galton_hoard.logitjudge.scorers import ServerScorer

@@ -57,6 +57,11 @@ class Rates:
         n = bisect.bisect_left(index[0], when)
         return n, index[1][n]
 
+    def counts(self, key: str, when: float) -> tuple[int, int]:
+        """``(sent back, reviewed)`` before ``when``."""
+        n, y = self._before(self.rows.get(str(key or "").lower(), ([], [0])), when)
+        return y, n
+
     def at(self, key: str, when: float) -> tuple[float, int]:
         n_all, y_all = self._before(self.all, when)
         base = (y_all + 5) / (n_all + 20)
@@ -121,6 +126,18 @@ def spoken(row: dict[str, float], pushes: dict[str, float], limit: int = 3) -> l
 
 def rate_tables(records: list[dict[str, Any]]) -> dict[str, Rates]:
     return {k: Rates(records, k) for k in ("owner", "repo", "space", "asked")}
+
+
+def history_line(r: dict[str, Any], rates: dict[str, Rates]) -> str:
+    """The same record of author, reviewer and repository in words, for a model that reads: only verdicts written before the delivery."""
+    parts = []
+    for name, key, label in (("owner", r["owner"], "autor"), ("asked", r["asked"][0] if r["asked"] else "", "revisor pedido"), ("repo", r["repo"], "repositorio"), ("space", r["space"], "espacio")):
+        if key:
+            back, seen = rates[name].counts(key, r["created"])
+            parts.append(f"{label} {back} de {seen}" if seen else f"{label} nuevo")
+    back, seen = rates["owner"]._before(rates["owner"].all, r["created"])[::-1]
+    parts.append(f"todos {back} de {seen}")
+    return "HISTORIAL (entregas que volvieron con cambios antes de esta): " + ", ".join(parts)
 
 
 def table(records: list[dict[str, Any]], known: list[dict[str, Any]]) -> tuple[list[str], list[list[float]]]:

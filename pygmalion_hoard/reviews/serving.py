@@ -18,7 +18,7 @@ from ..hoard_link import atomic
 from . import diffs, features, linear, source
 from .lab import ReviewLab, repositories
 
-Ask = Callable[[dict[str, Any], str], tuple[float, str]]          # (served system, text of the delivery) -> (probability, reason)
+Ask = Callable[[dict[str, Any], list[dict[str, str]]], tuple[float, str]]          # (served system, the messages of the delivery) -> (probability, reason)
 
 
 def odds(p: float, floor: float = 1e-6) -> float:
@@ -63,7 +63,7 @@ class ReviewServer:
             state = {"enabled": enabled, "experiment": name, "system": row["name"], "kind": row["kind"], "chosen": self.clock(), "how": measured["how"],
                      "threshold": measured["threshold"], "measured": {k: measured["values"][k] for k in ("auroc", "precision", "recall", "alerts")}, "share": measured["share"],
                      "chars": view["summary"]["chars"],
-                     "model": {"row": {k: row.get(k) for k in ("kind", "of", "model", "artifact")}, "parts": {k: {x: v.get(x) for x in ("kind", "model", "artifact", "columns")} for k, v in parts.items()}}}
+                     "model": {"row": {k: row.get(k) for k in ("kind", "of", "model", "artifact")}, "parts": {k: {x: v.get(x) for x in ("kind", "model", "artifact", "columns", "history")} for k, v in parts.items()}}}
         self.path.parent.mkdir(parents=True, exist_ok=True)
         atomic.write_text_atomic(self.path, json.dumps(state, ensure_ascii=False))
         return self.status()
@@ -147,7 +147,8 @@ class ReviewServer:
                 if self.ask_model is None:
                     raise PygmalionError("unsupported", "reviews_no_model")
                 from .render import delivery_text
-                said[name], reason = self.ask_model(part, delivery_text(r, int(state["chars"])))
+                said[name], reason = self.ask_model(part, self.lab.prompt(delivery_text(r, int(state["chars"])),
+                                                                          features.history_line(r, features.rate_tables(rows)) if part.get("history") else ""))
             else:
                 raise PygmalionError("unsupported", "reviews_not_servable", name=name)
         if state["kind"] == "blend":
