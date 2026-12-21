@@ -57,12 +57,27 @@ La pantalla Funciones está en castellano. Entrenamiento y Evaluación tienen ca
 
 Requiere Python 3.11 o posterior. Para recompilar las interfaces web se necesita Node 22.13 o posterior.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/PygmalionsHoard.git
+cd PygmalionsHoard
 python -m venv venv
-venv/Scripts/python -m pip install -r requirements.txt      # Windows; venv/bin/python en otros
-venv/Scripts/python -m pygmalion_hoard                        # http://127.0.0.1:5202
-venv/Scripts/python scripts/launch.py                        # arranca la app o abre la copia activa en el navegador
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python -m pygmalion_hoard   # http://127.0.0.1:5202
 ```
+
+Linux y macOS:
+
+```sh
+git clone https://github.com/Luissalet/PygmalionsHoard.git
+cd PygmalionsHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m pygmalion_hoard   # http://127.0.0.1:5202
+```
+
+`scripts/launch.py`, con el mismo Python, arranca la app o abre en el navegador la que ya está en marcha.
 
 El entorno del entrenador es aparte. Créalo una vez y apunta `env.python` en Ajustes a él:
 

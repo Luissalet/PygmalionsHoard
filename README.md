@@ -57,12 +57,27 @@ The Functions page is in Spanish. Training and Evaluation have Spanish by defaul
 
 Requires Python 3.11 or newer. Rebuilding the web clients requires Node 22.13 or newer.
 
-```bash
+Windows:
+
+```powershell
+git clone https://github.com/Luissalet/PygmalionsHoard.git
+cd PygmalionsHoard
 python -m venv venv
-venv/Scripts/python -m pip install -r requirements.txt      # Windows; venv/bin/python elsewhere
-venv/Scripts/python -m pygmalion_hoard                        # http://127.0.0.1:5202
-venv/Scripts/python scripts/launch.py                        # start or open the running copy in the browser
+venv\Scripts\python -m pip install -r requirements.txt
+venv\Scripts\python -m pygmalion_hoard   # http://127.0.0.1:5202
 ```
+
+Linux and macOS:
+
+```sh
+git clone https://github.com/Luissalet/PygmalionsHoard.git
+cd PygmalionsHoard
+python3 -m venv venv
+venv/bin/python -m pip install -r requirements.txt
+venv/bin/python -m pygmalion_hoard   # http://127.0.0.1:5202
+```
+
+`scripts/launch.py`, run with the same Python, starts the app or opens the running one in the browser.
 
 The trainer environment is separate. Create it once and point `env.python` in Settings at it:
 
