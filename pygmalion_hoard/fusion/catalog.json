@@ -1720,6 +1720,12 @@
           "title": "Cases",
           "type": "boolean"
         },
+        "detail": {
+          "default": false,
+          "description": "Add the figures per repository and the calibration of every system to the table (long).",
+          "title": "Detail",
+          "type": "boolean"
+        },
         "offset": {
           "default": 0,
           "minimum": 0,
@@ -2362,6 +2368,12 @@
           "default": null,
           "description": "Choose the threshold on validation to reach this precision; best F1 when empty.",
           "title": "Precision"
+        },
+        "detail": {
+          "default": false,
+          "description": "Add the figures per repository and the calibration of every system (long).",
+          "title": "Detail",
+          "type": "boolean"
         }
       },
       "title": "ReviewsReportArgs",
@@ -9628,6 +9640,12 @@
           "maxLength": 120,
           "title": "Label",
           "type": "string"
+        },
+        "detail": {
+          "default": false,
+          "description": "Add the figures per label and the calibration of every system (long).",
+          "title": "Detail",
+          "type": "boolean"
         }
       },
       "required": [
@@ -9656,6 +9674,12 @@
           "maxLength": 60,
           "title": "Run",
           "type": "string"
+        },
+        "detail": {
+          "default": false,
+          "description": "Add the figures per label and the calibration of every system (long).",
+          "title": "Detail",
+          "type": "boolean"
         }
       },
       "title": "VerdictResultArgs",

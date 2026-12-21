@@ -47,6 +47,7 @@ class Module:
         from pygmalion_hoard.errors import PygmalionError
         from galton_hoard.agent_tools import call_tool
         from galton_hoard.errors import GaltonError
+        from galton_hoard.hoard_link.agentkit import uncapped
         with self.native_condition:
             if self.app is None or self.stopping or self.cleanup_pending:
                 raise PygmalionError("galton_unavailable", "galton_refused", tool=name, detail="Activa Evaluación en Funciones.")
@@ -54,7 +55,8 @@ class Module:
             svc = self.app.state.services
         try:
             try:
-                return call_tool(svc, name, arguments, caller="pygmalion")
+                with uncapped():               # code reads this answer, not an assistant: a shortened list would be taken for the whole
+                    return call_tool(svc, name, arguments, caller="pygmalion")
             except (GaltonError, ValidationError) as exc:
                 raise PygmalionError("galton_unavailable", "galton_refused", tool=name, detail=str(exc)) from exc
         finally:

@@ -27,6 +27,7 @@ from .services import Services
 from .store import LIVE, OUTPUT_CAP
 from .hoard_link import fam_refs, fam_workspace
 from .suites import CATEGORIES
+from .verdicts.metrics import brief as brief_verdicts
 from .watch import SMOKE_SUITE
 
 #: The longest a tool may keep the bridge waiting: ``wait_s`` allows up to 600 s (a run keeps going after the wait), the judge phase is awaited for up to 600 s; the bridge is told so
@@ -1800,10 +1801,12 @@ class VerdictCompareArgs(BaseModel):
     baseline: str = Field("", max_length=80, description="System the others are compared with; the first one when empty.")
     precision: Optional[float] = Field(None, gt=0, lt=1, description="Choose each threshold on validation to reach this precision; best F1 when empty.")
     label: str = Field("", max_length=120)
+    detail: bool = Field(False, description="Add the figures per label and the calibration of every system (long).")
 
 
 class VerdictResultArgs(BaseModel):
     run: str = Field("", max_length=60, description="Run id (vb_…); the latest when empty.")
+    detail: bool = Field(False, description="Add the figures per label and the calibration of every system (long).")
 
 
 class VerdictListArgs(BaseModel):
@@ -1816,11 +1819,13 @@ class VerdictDeleteArgs(BaseModel):
 
 
 def run_verdict_compare(svc: Services, a: VerdictCompareArgs) -> dict[str, Any]:
-    return svc.verdicts.run(a.cases, a.systems, label=a.label, baseline=a.baseline, precision=a.precision, source=_source(), caller=_CALLER.get())
+    out = svc.verdicts.run(a.cases, a.systems, label=a.label, baseline=a.baseline, precision=a.precision, source=_source(), caller=_CALLER.get())
+    return out if a.detail or _from_ui() else brief_verdicts(out)
 
 
 def run_verdict_result(svc: Services, a: VerdictResultArgs) -> dict[str, Any]:
-    return svc.verdicts.result(a.run)
+    out = svc.verdicts.result(a.run)
+    return out if a.detail or _from_ui() else brief_verdicts(out)
 
 
 def run_verdict_list(svc: Services, a: VerdictListArgs) -> dict[str, Any]:

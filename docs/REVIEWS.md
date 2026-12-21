@@ -37,3 +37,5 @@ Everything is kept in `<data>/reviews/`. The texts are private work: they never 
 ## Answering about new deliveries
 
 `reviews_serve` chooses a system of the last comparison. `reviews_predict` reads the delivery from the board with the same code that made the training records, so what it sees in use is what it saw when it was measured. The numbers answer on the CPU, without a model. The hub asks when a delivery arrives and, if it is flagged, leaves the note in the task's thread.
+
+Every answer is kept in `<data>/reviews/answers.jsonl` and compared with the verdict that came afterwards (`in_use` in `reviews_view`). A delivery whose reviewer could read a note is marked `noted` when the reviews are read again: that verdict is not independent of the prediction.

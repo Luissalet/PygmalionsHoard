@@ -43,7 +43,7 @@ class ReviewServer:
             state = json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return {"enabled": False, "system": ""}
-        return {k: v for k, v in state.items() if k != "model"}
+        return {k: v for k, v in state.items() if k not in ("model", "numbers")}
 
     def choose(self, experiment: str, system: str, enabled: bool = True) -> dict[str, Any]:
         """Serve ``system`` with the calibration and the threshold of the last comparison. Turning it off keeps the choice."""
@@ -73,6 +73,36 @@ class ReviewServer:
             return json.loads(self.path.read_text(encoding="utf-8"))
         except (OSError, ValueError):
             raise PygmalionError("not_found", "reviews_none_served") from None
+
+    # ------------------------------------------------------------------ how it is doing
+    def _remember(self, row: dict[str, Any]) -> None:
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with open(self.path.with_name("answers.jsonl"), "a", encoding="utf-8") as handle:
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+
+    def track(self) -> dict[str, Any]:
+        """The answers given in use against the verdicts that came afterwards (the first answer about each delivery counts)."""
+        said: dict[tuple[int, int], dict[str, Any]] = {}
+        try:
+            with open(self.path.with_name("answers.jsonl"), encoding="utf-8") as handle:
+                for line in handle:
+                    row = json.loads(line)
+                    said.setdefault((row["task"], row["revision"]), row)
+        except (OSError, ValueError):
+            pass
+        board = Path(self.settings.get("reviews.board").strip().strip('"'))
+        if not said or not board.is_file():
+            return {"answers": len(said), "reviewed": 0}
+        db = source.connect(board)
+        try:
+            known = {(r["task"], r["revision"]): r["label"] for r in source.deliveries(db)}
+        finally:
+            db.close()
+        pairs = [(row, known[key]) for key, row in said.items() if known.get(key) is not None]
+        warned = [y for row, y in pairs if row["changes"]]
+        back = sum(y for _row, y in pairs)
+        return {"answers": len(said), "reviewed": len(pairs), "came_back": back, "warned": len(warned), "right": sum(warned),
+                "precision": round(sum(warned) / len(warned), 4) if warned else None, "recall": round(sum(warned) / back, 4) if back else None}
 
     # ------------------------------------------------------------------ one answer
     def _delivery(self, task: int, revision: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
@@ -125,6 +155,7 @@ class ReviewServer:
         else:
             raw = said[state["system"]]
         p = adjusted(raw, state["how"])
+        self._remember({"task": task, "revision": r["revision"], "p": round(p, 4), "changes": p >= state["threshold"], "system": state["system"], "at": self.clock()})
         return {"enabled": True, "task": task, "revision": r["revision"], "probability": round(p, 4), "changes": p >= state["threshold"], "threshold": state["threshold"],
                 "usual": state["share"], "why": why, "reason": reason, "system": state["system"], "measured": state["measured"], "read": len(r["changes"]),
                 "commits": len(r["commits"]), "seconds": round(time.monotonic() - started, 2)}

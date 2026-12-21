@@ -362,6 +362,7 @@ Annotations: readOnlyHint, idempotentHint.
 | `part` (test \| valid \| train) | no |  |
 | `only` ( \| changes \| approved) | no | Only the deliveries that ended this way. |
 | `cases` (boolean) | no | List deliveries even without a system. |
+| `detail` (boolean) | no | Add the figures per repository and the calibration of every system to the table (long). |
 | `offset` (integer) | no |  |
 | `limit` (integer) | no |  |
 
@@ -464,6 +465,7 @@ Annotations: idempotentHint.
 | `systems` (array) | no | Compare only these, on the deliveries they all answered. Without a list the table is kept. |
 | `baseline` (string) | no | System the others are compared with; the one of the numbers when empty. |
 | `precision` (number/null) | no | Choose the threshold on validation to reach this precision; best F1 when empty. |
+| `detail` (boolean) | no | Add the figures per repository and the calibration of every system (long). |
 
 ## `reviews_serve`
 

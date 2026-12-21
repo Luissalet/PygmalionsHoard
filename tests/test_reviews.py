@@ -83,6 +83,19 @@ def test_routine_approvals_are_told_apart():
     assert not r["routine"]
 
 
+def test_a_verdict_given_after_reading_the_note_is_marked(tmp_path):
+    import sqlite3
+    path = make_board(tmp_path / "agora.db", n=12)
+    db = sqlite3.connect(path)
+    db.execute("INSERT INTO messages(id,thread_id,author,kind,body,mentions,created) VALUES(-1,3,'revisor','system','Probable cambio','[]',0)")
+    first = db.execute("SELECT id FROM messages WHERE thread_id=3 AND kind='proposal' ORDER BY id").fetchone()[0]
+    db.execute("UPDATE messages SET id=id+1000 WHERE id>?", (first,))
+    db.execute("UPDATE messages SET id=? WHERE id=-1", (first + 500,))
+    db.commit(), db.close()
+    marked = [r["id"] for r in rows_of(path) if "noted" in r["flags"]]
+    assert marked == ["3r1"]
+
+
 def test_the_brief_keeps_what_is_asked_for():
     text = "# Changes\nThe suite passes and the author is right.\n- Falta una prueba de la exportación en shop/export.py.\n- The docs are fine."
     assert reasons.brief(text).startswith("Falta una prueba de la exportación")
@@ -139,6 +152,10 @@ def test_from_the_board_to_a_note_on_a_new_delivery(lab):
     said = call_tool(lab, "reviews_predict", {"task": 161})
     assert said["revision"] == 1 and 0 < said["probability"] < 1 and said["why"], said
     assert {"why_no_commit", "why_pending", "why_author"} & {w["key"] for w in said["why"]}
+    assert call_tool(lab, "reviews_view", {})["in_use"] == {"answers": 1, "reviewed": 0, "came_back": 0, "warned": 0, "right": 0, "precision": None, "recall": None}
+    early = call_tool(lab, "reviews_predict", {"task": 100, "revision": 1})
+    used = call_tool(lab, "reviews_view", {})["in_use"]
+    assert used["reviewed"] == 1 and used["warned"] == int(early["changes"])
     assert call_tool(lab, "reviews_serve", {"enabled": False})["enabled"] is False
     assert call_tool(lab, "reviews_predict", {"task": 161}) == {"enabled": False, "system": "números"}
     blended = lab.reviews.blend("prueba", ["números", "siempre igual"])

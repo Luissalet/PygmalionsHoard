@@ -204,7 +204,7 @@ class Operations:
             raise PygmalionError("not_found", "reviews_no_system", name=", ".join(systems or []) or "-")
         base = baseline or next((r["name"] for r in chosen if r["kind"] == "numbers"), chosen[0]["name"])
         report = self.svc.galton.call("verdict_compare", {"cases": cases, "systems": [{"name": r["name"], "scores": r["scores"]} for r in chosen], "baseline": base,
-                                                          "precision": precision, "label": f"revisor {experiment}"})
+                                                          "precision": precision, "label": f"revisor {experiment}", "detail": True})
         return lab.keep_report(experiment, report) if not systems else report
 
     # ------------------------------------------------------------------ merges and context

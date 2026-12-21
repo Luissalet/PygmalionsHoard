@@ -234,7 +234,7 @@ export default function Revisor() {
   const [open, setOpen] = useState("");
   const [building, setBuilding] = useState(false);
   const [precision, setPrecision] = useState("");
-  const { data: view, error, reload } = useLoad(() => api.call("reviews_view", { experiment }), [experiment, version]);
+  const { data: view, error, reload } = useLoad(() => api.call("reviews_view", { experiment, detail: true }), [experiment, version]);
   const { data: settings } = useLoad(() => api.call("settings_get", {}), []);
   const summary = view?.summary;
   const serving = view?.serving;
@@ -270,6 +270,7 @@ export default function Revisor() {
             <KV items={[[t("rv_read"), pct(summary.with_changes_read / Math.max(1, summary.deliveries), lang)], [t("rv_made"), <Rel key="m" ts={summary.made} />], [t("rv_answers"), serving?.system || t("rv_nobody")]]} />
             {serving?.system && <Check checked={!!serving.enabled} onChange={(on) => serve(on ? serving.system : "", on)}>{t("rv_notes_on")}</Check>}
           </div>
+          {view.in_use?.answers > 0 && <p className="help">{t("rv_in_use", { answers: num(view.in_use.answers, 0, lang), reviewed: num(view.in_use.reviewed, 0, lang), warned: num(view.in_use.warned || 0, 0, lang), right: num(view.in_use.right || 0, 0, lang) })}</p>}
           <Section id="rv-systems" title={t("rv_systems")}>
             <Systems view={view} picked={picked} setPicked={setPicked} selected={selected} setSelected={setSelected} onServe={serve} onForget={forget} busy={busy} />
           </Section>

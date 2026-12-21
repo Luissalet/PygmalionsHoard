@@ -50,6 +50,15 @@ def test_calibration_never_turns_a_ranking_round():
     assert float(M.calibrated(said, how).mean()) == pytest.approx(0.25, abs=0.01)
 
 
+def test_the_threshold_reaches_the_precision_asked_for_or_comes_closest():
+    truth = [1 if i % 5 < i // 40 else 0 for i in range(200)]                  # the share grows from 0 to 80 % with the score
+    said = [i / 200 for i in range(200)]
+    at = M.pick_threshold(truth, said, 0.6)
+    assert M.confusion(truth, said, at)["precision"] >= 0.6 and at < M.pick_threshold(truth, said, 0.75)
+    closest = M.confusion(truth, said, M.pick_threshold(truth, said, 0.99))
+    assert closest["tp"] + closest["fp"] >= 15 and closest["precision"] > 0.75
+
+
 def test_a_better_predictor_is_clear_and_noise_is_not():
     cases, good, noise = _world()
     out = M.compare(cases, [{"name": "noise", "scores": noise}, {"name": "good", "scores": good}], rounds=400)

@@ -22,6 +22,7 @@ REVIEWED = re.compile(r"Reviewed submission revision: (\d+)\nCommits: [^\n]*\n*"
 HASH = re.compile(r"\b[0-9a-f]{7,40}\b")
 BURST_S, BURST_N = 300.0, 5         # five verdicts by one reviewer within five minutes are a batch, not five readings
 SHORT_CHARS = 160
+NOTE_AUTHOR = "revisor"             # who signs the notes of the served system on the board
 
 
 def connect(path: Path) -> sqlite3.Connection:
@@ -115,6 +116,8 @@ def deliveries(db: sqlite3.Connection, *, skip_spaces: Iterable[str] = (), waiti
                     "previous": [{k: v[k] for k in ("revision", "verdict", "text")} for v in verdicts],
                     "verdicts": [],
                 }
+            elif m["kind"] == "system" and m["author"] == NOTE_AUTHOR and last_rev in opened:
+                opened[last_rev]["noted"] = True
             elif m["kind"] in ("approve", "changes"):
                 said = REVIEWED.search(body)
                 rev = int(said[1]) if said else last_rev
@@ -170,6 +173,8 @@ def outcome(r: dict[str, Any], bursts: set[tuple[str, str]], shapes: "collection
         flags.append("instant")
     if len({v["verdict"] for v in r["verdicts"]}) > 1:
         flags.append("split")
+    if r.get("noted"):
+        flags.append("noted")                   # whoever reviewed had read the note: the verdict is not independent of it
     r["flags"] = flags
     r["routine"] = not asked and bool({"short", "formula", "batch"} & set(flags) or ("instant" in flags and len(shape) < 400))
 

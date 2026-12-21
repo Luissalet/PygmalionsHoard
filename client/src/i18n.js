@@ -34,6 +34,7 @@ const D = {
   rv_made: ["Leídas", "Read"],
   rv_answers: ["Contesta", "Answers"],
   rv_nobody: ["nadie", "nobody"],
+  rv_in_use: ["En uso ha contestado sobre {answers} entregas. De las {reviewed} ya revisadas avisó en {warned} y acertó en {right}.", "In use it has answered about {answers} deliveries. Of the {reviewed} already reviewed it warned on {warned} and was right on {right}."],
   rv_notes_on: ["Dejar nota en las entregas nuevas", "Leave a note on new deliveries"],
   rv_systems: ["Quién acierta", "Who gets it right"],
   rv_no_systems: ["Mide primero los modelos sencillos.", "Measure the simple models first."],

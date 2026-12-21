@@ -1567,6 +1567,7 @@ Annotations: none.
 | `baseline` (string) | no | System the others are compared with; the first one when empty. |
 | `precision` (number/null) | no | Choose each threshold on validation to reach this precision; best F1 when empty. |
 | `label` (string) | no |  |
+| `detail` (boolean) | no | Add the figures per label and the calibration of every system (long). |
 
 ## `verdict_result`
 
@@ -1579,6 +1580,7 @@ Annotations: readOnlyHint, idempotentHint.
 | Argument | Required | Description |
 |---|---|---|
 | `run` (string) | no | Run id (vb_…); the latest when empty. |
+| `detail` (boolean) | no | Add the figures per label and the calibration of every system (long). |
 
 ## `verdict_list`
 

@@ -76,14 +76,19 @@ def reliability(y: Sequence[Any], p: Sequence[Any], bins: int = 10) -> dict[str,
 
 
 def pick_threshold(y: Sequence[Any], p: Sequence[Any], precision: Optional[float] = None) -> float:
-    """On validation data only: the lowest score that still reaches ``precision`` (with at least 15 alerts), or the best F1 when none is asked."""
+    """On validation data only: the lowest score that still reaches ``precision`` with enough warnings to trust the figure (15, or 3 % of the
+    cases), the one that comes closest when none does, or the best F1 when no precision is asked."""
     y, p = _arrays(y, p)
-    best, value = float("inf"), -1.0
+    best, value, enough = float("inf"), -1.0, max(15, int(0.03 * len(y)))
     for t in np.unique(p):
         c = confusion(y, p, float(t))
         if precision is not None:
-            if c["tp"] + c["fp"] >= 15 and c["precision"] >= precision:
+            if c["tp"] + c["fp"] < enough:
+                break
+            if c["precision"] >= precision:
                 return float(t)
+            if c["precision"] > value:
+                best, value = float(t), c["precision"]
         elif c["f1"] > value:
             best, value = float(t), c["f1"]
     return best if math.isfinite(best) else 1.01
@@ -181,6 +186,12 @@ def by_group(y: Sequence[Any], p: Sequence[Any], labels: Sequence[Any], groups: 
             got["values"]["auroc"] = got["values"]["average_precision"] = {"value": None, "interval": None}
         rows.append({"label": name, "n": got["n"], "positives": got["positives"], "values": got["values"]})
     return rows
+
+
+def brief(report: dict[str, Any]) -> dict[str, Any]:
+    """The report without the figures per label and the calibration bins: what fits in an assistant's answer however many systems there are."""
+    keep = ("name", "n", "positives", "share", "threshold", "values", "validation", "against")
+    return {**report, "systems": [{**{k: s[k] for k in keep if k in s}, "calibration_gap": (s.get("calibration") or {}).get("ece")} for s in report.get("systems") or []]}
 
 
 def compare(cases: list[dict[str, Any]], systems: list[dict[str, Any]], *, baseline: str = "", precision: Optional[float] = None, rounds: int = ROUNDS) -> dict[str, Any]:

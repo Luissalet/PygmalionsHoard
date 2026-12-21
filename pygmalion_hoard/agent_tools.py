@@ -725,6 +725,7 @@ class ReviewsViewArgs(BaseModel):
     part: Literal["test", "valid", "train"] = "test"
     only: Literal["", "changes", "approved"] = Field("", description="Only the deliveries that ended this way.")
     cases: bool = Field(False, description="List deliveries even without a system.")
+    detail: bool = Field(False, description="Add the figures per repository and the calibration of every system to the table (long).")
     offset: int = Field(0, ge=0)
     limit: int = Field(30, ge=1, le=200)
 
@@ -768,6 +769,7 @@ class ReviewsReportArgs(BaseModel):
     systems: list[str] = Field(default_factory=list, description="Compare only these, on the deliveries they all answered. Without a list the table is kept.")
     baseline: str = Field("", max_length=80, description="System the others are compared with; the one of the numbers when empty.")
     precision: Optional[float] = Field(None, gt=0, lt=1, description="Choose the threshold on validation to reach this precision; best F1 when empty.")
+    detail: bool = Field(False, description="Add the figures per repository and the calibration of every system (long).")
 
 
 class ReviewsServeArgs(BaseModel):
@@ -787,6 +789,11 @@ class ReviewsForgetArgs(BaseModel):
     confirm: bool = False
 
 
+def _brief_verdicts(report: dict[str, Any]) -> dict[str, Any]:
+    from galton_hoard.verdicts.metrics import brief
+    return brief(report)
+
+
 def run_reviews_view(svc: Services, a: ReviewsViewArgs) -> dict[str, Any]:
     if a.case:
         return svc.reviews.text(a.experiment, a.case)
@@ -794,7 +801,10 @@ def run_reviews_view(svc: Services, a: ReviewsViewArgs) -> dict[str, Any]:
         return svc.reviews.look(a.experiment, system=a.system, part=a.part, only=a.only, offset=a.offset, limit=a.limit)
     if not svc.reviews.names():
         return {"experiments": [], "serving": svc.reviewer.status()}
-    return {**svc.reviews.view(a.experiment), "serving": svc.reviewer.status()}
+    view = svc.reviews.view(a.experiment)
+    if view["report"] and not a.detail:
+        view["report"] = _brief_verdicts(view["report"])
+    return {**view, "serving": svc.reviewer.status(), "in_use": svc.reviewer.track()}
 
 
 def run_reviews_build(svc: Services, a: ReviewsBuildArgs) -> dict[str, Any]:
@@ -812,7 +822,8 @@ def run_reviews_score(svc: Services, a: ReviewsScoreArgs) -> dict[str, Any]:
 
 
 def run_reviews_report(svc: Services, a: ReviewsReportArgs) -> dict[str, Any]:
-    return _ops(svc).reviews_report(a.experiment, a.systems or None, a.baseline, a.precision)
+    report = _ops(svc).reviews_report(a.experiment, a.systems or None, a.baseline, a.precision)
+    return report if a.detail else _brief_verdicts(report)
 
 
 def run_reviews_serve(svc: Services, a: ReviewsServeArgs) -> dict[str, Any]:
