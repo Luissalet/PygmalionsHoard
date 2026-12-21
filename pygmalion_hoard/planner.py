@@ -54,7 +54,8 @@ class Planner:
         asked_seq = (overrides or {}).get("seq_len")
         inventory = self.gpus.allowed_inventory()
         best_total = max([g["total_mb"] for g in inventory], default=0)
-        estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"])
+        estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"],
+                                              checkpointing=bool(params.get("gradient_checkpointing", True)))
         if not asked_seq:
             if model_ctx and params["seq_len"] > model_ctx:
                 params["seq_len"] = int(model_ctx)
@@ -64,9 +65,11 @@ class Planner:
                 if not lower:
                     break
                 params["seq_len"] = lower[0]
-                estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"])
+                estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"],
+                                              checkpointing=bool(params.get("gradient_checkpointing", True)))
                 warnings.append(text("plan_seq_lowered", seq_len=params["seq_len"], mb=best_total))
-        estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"])
+        estimate = V.estimate_training_memory(config, method=params["method"], rank=params["rank"], batch=params["batch"], seq_len=params["seq_len"],
+                                              checkpointing=bool(params.get("gradient_checkpointing", True)))
         if params["method"] == "lora" and best_total and estimate["total_mb"] > best_total:
             warnings.append(text("plan_lora_big"))
         n_train = max(1, version["usable"] - len(version["splits"].get("eval") or []))

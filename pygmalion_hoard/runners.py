@@ -146,7 +146,7 @@ class Runners:
             raise PygmalionError("invalid", "dataset_no_train")
         config = read_json(Path(base["path"]) / "config.json", {}) or {}
         estimate = V.estimate_training_memory(config, method=p.get("method", "qlora"), rank=int(p.get("rank", 16)), batch=int(p.get("batch", 1)),
-                                              seq_len=int(p.get("seq_len", 2048)))
+                                              seq_len=int(p.get("seq_len", 2048)), checkpointing=bool(p.get("gradient_checkpointing", True)))
         ctx.set_vram(estimate)
         out_id, out_dir = self._out_dir(ctx)
         grant = ctx.acquire_gpu(estimate["total_mb"], f"pygmalion train {name}")
@@ -158,7 +158,7 @@ class Runners:
                     "batch_size": int(p.get("batch", 1)), "grad_accum": int(p.get("grad_accum", 16)), "seq_len": int(p.get("seq_len", 2048)),
                     "eval_every": int(p.get("eval_every", 50)), "save_every": int(p.get("save_every", 100)), "train_on": p.get("train_on", "assistant"),
                     "gradient_checkpointing": bool(p.get("gradient_checkpointing", True)), "seed": int(p.get("seed", 42)), "resume": ctx.resuming,
-                    **{k: p[k] for k in ("loss_by", "answer_share", "choices", "keep_best", "eval_max_examples") if p.get(k) is not None}}
+                    "max_temp": self.d.settings.int("gpus.max_temp"), **{k: p[k] for k in ("loss_by", "answer_share", "choices", "keep_best", "eval_max_examples") if p.get(k) is not None}}
             ctx.message(text("progress_training"), total=None)
             outcome = ctx.run_worker("train_lora", args, gpus=grant.gpus)
         finally:

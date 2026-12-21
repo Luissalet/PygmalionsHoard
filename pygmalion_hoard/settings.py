@@ -39,6 +39,7 @@ SPECS: dict[str, Spec] = {
     "scheduler.paused": _s("bool", 0, "jobs", "Stop starting queued jobs."),
     "gpus.allowed": _s("intlist", "2,3", "gpus", "GPU indices the apps may use. Anything else is never touched."),
     "gpus.reserved": _s("intlist", "0,1", "gpus", "GPUs that belong to the owner of the computer. Allowing one needs a confirmation."),
+    "gpus.max_temp": _s("int", 0, "gpus", "A training rests between batches when its GPU reaches these degrees, until it cools down. 0: never.", low=0, high=110),
     "env.python": _s("path", "", "paths", "Python of the trainer environment (torch, transformers, peft, bitsandbytes, trl)."),
     "paths.work": _s("path", "", "paths", "Work folder: hf/, outputs/, jobs/, calib/."),
     "llama.bin_dir": _s("path", "", "paths", "Folder with llama-quantize, llama-imatrix, llama-perplexity and llama-server (empty: the PATH; on Windows E:\\Development\\Tools\\llama.cpp first)."),

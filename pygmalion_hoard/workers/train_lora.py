@@ -17,6 +17,7 @@ Arguments (``args.json``):
     gradient_checkpointing, seed, resume (bool), trust_remote_code (default false), keep_checkpoints (default false)
     loss_by          ``token`` (every labelled token counts the same) or ``example`` (every record counts the same, times its ``weight``)
     answer_share     with ``example``: the share of a record's loss that falls on the first token of its answer (0 = spread evenly)
+    max_temp         rest between batches when the GPU reaches these degrees (0 = never)
     choices          two one-token answers, e.g. ["A", "B"]: the evaluation also measures how well the probability of the second one ranks the records
     keep_best        keep the adapter of the best evaluation (by the choices when there are any, by the loss otherwise), not the last one
 
@@ -504,6 +505,7 @@ def train(args: dict[str, Any]) -> None:
     save_every = int(args.get("save_every", 0))
     model.train()
     torch.cuda.reset_peak_memory_stats()
+    cooler = C.Cooler(int(args.get("max_temp") or 0))
     loop_started = time.time()
     stopped = False
 
@@ -545,6 +547,7 @@ def train(args: dict[str, Any]) -> None:
             if C.STOP.is_set():          # one optimizer step can take minutes: do not make a stop request wait for it
                 interrupted = True
                 break
+            cooler.rest()
             lists = collate([examples[i] for i in chunk], tk.pad_id)
             batch = to_device(lists, torch, device, needs_token_types)
             weights = torch.tensor(weight_rows([examples[i] for i in chunk], len(lists["labels"][0])), dtype=torch.float32, device=device)[:, 1:]
@@ -602,6 +605,8 @@ def train(args: dict[str, Any]) -> None:
         "peak_gpu_mb": int(torch.cuda.max_memory_allocated() / 1048576), "seed": seed, "label_modes": train_set["modes"],
         "skipped": train_set["skipped"],
     }
+    if cooler.rested:
+        summary["rested_s"] = round(cooler.rested, 1)
     if best:
         summary.update(best_step=best["step"], best_rank=best.get("eval_rank"), kept_step=best["step"] if kept_best else step)
     write_state(out_dir / "training_summary.json", summary)

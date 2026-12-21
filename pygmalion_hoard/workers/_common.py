@@ -24,6 +24,7 @@ import math
 import os
 import re
 import signal
+import subprocess
 import sys
 import threading
 import time
@@ -189,6 +190,45 @@ def package_module(name: str) -> Any:
 
 
 # ------------------------------------------------------------------ pure helpers used by the trainer and tested without torch
+def gpu_temperature() -> Optional[int]:
+    """Degrees of the hottest GPU this process may use, or None when the driver does not say."""
+    chosen = [x for x in os.environ.get("CUDA_VISIBLE_DEVICES", "").split(",") if x.strip().isdigit()]
+    argv = ["nvidia-smi", "--query-gpu=temperature.gpu", "--format=csv,noheader,nounits", *(["-i", ",".join(chosen)] if chosen else [])]
+    try:
+        out = subprocess.run(argv, capture_output=True, text=True, timeout=10, creationflags=0x08000000 if sys.platform == "win32" else 0).stdout
+        return max(int(x) for x in out.split() if x.isdigit())
+    except (OSError, ValueError, subprocess.SubprocessError):
+        return None
+
+
+class Cooler:
+    """Rests between batches while the GPU is at ``limit`` degrees or more, until it is ``margin`` below. 0 turns it off."""
+
+    def __init__(self, limit: int, *, margin: int = 6, every_s: float = 5.0, longest_s: float = 300.0, read: Callable[[], Optional[int]] = gpu_temperature,
+                 clock: Callable[[], float] = time.monotonic, sleep: Callable[[float], None] = time.sleep):
+        self.limit, self.margin, self.every, self.longest = int(limit or 0), margin, every_s, longest_s
+        self.read, self.clock, self.sleep = read, clock, sleep
+        self.last, self.rested = float("-inf"), 0.0
+
+    def rest(self) -> float:
+        now = self.clock()
+        if self.limit <= 0 or now - self.last < self.every:
+            return 0.0
+        self.last = now
+        heat = self.read()
+        if heat is None or heat < self.limit:
+            return 0.0
+        while not STOP.is_set() and self.clock() - now < self.longest:
+            self.sleep(2.0)
+            heat = self.read()
+            if heat is None or heat <= self.limit - self.margin:
+                break
+        waited = self.clock() - now
+        self.rested += waited
+        self.last = self.clock()
+        return waited
+
+
 def lr_at(step: int, total: int, base_lr: float, warmup_fraction: float = 0.03) -> float:
     """Linear warm-up for ``warmup_fraction`` of the steps, then a cosine decay to zero. ``step`` counts optimizer steps from 0."""
     total = max(1, total)

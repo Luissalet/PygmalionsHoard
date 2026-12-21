@@ -97,6 +97,8 @@ const D = {
   rv_url: ["Dirección", "Address"],
   rv_sample: ["Entregas (0, todas)", "Deliveries (0, all)"],
   group_reviews: ["Revisor", "Reviewer"],
+  set_gpus_max_temp: ["Descansar al llegar a (°C)", "Rest at (°C)"],
+  sethint_gpus_max_temp: ["El entrenamiento se detiene entre lotes hasta que la GPU baja 6 grados. 0, nunca.", "The training stops between batches until the GPU cools 6 degrees. 0 is never."],
   set_reviews_board: ["Base de datos del Ágora", "Board database"],
   set_reviews_repos: ["Repositorios de las entregas", "Repositories of the deliveries"],
   sethint_reviews_board: ["El agora.db del Hub. Solo se lee.", "The hub's agora.db. It is only read."],

@@ -22,6 +22,7 @@ QLORA_BYTES_PER_PARAM = 0.55
 LORA_BYTES_PER_PARAM = 2.0
 LORA_STATE_BYTES = 16
 CHECKPOINT_K = 2
+KEPT_ACTIVATIONS = 12         # without gradient checkpointing every activation stays in memory: about 24 values per hidden unit and layer (measured)
 OVERHEAD_FIXED_MB = 700
 OVERHEAD_FRACTION = 0.08
 MB = 1048576
@@ -114,7 +115,7 @@ def embedding_params(config: dict[str, Any]) -> int:
 
 
 def estimate_training_memory(config: dict[str, Any], *, method: str = "qlora", rank: int = 16, batch: int = 1, seq_len: int = 2048,
-                             params: Optional[int] = None) -> dict[str, Any]:
+                             params: Optional[int] = None, checkpointing: bool = True) -> dict[str, Any]:
     d = dims(config)
     n = params or estimate_params(config)
     method = "lora" if method == "lora" else "qlora"
@@ -126,7 +127,8 @@ def estimate_training_memory(config: dict[str, Any], *, method: str = "qlora", r
         weights = n * LORA_BYTES_PER_PARAM
     lp = lora_params(config, rank)
     lora = lp * LORA_STATE_BYTES
-    checkpoints = batch * seq_len * d["hidden"] * d["layers"] * 2 * CHECKPOINT_K
+    k = CHECKPOINT_K if checkpointing else CHECKPOINT_K * KEPT_ACTIVATIONS
+    checkpoints = batch * seq_len * d["hidden"] * d["layers"] * 2 * k
     working = batch * seq_len * (3 * d["inter"] + 8 * d["hidden"]) * 2
     logits = batch * seq_len * d["vocab"] * 4 * 2
     subtotal = weights + lora + checkpoints + working + logits
@@ -137,7 +139,7 @@ def estimate_training_memory(config: dict[str, Any], *, method: str = "qlora", r
     formula = text("mem_formula_qlora" if method == "qlora" else "mem_formula_lora", params_b=round(n / 1e9, 2), kept_b=round(kept / 1e9, 2) if method == "qlora" else 0,
                    q_bytes=QLORA_BYTES_PER_PARAM, l_bytes=LORA_BYTES_PER_PARAM, weights_mb=round(parts["weights_mb"]), lora_m=round(lp / 1e6, 1),
                    state_bytes=LORA_STATE_BYTES, lora_mb=round(parts["lora_mb"]), batch=batch, seq_len=seq_len, hidden=int(d["hidden"]), layers=int(d["layers"]),
-                   k=CHECKPOINT_K, checkpoints_mb=round(parts["checkpoints_mb"]), working_mb=round(parts["working_mb"]), vocab=int(d["vocab"]),
+                   k=k, checkpoints_mb=round(parts["checkpoints_mb"]), working_mb=round(parts["working_mb"]), vocab=int(d["vocab"]),
                    logits_mb=round(parts["logits_mb"]), fixed_mb=OVERHEAD_FIXED_MB, pct=int(OVERHEAD_FRACTION * 100), overhead_mb=round(parts["overhead_mb"]))
     return {"method": method, "params": n, "params_b": round(n / 1e9, 3), "lora_params": lp, "total_mb": round(total / MB),
             **{k: round(v) for k, v in parts.items()}, "formula": formula, "batch": batch, "seq_len": seq_len, "rank": rank}

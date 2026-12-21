@@ -37,7 +37,7 @@ Stored evaluation downloads reuse Store.results and Services.result_card without
 | `workers/` | Run in the trainer environment: `train_lora`, `merge_lora`, `merge_models`, `ctx_extend`, `download`, `probe_env`; shared `_common`, `_stio` (safetensors streaming) and `_atomic` (loads the vendored `hoard_link/atomic.py` by its path, so state files, checkpoints and safetensors are replaced with the Windows-safe retry) |
 | `procs.py` | Subprocesses on the shared `hoard_link.proc` (start, Ctrl+Break request, tree kill): the stop file, log file, environment, redaction; the output reader never outlives the program (a child that keeps the pipe open gets its group killed) |
 | `events.py` | `EventPump`: events for the family bus go through a queue to one worker thread that `Services.stop` joins (instead of one daemon thread per event) |
-| `gpus.py`, `vram.py` | Allowed GPUs, leases, inventory; memory estimate and the time model (throughput constants, start-up, per-step overhead) |
+| `gpus.py`, `vram.py` | Allowed GPUs, leases, inventory (a GPU without memory of its own is counted with the computer's); a training can rest when its GPU is hot (`gpus.max_temp`); memory estimate and the time model (throughput constants, start-up, per-step overhead) |
 | `messages.py`, `errors.py` | The message catalogue (`ERRORS`, `TEXTS`), `CodedText`, recognition of stored sentences, `wire` and `localise` for the UI; `PygmalionError` |
 | `planner.py` | Training parameters, the plan, the steps after a stage, the baseline for evaluation |
 | `datasets/` | Source loaders, operations (dedupe, MinHash, length, language, PII), versions, statistics; PII is the shared `idcheck.scan_pii`, chunking the shared `docs.chunking`, text decoding the shared `docs.textclean.decode_text` |

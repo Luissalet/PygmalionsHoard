@@ -27,6 +27,16 @@ def test_rank_quality_is_the_area_under_the_curve():
     assert T.rank_quality([1, 2], [True, True]) is None
 
 
+def test_a_hot_gpu_rests_until_it_cools():
+    from pygmalion_hoard.workers._common import Cooler
+    now, degrees = [0.0], [70, 86, 85, 82, 78, 60]
+    cooler = Cooler(85, read=lambda: degrees.pop(0), clock=lambda: now[0], sleep=lambda s: now.__setitem__(0, now[0] + s))
+    assert cooler.rest() == 0 and cooler.rest() == 0 and len(degrees) == 5, "it is not asked at every batch"
+    now[0] = 10.0
+    assert cooler.rest() == 6.0 and cooler.rested == 6.0 and degrees == [60]
+    assert Cooler(0, read=lambda: 200).rest() == 0
+
+
 def test_a_cut_evaluation_still_covers_the_whole_period():
     assert T.spread(list(range(100)), 4) == [0, 25, 50, 75] and T.spread([1, 2], 5) == [1, 2]
 
