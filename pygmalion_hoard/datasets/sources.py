@@ -325,6 +325,7 @@ class SourceContext:
         self.teacher = teacher
         self._progress = progress
         self._cancelled = cancelled
+        self.reviews: Any = None                    # the reviewer's experiments, when the app has them
         self.notes: list[str] = []
         self.family_cache: dict[str, Any] = {}      # one call per (app, tool, arguments) for the life of a preview or build
 
@@ -336,7 +337,14 @@ class SourceContext:
         return bool(self._cancelled and self._cancelled())
 
 
-LOADERS = {"jsonl": load_jsonl, "csv": load_csv, "files": load_files, "folder": load_folder, "family": load_family, "synthetic": load_synthetic}
+def load_reviews(spec: dict[str, Any], ctx: "SourceContext") -> Iterator[dict[str, Any]]:
+    """An experiment of the reviewer as chat records: each delivery with its answer, already cut by date (see ``reviews/lab.py``)."""
+    if ctx.reviews is None:
+        raise PygmalionError("invalid", "reviews_none")
+    yield from ctx.reviews.training_records(str(spec.get("experiment") or ""), with_reasons=bool(spec.get("reasons", True)), everything=bool(spec.get("everything")))
+
+
+LOADERS = {"jsonl": load_jsonl, "csv": load_csv, "files": load_files, "folder": load_folder, "family": load_family, "synthetic": load_synthetic, "reviews": load_reviews}
 
 
 def load_source(spec: dict[str, Any], ctx: SourceContext) -> Iterator[dict[str, Any]]:

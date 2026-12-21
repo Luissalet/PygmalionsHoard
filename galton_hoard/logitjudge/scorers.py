@@ -159,7 +159,7 @@ class HFRunner:
         self.work_dir.mkdir(parents=True, exist_ok=True)
         args_path = self.work_dir / f"logit-args-{os.getpid()}-{threading.get_ident()}.json"
         args_path.write_text(json.dumps(args, ensure_ascii=False), encoding="utf-8")
-        env = {**os.environ, "PYTHONUTF8": "1", "TOKENIZERS_PARALLELISM": "false", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1"}
+        env = {**os.environ, "PYTHONUTF8": "1", "TOKENIZERS_PARALLELISM": "false", "HF_HUB_OFFLINE": "1", "TRANSFORMERS_OFFLINE": "1", "USE_HUB_KERNELS": "NO"}
         env["CUDA_VISIBLE_DEVICES"] = ",".join(str(g) for g in self.gpus) if (self.gpus and args.get("device") != "cpu") else ""
         flags = getattr(subprocess, "CREATE_NO_WINDOW", 0) if sys.platform == "win32" else 0
         result: dict[str, Any] = {}

@@ -1,0 +1,130 @@
+"""The chosen system answering about one delivery that nobody has reviewed yet.
+
+The delivery is read from the board exactly as the training deliveries were, so what the system sees when it is used is what it saw when it
+was measured. The answer is a note (how likely it is to come back with changes, and why), never a verdict.
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import threading
+import time
+from pathlib import Path
+from typing import Any, Callable, Optional
+
+from ..errors import PygmalionError
+from ..hoard_link import atomic
+from . import diffs, features, linear, source
+from .lab import ReviewLab, repositories
+
+Ask = Callable[[dict[str, Any], str], tuple[float, str]]          # (served system, text of the delivery) -> (probability, reason)
+
+
+def odds(p: float, floor: float = 1e-6) -> float:
+    q = min(1 - floor, max(floor, p))
+    return math.log(q / (1 - q))
+
+
+def adjusted(p: float, how: dict[str, float]) -> float:
+    return 1 / (1 + math.exp(-max(-40.0, min(40.0, how["slope"] * odds(p) + how["intercept"]))))
+
+
+class ReviewServer:
+    def __init__(self, lab: ReviewLab, settings: Any, *, ask_model: Optional[Ask] = None, clock: Callable[[], float] = time.time):
+        self.lab, self.settings, self.ask_model, self.clock = lab, settings, ask_model, clock
+        self.path = lab.root / "serving.json"
+        self._lock = threading.Lock()
+        self._board: tuple[Any, list[dict[str, Any]]] = (None, [])
+
+    # ------------------------------------------------------------------ which system answers
+    def status(self) -> dict[str, Any]:
+        try:
+            state = json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"enabled": False, "system": ""}
+        return {k: v for k, v in state.items() if k != "model"}
+
+    def choose(self, experiment: str, system: str, enabled: bool = True) -> dict[str, Any]:
+        """Serve ``system`` with the calibration and the threshold of the last comparison. Turning it off keeps the choice."""
+        if not enabled and not system:
+            state = self._state()
+            state["enabled"] = False
+        else:
+            name = self.lab.folder(experiment).name
+            view = self.lab.view(name)
+            row = self.lab.system(name, system)
+            measured = next((s for s in (view["report"] or {}).get("systems", []) if s["name"] == row["name"]), None)
+            if measured is None:
+                raise PygmalionError("invalid", "reviews_not_measured", name=row["name"])
+            if row["kind"] not in ("numbers", "blend", "model"):
+                raise PygmalionError("invalid", "reviews_not_servable", name=row["name"])
+            parts = {row["name"]: row} if row["kind"] != "blend" else {n: self.lab.system(name, n) for n in row["of"]}
+            state = {"enabled": enabled, "experiment": name, "system": row["name"], "kind": row["kind"], "chosen": self.clock(), "how": measured["how"],
+                     "threshold": measured["threshold"], "measured": {k: measured["values"][k] for k in ("auroc", "precision", "recall", "alerts")}, "share": measured["share"],
+                     "chars": view["summary"]["chars"], "numbers": view["summary"]["numbers"],
+                     "model": {"row": {k: row.get(k) for k in ("kind", "of", "model", "artifact")}, "parts": {k: {x: v.get(x) for x in ("kind", "model", "artifact")} for k, v in parts.items()}}}
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        atomic.write_text_atomic(self.path, json.dumps(state, ensure_ascii=False))
+        return self.status()
+
+    def _state(self) -> dict[str, Any]:
+        try:
+            return json.loads(self.path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            raise PygmalionError("not_found", "reviews_none_served") from None
+
+    # ------------------------------------------------------------------ one answer
+    def _delivery(self, task: int, revision: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+        board = Path(self.settings.get("reviews.board").strip().strip('"'))
+        if not board.is_file():
+            raise PygmalionError("not_found", "reviews_no_board", path=str(board))
+        db = source.connect(board)
+        try:
+            if not revision:
+                got = db.execute("SELECT submission_revision FROM tasks WHERE id=?", (task,)).fetchone()
+                revision = int(got[0] or 0) if got else 0
+            rows = source.deliveries(db, waiting=(task, revision))
+        finally:
+            db.close()
+        found = next((r for r in rows if r["task"] == task and r["revision"] == revision), None)
+        if found is None:
+            raise PygmalionError("not_found", "reviews_no_delivery", task=task, revision=revision)
+        return found, rows
+
+    def predict(self, task: int, revision: int = 0) -> dict[str, Any]:
+        started = time.monotonic()
+        if not self.status().get("enabled"):
+            return {"enabled": False, "system": self.status().get("system", "")}
+        state = self._state()
+        with self._lock:                                        # one reading of the board at a time: several deliveries can arrive together
+            r, rows = self._delivery(task, revision)
+            folders = [x for x in str(self.settings.get("reviews.repos") or "").split(";") if x.strip()]
+            cache = self.lab.root / "diffs.jsonl.gz"
+            if folders and r["commits"]:
+                diffs.collect(r["commits"], repositories(folders), cache)
+            diffs.attach([r], [cache])
+        names, table = features.table([r], rows)
+        row = dict(zip(names, table[0]))
+        numbers = [row.get(n, 0.0) for n in state["numbers"]]
+        why: list[dict[str, Any]] = []
+        said, reason = {}, ""
+        for name, part in state["model"]["parts"].items():
+            if part["kind"] == "numbers":
+                said[name] = float(linear.predict(part["model"], [numbers])[0])
+                why = features.spoken(row, dict(zip(state["numbers"], linear.pushes(part["model"], numbers).tolist())))
+            elif part["kind"] == "model":
+                if self.ask_model is None:
+                    raise PygmalionError("unsupported", "reviews_no_model")
+                from .render import delivery_text
+                said[name], reason = self.ask_model(part, delivery_text(r, int(state["chars"])))
+            else:
+                raise PygmalionError("unsupported", "reviews_not_servable", name=name)
+        if state["kind"] == "blend":
+            raw = float(linear.predict(state["model"]["row"]["model"], [[odds(said[n], 1e-4) for n in state["model"]["row"]["of"]]])[0])
+        else:
+            raw = said[state["system"]]
+        p = adjusted(raw, state["how"])
+        return {"enabled": True, "task": task, "revision": r["revision"], "probability": round(p, 4), "changes": p >= state["threshold"], "threshold": state["threshold"],
+                "usual": state["share"], "why": why, "reason": reason, "system": state["system"], "measured": state["measured"], "read": len(r["changes"]),
+                "commits": len(r["commits"]), "seconds": round(time.monotonic() - started, 2)}

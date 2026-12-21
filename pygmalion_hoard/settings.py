@@ -84,6 +84,8 @@ SPECS: dict[str, Spec] = {
     "capture.faithful_sampling": _s("bool", 0, "capture", "Neutralise top_k, top_p and min_p so the logged log-probabilities describe the distribution the token was drawn from (for RL)."),
     "capture.timeout_s": _s("int", 900, "capture", "Seconds a forwarded call may take.", low=10, high=7200),
     "jobs.stop_grace_s": _s("int", 30, "jobs", "Seconds a worker gets to save a checkpoint after a stop request.", low=1, high=600),
+    "reviews.board": _s("path", "", "reviews", "The board's database (agora.db of the family hub). It is opened read-only."),
+    "reviews.repos": _s("str", "", "reviews", "Folders with the repositories the deliveries cite, separated by ';' (a repository, or a folder of repositories)."),
 }
 
 SECRET_KEYS = ("hf.token",)
@@ -179,7 +181,7 @@ class Settings:
 
     def get(self, key: str) -> str:
         value = _as_text(self.db.get_setting(key, None))   # the shared database decodes JSON: a row written as plain text by an older copy comes back as a number
-        if value not in (None, ""):
+        if value not in (None, "") or (value == "" and key == "gpus.reserved"):      # an empty list is an answer: this computer reserves none
             return value
         if key == "paths.work":
             return self.default_work()

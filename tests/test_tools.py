@@ -188,6 +188,27 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert t("artifact_delete", artifact=variant["id"], delete_files=True, confirm=True)["files_removed"] is True
     assert t("dataset_delete", dataset="Familia", confirm=True)["deleted"] == "Familia"
 
+    # --- the reviewer (an invented board; the comparison is the evaluation module's own arithmetic)
+    from galton_hoard.verdicts import metrics
+    from tests.boards import make_board
+    t("settings_set", values={"reviews.board": str(make_board(tmp_path / "agora.db"))})
+    call = ctx.svc.galton.call
+    ctx.svc.galton.call = lambda tool, a: metrics.compare(a["cases"], a["systems"], baseline=a["baseline"], rounds=60) if tool == "verdict_compare" else call(tool, a)
+    built = t("reviews_build", name="prueba", wait_s=30)
+    t.wait()
+    assert ctx.svc.store.job(built["job"]["id"])["result"]["parts"]["test"]["n"] > 20
+    simple = t("reviews_score", what="simple", wait_s=30)
+    t.wait()
+    assert [s["kind"] for s in ctx.svc.store.job(simple["job"]["id"])["result"]["systems"]] == ["constant", "numbers"]
+    assert t("reviews_report")["baseline"] == "números"
+    assert t("reviews_serve", system="números")["system"] == "números"
+    assert 0 < t("reviews_predict", task=161)["probability"] < 1
+    learned = t("reviews_train", base=base_model["id"], name="revisor", max_steps=2)
+    t.wait()
+    assert ctx.svc.store.job(learned["job"]["id"])["state"] == "done" and ctx.svc.store.job(learned["job"]["id"])["params"]["choices"] == ["A", "B"]
+    assert t("reviews_forget", system="siempre igual", confirm=True)["deleted"] == "siempre igual"
+    assert len(t("reviews_view")["systems"]) == 1
+
     # --- capture (calls recorded by the proxy are seeded straight into the store; tests/test_capture.py drives the proxy itself)
     status = t("capture_proxy")
     assert status["enabled"] is False and status["base_url"].endswith("/capture/v1")
@@ -209,7 +230,8 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert t("capture_delete", sessions=["cap-a", "cap-b"], confirm=True)["deleted"] == 2
     assert t("dataset_delete", dataset="Capturas", confirm=True)["deleted"] == "Capturas"
 
-    never = set(TOOLS_BY_NAME) - set(t.called)
+    elsewhere = {"dataset_build_suite", "dataset_export", "dataset_memory_search", "dataset_publish"}       # they need the hub or the evaluation module: fusion_tests/test_fusion.py
+    never = set(TOOLS_BY_NAME) - set(t.called) - elsewhere
     assert not never, f"tools never called by this test: {sorted(never)}"
 
 

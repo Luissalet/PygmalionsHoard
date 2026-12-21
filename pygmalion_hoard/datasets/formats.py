@@ -86,6 +86,9 @@ def normalize_record(rec: Any, kind: Optional[str] = None) -> Optional[dict[str,
         return None
     if len(record_text(out)) > MAX_RECORD_CHARS:
         return None
+    weight = rec.get("weight")
+    if kind != "text" and isinstance(weight, (int, float)) and not isinstance(weight, bool) and 0 < weight <= 100:
+        out["weight"] = float(weight)                 # how much the record counts when the loss is taken per example
     if meta is not None:
         out["_meta"] = meta
     return out
@@ -133,7 +136,7 @@ def to_kind(rec: dict[str, Any], target: str) -> Optional[dict[str, Any]]:
     have = kind_of(rec)
     if have == target:
         return rec
-    meta = {"_meta": rec["_meta"]} if isinstance(rec.get("_meta"), dict) else {}
+    meta = {k: rec[k] for k in ("_meta", "weight") if (k == "_meta" and isinstance(rec.get(k), dict)) or (k == "weight" and k in rec and target != "text")}
     if target == "chat" and have == "instruction":
         messages = ([{"role": "system", "content": rec["system"]}] if rec.get("system") else []) + [
             {"role": "user", "content": rec["prompt"]}, {"role": "assistant", "content": rec["response"]}]

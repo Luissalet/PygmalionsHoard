@@ -1793,6 +1793,46 @@ def run_logit_judge_delete(svc: Services, a: LogitDeleteArgs) -> dict[str, Any]:
     return svc.logit.delete(card["id"])
 
 
+# ---------------------------------------------------------------------------- yes/no predictors on known answers
+class VerdictCompareArgs(BaseModel):
+    cases: list[dict[str, Any]] = Field(..., min_length=1, description="Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test'}].")
+    systems: list[dict[str, Any]] = Field(..., min_length=1, description="What each predictor said before knowing: [{name, scores: {case id: probability of y=1}}].")
+    baseline: str = Field("", max_length=80, description="System the others are compared with; the first one when empty.")
+    precision: Optional[float] = Field(None, gt=0, lt=1, description="Choose each threshold on validation to reach this precision; best F1 when empty.")
+    label: str = Field("", max_length=120)
+
+
+class VerdictResultArgs(BaseModel):
+    run: str = Field("", max_length=60, description="Run id (vb_…); the latest when empty.")
+
+
+class VerdictListArgs(BaseModel):
+    limit: int = Field(15, ge=1, le=100)
+
+
+class VerdictDeleteArgs(BaseModel):
+    run: str = Field(..., min_length=1, max_length=60)
+    confirm: bool = False
+
+
+def run_verdict_compare(svc: Services, a: VerdictCompareArgs) -> dict[str, Any]:
+    return svc.verdicts.run(a.cases, a.systems, label=a.label, baseline=a.baseline, precision=a.precision, source=_source(), caller=_CALLER.get())
+
+
+def run_verdict_result(svc: Services, a: VerdictResultArgs) -> dict[str, Any]:
+    return svc.verdicts.result(a.run)
+
+
+def run_verdict_list(svc: Services, a: VerdictListArgs) -> dict[str, Any]:
+    return svc.verdicts.list(a.limit)
+
+
+def run_verdict_delete(svc: Services, a: VerdictDeleteArgs) -> dict[str, Any]:
+    card = svc.verdicts.result(a.run)["run"]
+    _confirm(a.confirm, f"the verdict comparison {card['id']} ({card['label']})")
+    return svc.verdicts.delete(card["id"])
+
+
 # ---------------------------------------------------------------------------- suit evaluation (suits of Darwin's Hoard)
 class SuitCaseArg(BaseModel):
     id: str = Field("", max_length=60, description="Case id; default k1, k2... by position.")
@@ -2372,6 +2412,17 @@ TOOLS: list[Tool] = [
                                   "run_discard only hides a suite run's results from the statistics; this removes a logit-judge run entirely.",
                                   "borrar, eliminar, quitar ejecución del juez logit"),
          LogitDeleteArgs, ann(False, destructive=True), run_logit_judge_delete),
+    Tool("verdict_compare", _d("Measure yes/no predictors against known answers, with intervals. Comparar predictores de sí o no.",
+                               "Validation cases choose each system's calibration and threshold; test cases are measured once: ranking (area under the ROC curve), average precision, "
+                               "accuracy, precision, recall, share of alerts, calibration, figures per label, and the paired difference with the baseline. Intervals resample whole groups.",
+                               "clasificador, acierto, precisión y cobertura, calibración, curva ROC, umbral, falsos avisos, comparar con la base"),
+         VerdictCompareArgs, ann(False, idempotent=False), run_verdict_compare),
+    Tool("verdict_result", _d("One comparison of yes/no predictors in full. Resultado de una comparación de predictores.",
+                              synonyms="ver acierto, intervalos, calibración, por repositorio"), VerdictResultArgs, ann(True), run_verdict_result),
+    Tool("verdict_list", _d("Recent comparisons of yes/no predictors. Historial de comparaciones de predictores.", synonyms="ejecuciones anteriores, clasificadores medidos"),
+         VerdictListArgs, ann(True), run_verdict_list),
+    Tool("verdict_delete", _d("Delete a comparison of yes/no predictors (confirm=true). Borrar una comparación de predictores.", synonyms="eliminar, quitar del historial"),
+         VerdictDeleteArgs, ann(False, destructive=True), run_verdict_delete),
     Tool("agentbench_catalog", _d("Agent bench: benchmarks, their task subsets and the configured agent harnesses. Catálogo del banco de agentes.",
                                   "Published agentic benchmarks (terminal work, repository fixes, multi-language edits, dialogues with tools, algorithmic problems), the fixed "
                                   "subset Galton uses of each with its dev and test split, and the harness lines of the setting agentbench.harnesses.",

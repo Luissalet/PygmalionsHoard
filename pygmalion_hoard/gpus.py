@@ -35,8 +35,18 @@ def _nvidia_smi() -> str:
     return "nvidia-smi"
 
 
+def shared_memory(path: str = "/proc/meminfo") -> Optional[tuple[int, int]]:
+    """``(total, available)`` in MB of the computer's memory, for a GPU that has none of its own and works in it (the driver answers N/A)."""
+    try:
+        rows = dict(line.split(":", 1) for line in Path(path).read_text(encoding="utf-8").splitlines() if ":" in line)
+        return int(rows["MemTotal"].split()[0]) // 1024, int(rows["MemAvailable"].split()[0]) // 1024
+    except (OSError, KeyError, ValueError, IndexError):
+        return None
+
+
 def query_gpus(timeout_s: float = 4.0) -> list[dict[str, Any]]:
-    """Per GPU: index, name, total_mb, used_mb, free_mb. Empty when there is no NVIDIA driver."""
+    """Per GPU: index, name, total_mb, used_mb, free_mb. Empty when there is no NVIDIA driver. A GPU that shares the computer's memory
+    carries ``unified`` and the figures of that memory."""
     code, out, _err = run_capture([_nvidia_smi(), "--query-gpu=index,name,memory.total,memory.used", "--format=csv,noheader,nounits"],
                                   timeout_s=timeout_s)
     if code != 0:
@@ -45,6 +55,12 @@ def query_gpus(timeout_s: float = 4.0) -> list[dict[str, Any]]:
     for line in out.strip().splitlines():
         parts = [p.strip() for p in line.split(",")]
         if len(parts) < 4:
+            continue
+        if parts[0].isdigit() and not parts[-2].isdigit():
+            memory = shared_memory()
+            if memory:
+                gpus.append({"index": int(parts[0]), "name": ",".join(parts[1:-2]).strip(), "total_mb": memory[0], "used_mb": memory[0] - memory[1],
+                             "free_mb": memory[1], "unified": True})
             continue
         try:
             total, used = int(parts[-2]), int(parts[-1])

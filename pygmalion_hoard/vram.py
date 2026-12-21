@@ -44,7 +44,7 @@ STARTUP_S = 20.0
 STARTUP_S_PER_B = 8.0
 STEP_OVERHEAD_S = 0.4
 # bf16 TFLOPS that a card sustains on this kind of work, by a fragment of its name (rough: only their ratio to the reference card is used)
-GPU_TFLOPS = (("5060 ti", 90.0), ("4070 ti", 80.0), ("5090", 200.0), ("4090", 160.0), ("3090", 70.0), ("4060", 60.0))
+GPU_TFLOPS = (("5060 ti", 90.0), ("4070 ti", 80.0), ("5090", 200.0), ("4090", 160.0), ("3090", 70.0), ("4060", 60.0), ("gb10", 64.0))
 DEFAULT_TFLOPS = 60.0
 
 

@@ -22,7 +22,8 @@ from .util import read_json
 
 SEQ_STEPS = (4096, 2048, 1536, 1024, 768, 512, 384, 256)
 TRAIN_KEYS = ("method", "rank", "alpha", "dropout", "lr", "seq_len", "batch", "grad_accum", "epochs", "max_steps", "warmup", "weight_decay",
-              "eval_every", "save_every", "seed", "target_modules", "train_on", "gradient_checkpointing")
+              "eval_every", "save_every", "seed", "target_modules", "train_on", "gradient_checkpointing",
+              "loss_by", "answer_share", "choices", "keep_best", "eval_max_examples")
 
 
 class Planner:

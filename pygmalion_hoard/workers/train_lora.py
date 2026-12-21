@@ -15,6 +15,10 @@ Arguments (``args.json``):
     epochs, max_steps (0 = by epochs), batch_size, grad_accum, seq_len, eval_every, eval_max_examples, save_every
     train_on         ``assistant`` (every assistant turn) or ``last`` (only the final one)
     gradient_checkpointing, seed, resume (bool), trust_remote_code (default false), keep_checkpoints (default false)
+    loss_by          ``token`` (every labelled token counts the same) or ``example`` (every record counts the same, times its ``weight``)
+    answer_share     with ``example``: the share of a record's loss that falls on the first token of its answer (0 = spread evenly)
+    choices          two one-token answers, e.g. ["A", "B"]: the evaluation also measures how well the probability of the second one ranks the records
+    keep_best        keep the adapter of the best evaluation (by the choices when there are any, by the loss otherwise), not the last one
 
 Loss is computed on assistant tokens only for chat records, on the response only for prompt/response records without a chat
 template, and on every token for raw text (packed to ``seq_len``). One optimizer step is ``grad_accum`` micro-batches of
@@ -73,15 +77,16 @@ def read_jsonl(path: Optional[str]) -> list[dict[str, Any]]:
 class Tokenization:
     """The three functions the label mask needs, built from any object that behaves like a Hugging Face tokenizer."""
 
-    def __init__(self, tok: Any):
+    def __init__(self, tok: Any, no_thinking: bool = False):
         self.tok = tok
+        self.extra = {"enable_thinking": False} if no_thinking else {}       # the answer must be the first thing the model writes
         self.has_template = bool(getattr(tok, "chat_template", None))
         self.eos_id = getattr(tok, "eos_token_id", None)
         pad = getattr(tok, "pad_token_id", None)
         self.pad_id = pad if pad is not None else (self.eos_id if self.eos_id is not None else 0)
 
     def render(self, messages: list[dict[str, Any]], add_generation_prompt: bool) -> str:
-        return self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=add_generation_prompt)
+        return self.tok.apply_chat_template(messages, tokenize=False, add_generation_prompt=add_generation_prompt, **self.extra)
 
     def encode(self, text: str) -> tuple[list[int], Optional[list[tuple[int, int]]]]:
         try:
@@ -94,9 +99,26 @@ class Tokenization:
         return list(self.tok(text, add_special_tokens=False)["input_ids"])
 
 
+def example_weights(labels: Sequence[int], weight: float = 1.0, answer_share: float = 0.0) -> list[float]:
+    """One weight per token, adding up to ``weight`` over the labelled ones: a one-letter answer counts as much as a paragraph."""
+    at = [i for i, x in enumerate(labels) if i > 0 and x != IGNORE]
+    out = [0.0] * len(labels)
+    if not at:
+        return out
+    if answer_share <= 0 or len(at) == 1:
+        for i in at:
+            out[i] = weight / len(at)
+        return out
+    out[at[0]] = weight * answer_share
+    for i in at[1:]:
+        out[i] = weight * (1.0 - answer_share) / (len(at) - 1)
+    return out
+
+
 def build_examples(records: Sequence[dict[str, Any]], tk: Tokenization, seq_len: int, train_on: str = "assistant",
-                   chatmask: Any = None) -> dict[str, Any]:
-    """Tokenised examples ``{"input_ids", "labels"}`` plus counts. ``chatmask`` is the pure module (loaded by path in the worker)."""
+                   chatmask: Any = None, loss_by: str = "token", answer_share: float = 0.0) -> dict[str, Any]:
+    """Tokenised examples ``{"input_ids", "labels"}`` (and ``weights`` when the loss is per example) plus counts. ``chatmask`` is the pure
+    module (loaded by path in the worker)."""
     cm = chatmask or C.package_module("chatmask")
     examples: list[dict[str, Any]] = []
     texts: list[list[int]] = []
@@ -126,9 +148,14 @@ def build_examples(records: Sequence[dict[str, Any]], tk: Tokenization, seq_len:
             continue
         modes[built["mode"]] = modes.get(built["mode"], 0) + 1
         examples.append({"input_ids": built["input_ids"], "labels": built["labels"]})
+        if loss_by == "example":
+            weight = record.get("weight")
+            examples[-1]["weights"] = example_weights(built["labels"], float(weight) if isinstance(weight, (int, float)) and weight > 0 else 1.0, answer_share)
     packed = cm.pack_sequences(texts, seq_len, tk.eos_id)
     for chunk in packed:
         examples.append({"input_ids": chunk, "labels": list(chunk)})
+        if loss_by == "example":
+            examples[-1]["weights"] = example_weights(chunk)
     if packed:
         modes["packed"] = len(packed)
     tokens = sum(len(e["input_ids"]) for e in examples)
@@ -167,14 +194,52 @@ def collate(examples: Sequence[dict[str, Any]], pad_id: int, multiple: int = 8) 
     return {"input_ids": ids, "labels": labels, "attention_mask": mask}
 
 
+def weight_rows(examples: Sequence[dict[str, Any]], width: int) -> list[list[float]]:
+    """The per-token weights padded like ``collate`` pads the labels (1 for every labelled token when the examples carry none)."""
+    out = []
+    for e in examples:
+        row = list(e["weights"]) if "weights" in e else [0.0 if x == IGNORE else 1.0 for x in e["labels"]]
+        out.append(row + [0.0] * (width - len(row)))
+    return out
+
+
+def rank_quality(scores: Sequence[float], positive: Sequence[bool]) -> Optional[float]:
+    """Area under the ROC curve (ties count half); None when one of the two answers is missing."""
+    order = sorted(range(len(scores)), key=lambda i: scores[i])
+    n_pos = sum(1 for p in positive if p)
+    n_neg = len(scores) - n_pos
+    if not n_pos or not n_neg:
+        return None
+    total, i = 0.0, 0
+    while i < len(order):
+        j = i
+        while j + 1 < len(order) and scores[order[j + 1]] == scores[order[i]]:
+            j += 1
+        total += sum(1 for k in order[i:j + 1] if positive[k]) * ((i + j) / 2 + 1)
+        i = j + 1
+    return (total - n_pos * (n_pos + 1) / 2) / (n_pos * n_neg)
+
+
+def choice_ids(tok: Any, choices: Optional[Sequence[str]]) -> Optional[list[int]]:
+    if not choices:
+        return None
+    ids = [tok.encode(c, add_special_tokens=False) for c in choices]
+    if len(ids) != 2 or any(len(x) != 1 for x in ids) or ids[0] == ids[1]:
+        raise C.WorkerError("choices_not_tokens")
+    return [int(x[0]) for x in ids]
+
+
 def shifted_label_count(labels: Sequence[Sequence[int]]) -> int:
     """How many positions the shifted loss will score (labels from the second token on)."""
     return sum(1 for row in labels for x in row[1:] if x != IGNORE)
 
 
-def scored_in_step(examples: Sequence[dict[str, Any]], micro: Sequence[Sequence[int]]) -> int:
-    """Labelled positions in all the micro-batches of one optimizer step: the divisor that makes the step loss a per-token mean."""
-    return shifted_label_count([examples[i]["labels"] for chunk in micro for i in chunk])
+def scored_in_step(examples: Sequence[dict[str, Any]], micro: Sequence[Sequence[int]]) -> float:
+    """What the losses of one optimizer step are divided by: its labelled positions, or the sum of its weights when the examples carry them."""
+    chosen = [examples[i] for chunk in micro for i in chunk]
+    if chosen and "weights" in chosen[0]:
+        return sum(sum(e["weights"]) for e in chosen)
+    return shifted_label_count([e["labels"] for e in chosen])
 
 
 # ------------------------------------------------------------------ checkpoints
@@ -302,22 +367,79 @@ def token_loss_sum(logits: Any, labels: Any, torch: Any) -> Any:
     return torch.nn.functional.cross_entropy(picked, shift_labels[keep], reduction="sum")
 
 
-def evaluate(model: Any, examples: Sequence[dict[str, Any]], args: dict[str, Any], pad_id: int, torch: Any, device: Any, tt: bool) -> float:
+SLICED = {"ok": True}
+
+
+def labelled_logits(model: Any, batch: dict[str, Any], torch: Any) -> tuple[Any, Any, Any]:
+    """``(logits, labels, positions)`` of the positions that are scored in any row of the batch. Asking the model only for those saves the
+    product of a long prompt by a 100k-250k vocabulary, which for one-word answers is a third of the work; a model that does not take the
+    argument gets the plain call."""
+    shifted = batch["labels"][:, 1:]
+    index = (shifted != IGNORE).any(dim=0).nonzero().squeeze(1)
+    inputs = {k: v for k, v in batch.items() if k != "labels"}
+    if bool(inputs["attention_mask"].all()):
+        del inputs["attention_mask"]                 # nothing is padded: without a mask the attention takes its fast path
+    if SLICED["ok"] and int(index.numel()):
+        try:
+            logits = model(**inputs, logits_to_keep=index).logits
+            if logits.shape[1] == index.numel():
+                return logits, shifted[:, index], index
+        except TypeError as exc:
+            if "logits_to_keep" not in str(exc):
+                raise
+        SLICED["ok"] = False
+    return model(**inputs).logits[:, :-1][:, index], shifted[:, index], index
+
+
+def spread(rows: Sequence[Any], limit: int) -> list[Any]:
+    """At most ``limit`` rows taken at even distances, so a cut evaluation still covers a set that is in time order."""
+    if limit <= 0 or len(rows) <= limit:
+        return list(rows)
+    return [rows[int(i * len(rows) / limit)] for i in range(limit)]
+
+
+def weighted_loss(logits: Any, labels: Any, weights: Any, torch: Any) -> Any:
+    keep = labels != IGNORE
+    if not bool(keep.any()):
+        return logits.sum() * 0.0
+    each = torch.nn.functional.cross_entropy(logits[keep].float(), labels[keep], reduction="none")
+    return (each * weights[keep]).sum()
+
+
+def evaluate(model: Any, examples: Sequence[dict[str, Any]], args: dict[str, Any], pad_id: int, torch: Any, device: Any, tt: bool,
+             choices: Optional[list[int]] = None) -> dict[str, float]:
+    """``{"loss"}`` and, with ``choices``, ``{"rank"}``: the area under the ROC curve of the second choice at the first answered token."""
     model.eval()
     batch_size = max(1, int(args.get("batch_size", 1)))
-    total, count = 0.0, 0
+    total, count = 0.0, 0.0
+    scores: list[float] = []
+    truth: list[bool] = []
     with torch.no_grad():
         for i in range(0, len(examples), batch_size):
             chunk = examples[i:i + batch_size]
-            batch = to_device(collate(chunk, pad_id), torch, device, tt)
+            lists = collate(chunk, pad_id)
+            batch = to_device(lists, torch, device, tt)
+            weights = torch.tensor(weight_rows(chunk, len(lists["labels"][0])), dtype=torch.float32, device=device)[:, 1:]
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-                logits = model(**{k: v for k, v in batch.items() if k != "labels"}).logits
-            total += float(token_loss_sum(logits, batch["labels"], torch).item())
-            count += shifted_label_count(batch["labels"].tolist())
+                logits, labels, index = labelled_logits(model, batch, torch)
+            total += float(weighted_loss(logits, labels, weights[:, index], torch).item())
+            count += float(weights.sum().item())
+            if choices:
+                first = (labels != IGNORE).int().argmax(dim=1)
+                rows = torch.arange(labels.shape[0], device=device)
+                pair = logits[rows, first][:, choices].float()
+                for score, answer in zip((pair[:, 1] - pair[:, 0]).tolist(), labels[rows, first].tolist()):
+                    if answer in choices:
+                        scores.append(score)
+                        truth.append(answer == choices[1])
             if C.STOP.is_set():
                 break
     model.train()
-    return total / count if count else float("nan")
+    out = {"loss": total / count if count else float("nan")}
+    ranked = rank_quality(scores, truth) if choices else None
+    if ranked is not None:
+        out["rank"] = ranked
+    return out
 
 
 def train(args: dict[str, Any]) -> None:
@@ -334,10 +456,12 @@ def train(args: dict[str, Any]) -> None:
     grad_accum = max(1, int(args.get("grad_accum", 16)))
 
     tok = AutoTokenizer.from_pretrained(args["base_path"], trust_remote_code=bool(args.get("trust_remote_code", False)))
-    tk = Tokenization(tok)
-    train_set = build_examples(read_jsonl(args["train_path"]), tk, seq_len, args.get("train_on", "assistant"))
-    eval_set = build_examples(read_jsonl(args.get("eval_path")), tk, seq_len, args.get("train_on", "assistant"))
-    examples, eval_examples = train_set["examples"], eval_set["examples"][: int(args.get("eval_max_examples", 200))]
+    choices = choice_ids(tok, args.get("choices"))
+    tk = Tokenization(tok, no_thinking=bool(choices))
+    how = {"loss_by": str(args.get("loss_by") or "token"), "answer_share": float(args.get("answer_share") or 0.0)}
+    train_set = build_examples(read_jsonl(args["train_path"]), tk, seq_len, args.get("train_on", "assistant"), **how)
+    eval_set = build_examples(read_jsonl(args.get("eval_path")), tk, seq_len, args.get("train_on", "assistant"), **how)
+    examples, eval_examples = train_set["examples"], spread(eval_set["examples"], int(args.get("eval_max_examples", 200)))
     C.log(f"Training examples: {len(examples)} ({train_set['modes']}), {train_set['tokens']} tokens, {train_set['labelled_tokens']} labelled; "
           f"skipped {train_set['skipped']}; eval examples: {len(eval_examples)}.")
     if train_set["first_error"]:
@@ -357,6 +481,8 @@ def train(args: dict[str, Any]) -> None:
     step, tokens_seen, elapsed_before = 0, 0, 0.0
     losses: list[float] = []
     best_eval: Optional[float] = None
+    best: dict[str, Any] = {}
+    best_dir = ckpt_root / "best"
     if args.get("resume"):
         ckpt = latest_checkpoint(ckpt_root)
         if ckpt is not None:
@@ -365,6 +491,7 @@ def train(args: dict[str, Any]) -> None:
             elapsed_before = float(state.get("elapsed_s", 0.0))
             losses = list(state.get("losses", []))
             best_eval = state.get("best_eval")
+            best = state.get("best") or {}
             C.log(f"Resumed from {ckpt.name}.")
         else:
             C.log("No checkpoint to resume from; starting over.")
@@ -383,14 +510,30 @@ def train(args: dict[str, Any]) -> None:
     def checkpoint() -> None:
         save_checkpoint(model, optimizer, ckpt_root, {
             "step": step, "tokens_seen": tokens_seen, "elapsed_s": elapsed_before + time.time() - loop_started,
-            "losses": losses[-200:], "best_eval": best_eval}, torch)
+            "losses": losses[-200:], "best_eval": best_eval, "best": best}, torch)
+
+    def measure() -> dict[str, float]:
+        """One evaluation: reported, remembered and, with ``keep_best``, its adapter put aside when it is the best so far."""
+        nonlocal best_eval, best
+        value = evaluate(model, eval_examples, args, tk.pad_id, torch, device, needs_token_types, choices)
+        rank = {"eval_rank": round(value["rank"], 5)} if "rank" in value else {}
+        C.emit("eval", step=step, eval_loss=round(value["loss"], 5), **rank)
+        if best_eval is None or value["loss"] < best_eval:
+            best_eval = value["loss"]
+        score = value["rank"] if "rank" in value else -value["loss"]
+        if not C.STOP.is_set() and (not best or score > best["score"]):
+            best = {"step": step, "score": score, "loss": round(value["loss"], 5), **rank}
+            if args.get("keep_best"):
+                shutil.rmtree(best_dir, ignore_errors=True)
+                model.save_pretrained(str(best_dir))
+        return value
 
     while step < total_steps:
         if C.STOP.is_set():
             stopped = True
             break
         micro = step_indices(step, len(examples), batch_size, grad_accum, per_epoch, seed)
-        denominator = max(1, scored_in_step(examples, micro))
+        denominator = scored_in_step(examples, micro) or 1
         lr = C.lr_at(step, total_steps, float(args.get("lr", 2e-4)), warmup)
         for group in optimizer.param_groups:
             group["lr"] = lr
@@ -402,10 +545,12 @@ def train(args: dict[str, Any]) -> None:
             if C.STOP.is_set():          # one optimizer step can take minutes: do not make a stop request wait for it
                 interrupted = True
                 break
-            batch = to_device(collate([examples[i] for i in chunk], tk.pad_id), torch, device, needs_token_types)
+            lists = collate([examples[i] for i in chunk], tk.pad_id)
+            batch = to_device(lists, torch, device, needs_token_types)
+            weights = torch.tensor(weight_rows([examples[i] for i in chunk], len(lists["labels"][0])), dtype=torch.float32, device=device)[:, 1:]
             with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-                logits = model(**{k: v for k, v in batch.items() if k != "labels"}).logits
-            loss_sum = token_loss_sum(logits, batch["labels"], torch)
+                logits, labels, index = labelled_logits(model, batch, torch)
+            loss_sum = weighted_loss(logits, labels, weights[:, index], torch)
             (loss_sum / denominator).backward()
             step_loss += float(loss_sum.item()) / denominator
             step_tokens += int(batch["attention_mask"].sum().item())
@@ -426,10 +571,7 @@ def train(args: dict[str, Any]) -> None:
                eta_s=C.eta_seconds(step - start_step, total_steps - start_step, time.time() - loop_started),
                gpu_mem_mb=int(torch.cuda.max_memory_allocated() / 1048576), epoch=round(step / per_epoch, 3))
         if eval_every and eval_examples and step % eval_every == 0 and step < total_steps:
-            value = evaluate(model, eval_examples, args, tk.pad_id, torch, device, needs_token_types)
-            C.emit("eval", step=step, eval_loss=round(value, 5))
-            if best_eval is None or value < best_eval:
-                best_eval = value
+            measure()
         if save_every and step % save_every == 0 and step < total_steps:
             checkpoint()
             C.log(f"Checkpoint saved at step {step}.")
@@ -441,11 +583,14 @@ def train(args: dict[str, Any]) -> None:
 
     final_eval = None
     if eval_examples:
-        final_eval = evaluate(model, eval_examples, args, tk.pad_id, torch, device, needs_token_types)
-        C.emit("eval", step=step, eval_loss=round(final_eval, 5))
-        if best_eval is None or final_eval < best_eval:
-            best_eval = final_eval
+        final_eval = measure()["loss"]
     model.save_pretrained(str(out_dir))
+    kept_best = bool(args.get("keep_best")) and best.get("step", step) != step and (best_dir / "adapter_model.safetensors").is_file()
+    if kept_best:
+        for item in best_dir.iterdir():
+            if item.is_file():
+                shutil.copyfile(item, out_dir / item.name)
+        C.log(f"Kept the adapter of step {best['step']}, the best evaluation.")
     tail = losses[-10:]
     summary = {
         "base_path": args["base_path"], "method": args.get("method", "qlora"), "rank": int(args.get("rank", 16)),
@@ -457,6 +602,8 @@ def train(args: dict[str, Any]) -> None:
         "peak_gpu_mb": int(torch.cuda.max_memory_allocated() / 1048576), "seed": seed, "label_modes": train_set["modes"],
         "skipped": train_set["skipped"],
     }
+    if best:
+        summary.update(best_step=best["step"], best_rank=best.get("eval_rank"), kept_step=best["step"] if kept_best else step)
     write_state(out_dir / "training_summary.json", summary)
     if not args.get("keep_checkpoints"):
         shutil.rmtree(ckpt_root, ignore_errors=True)

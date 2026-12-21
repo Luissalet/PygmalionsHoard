@@ -3,6 +3,8 @@ parents, dataset version and a recipe, so the lineage is complete without any ex
 
 from __future__ import annotations
 
+import json
+import math
 import shutil
 from pathlib import Path
 from typing import Any, Callable, Optional
@@ -14,9 +16,11 @@ from .convert_detect import convertible
 from .errors import PygmalionError
 from .gguf_meta import read_metadata, summarize
 from .hf import check_repo
+from .hoard_link import atomic
 from .jobs import Deps, JobContext, Runner
 from .lineage import is_quantized, portable
 from .messages import text
+from .reviews.lab import ANSWERS, VECTOR_TASK
 from .util import dir_size, read_json, slug
 from .workers import _stio as stio
 
@@ -53,6 +57,13 @@ def ensure_disk(folder: Path, need: int, what: Any) -> None:
         raise PygmalionError("failed", "disk_low", what=what, need_gb=round(need / 1e9, 1), free_gb=round(free / 1e9, 1))
 
 
+def share_of(logprobs: dict[str, Optional[float]]) -> float:
+    """The probability of the second answer once only the two answers are left."""
+    a, b = (logprobs.get(k) for k in ANSWERS)
+    a, b = (-30.0 if v is None else v for v in (a, b))
+    return 1.0 / (1.0 + math.exp(max(-60.0, min(60.0, a - b))))
+
+
 def tool_or_raise(path: Optional[str], name: str, setting: str) -> str:
     if not path:
         raise PygmalionError("tool_missing", "tool_not_found", name=name, setting=setting)
@@ -66,7 +77,8 @@ class Runners:
     def table(self) -> dict[str, Runner]:
         return {"download": self.download, "dataset_build": self.dataset_build, "train": self.train, "merge_lora": self.merge_lora,
                 "merge_models": self.merge_models, "convert": self.convert, "imatrix": self.imatrix, "quantize": self.quantize,
-                "perplexity": self.perplexity, "ctx_extend": self.ctx_extend, "publish": self.publish, "evaluate": self.evaluate}
+                "perplexity": self.perplexity, "ctx_extend": self.ctx_extend, "publish": self.publish, "evaluate": self.evaluate,
+                "reviews_build": self.reviews_build, "reviews_baselines": self.reviews_baselines, "reviews_score": self.reviews_score}
 
     # ------------------------------------------------------------------ helpers
     def _out_dir(self, ctx: JobContext) -> tuple[str, Path]:
@@ -145,7 +157,8 @@ class Runners:
                     "warmup": float(p.get("warmup", 0.03)), "epochs": float(p.get("epochs", 1)), "max_steps": int(p.get("max_steps", 0)),
                     "batch_size": int(p.get("batch", 1)), "grad_accum": int(p.get("grad_accum", 16)), "seq_len": int(p.get("seq_len", 2048)),
                     "eval_every": int(p.get("eval_every", 50)), "save_every": int(p.get("save_every", 100)), "train_on": p.get("train_on", "assistant"),
-                    "gradient_checkpointing": bool(p.get("gradient_checkpointing", True)), "seed": int(p.get("seed", 42)), "resume": ctx.resuming}
+                    "gradient_checkpointing": bool(p.get("gradient_checkpointing", True)), "seed": int(p.get("seed", 42)), "resume": ctx.resuming,
+                    **{k: p[k] for k in ("loss_by", "answer_share", "choices", "keep_best", "eval_max_examples") if p.get(k) is not None}}
             ctx.message(text("progress_training"), total=None)
             outcome = ctx.run_worker("train_lora", args, gpus=grant.gpus)
         finally:
@@ -154,6 +167,83 @@ class Runners:
         art = self._create(ctx, out_id, "adapter", name, out_dir, [base["id"]], recipe, {"training": outcome.result, "vram_estimate": estimate},
                            dataset_version=version["id"])
         return {"artifact": art["id"], "summary": outcome.result, "vram_estimate_mb": estimate["total_mb"]}
+
+    # ------------------------------------------------------------------ the reviewer's experiments
+    def reviews_build(self, ctx: JobContext) -> dict[str, Any]:
+        def note(stage: str, step: int, total: int) -> None:
+            ctx.check_cancel()
+            ctx.message(text(f"progress_reviews_{stage}"), step=step, total=total)
+
+        return self.d.reviews.build(ctx.params["spec"], note)
+
+    def _embed(self, ctx: JobContext, experiment: str, model_ref: str) -> Path:
+        """The text of every delivery as a vector; kept in the experiment's folder and reused while the deliveries are the same."""
+        lab = self.d.reviews
+        model = self._hf_model(model_ref)
+        folder = lab.folder(experiment)
+        out = folder / f"vectors-{slug(short(model['name']), 40)}.npz"
+        if out.is_file() and out.stat().st_mtime > (folder / "records.jsonl").stat().st_mtime:
+            return out
+        source = ctx.dir / "texts.jsonl"
+        atomic.write_text_atomic(source, "".join(json.dumps({"id": r["id"], "text": r["text"]}, ensure_ascii=False) + "\n" for r in lab.records(experiment)))
+        grant = ctx.acquire_gpu(int((model["size"] or 0) / 1048576 * 1.2) + 6000, "pygmalion review vectors")
+        try:
+            ctx.message(text("progress_reviews_vectors"), step=0)
+            ctx.run_worker("embed_texts", {"model_path": model["path"], "input_path": str(source), "output_path": str(out), "instruction": VECTOR_TASK, "batch_tokens": 16384},
+                           gpus=grant.gpus)
+        finally:
+            grant.release()
+        return out
+
+    def reviews_baselines(self, ctx: JobContext) -> dict[str, Any]:
+        p = ctx.params
+        vectors = self._embed(ctx, p["experiment"], p["embedding"]) if p.get("embedding") else None
+        ctx.message(text("progress_reviews_numbers"))
+        return {"systems": self.d.reviews.baselines(p["experiment"], vectors)}
+
+    def reviews_score(self, ctx: JobContext) -> dict[str, Any]:
+        """What a model says of the validation and test deliveries: a base, a base with its adapter, or a server that gives log-probabilities."""
+        p, lab = ctx.params, self.d.reviews
+        rows = lab.records(p["experiment"], p.get("parts") or ("valid", "test"))
+        if p.get("sample"):                                     # always the same ones, spread over the period
+            chosen = [r for r in rows if r["part"] == "test"]
+            n = min(int(p["sample"]), len(chosen))
+            rows = [chosen[int(i * len(chosen) / n)] for i in range(n)]
+        requests = [{"key": r["id"], "messages": lab.prompt(r["text"]), "labels": list(ANSWERS)} for r in rows]
+        if p.get("server"):
+            found = self._ask_server(ctx, p["server"], requests)
+            kept = [lab.save_scores(p["experiment"], p.get("name") or str(p["server"].get("model") or "servidor"), found,
+                                    {"kind": "server", "server": {k: p["server"].get(k) for k in ("url", "model")}, "sample": p.get("sample") or 0})]
+            return {"systems": kept}
+        art = self.d.lineage.resolve(p["model"], (*BASE_KINDS, "adapter"))
+        base = self._hf_model(art["parents"][0]) if art["kind"] == "adapter" else self._hf_model(p["model"])
+        variants = (["base"] if p.get("with_base") else []) + ["adapter"] if art["kind"] == "adapter" else ["base"]
+        grant = ctx.acquire_gpu(int((base["size"] or 0) / 1048576 * 1.15) + 8000, f"pygmalion review scores {short(art['name'])}")
+        try:
+            outcome = ctx.run_worker("logit_judge", {"base_path": base["path"], "adapter_path": art["path"] if art["kind"] == "adapter" else "", "variants": variants,
+                                                     "requests": requests, "batch": int(p.get("batch") or 4)}, gpus=grant.gpus)
+        finally:
+            grant.release()
+        kept = []
+        for variant in variants:
+            found = {k: share_of(v) for k, v in outcome.result[variant].items()}
+            name = (p.get("name") or short(art["name"])) if variant == "adapter" or art["kind"] != "adapter" else f"{short(base['name'])} sin entrenar"
+            kept.append(lab.save_scores(p["experiment"], name, found, {"kind": "model", "artifact": art["id"] if variant == "adapter" else base["id"], "base": base["name"]}))
+        return {"systems": kept}
+
+    def _ask_server(self, ctx: JobContext, server: dict[str, Any], requests: list[dict[str, Any]]) -> dict[str, float]:
+        from galton_hoard.logitjudge.scorers import ServerScorer
+        scorer = ServerScorer(server, timeout_s=300.0)
+        client = scorer.client_factory()
+        found = {}
+        try:
+            for number, r in enumerate(requests, 1):
+                ctx.check_cancel()
+                found[r["key"]] = share_of(scorer.score(client, r["messages"], r["labels"]))
+                ctx.progress(step=number, total=len(requests))
+        finally:
+            client.close()
+        return found
 
     # ------------------------------------------------------------------ merges
     def merge_lora(self, ctx: JobContext) -> dict[str, Any]:

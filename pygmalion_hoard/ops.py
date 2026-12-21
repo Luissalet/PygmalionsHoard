@@ -142,6 +142,71 @@ class Operations:
                 steps = self.svc.planner.with_baseline(steps, plan["base"]["id"], after)
         return self._pipeline(steps, wait_s, plan={"vram": plan["vram"], "time": plan["time"], "warnings": plan["warnings"], "pick": plan["pick"]})
 
+    # ------------------------------------------------------------------ the reviewer
+    def reviews_build(self, spec: dict[str, Any], wait_s: float) -> dict[str, Any]:
+        return self._answer(self.jobs.submit("reviews_build", {"spec": spec}, title=msg("title_reviews_build")), wait_s)
+
+    def reviews_score(self, experiment: str, what: str, *, model: str = "", server: Optional[dict[str, Any]] = None, embedding: str = "", systems: Optional[list[str]] = None,
+                      name: str = "", with_base: bool = False, sample: int = 0, wait_s: float = 0.0) -> dict[str, Any]:
+        """Ask one kind of system about the validation and test deliveries and keep what it said."""
+        experiment = self.svc.reviews.folder(experiment).name
+        if what == "blend":
+            return {"systems": [self.svc.reviews.blend(experiment, systems or [], name)]}
+        if what == "simple":
+            if embedding:
+                self._require_env()
+                embedding = self.lineage.resolve(embedding, ("base",))["id"]
+            job = self.jobs.submit("reviews_baselines", {"experiment": experiment, "embedding": embedding}, title=msg("title_reviews_baselines"))
+            return self._answer(job, wait_s)
+        params: dict[str, Any] = {"experiment": experiment, "name": name, "sample": sample}
+        if what == "server":
+            if not (server or {}).get("url") or not (server or {}).get("model"):
+                raise PygmalionError("invalid", "reviews_server_needed")
+            params["server"], shown = server, str((server or {}).get("model"))
+        else:
+            self._require_env()
+            art = self.lineage.resolve(model, ("base", "merged", "adapter"))
+            params.update(model=art["id"], with_base=with_base)
+            shown = name or art["name"]
+        return self._answer(self.jobs.submit("reviews_score", params, title=msg("title_reviews_score", name=shown)), wait_s)
+
+    def reviews_train(self, experiment: str, base: str, name: str, *, everything: bool = False, with_reasons: bool = True, overrides: Optional[dict[str, Any]] = None,
+                      wait_s: float = 0.0) -> dict[str, Any]:
+        """Teach a base model the experiment's reviews. The settings are those of a one-letter answer; ``overrides`` changes any of them."""
+        self._require_env()
+        lab = self.svc.reviews
+        experiment = lab.folder(experiment).name
+        b = self.lineage.resolve(base, ("base", "merged"))
+        source = {"type": "reviews", "experiment": experiment, "reasons": with_reasons, "everything": everything}
+        label = f"revisor {experiment}" + (" todo" if everything else "") + ("" if with_reasons else " sin motivos")
+        made = (lab.folder(experiment) / "records.jsonl").stat().st_mtime
+        known = next((d for d in self.store.datasets() if d["name"] == label), None)
+        latest = self.store.versions(known["id"])[-1] if known and self.store.versions(known["id"]) else None
+        if latest is None or latest["created_ts"] < made:
+            spec: dict[str, Any] = {"kind": "chat", "sources": [source], **({"dataset": known["id"]} if known else {"name": label})}
+            if everything:
+                spec["split"] = {"eval_pct": 0, "min_eval": 0}
+            latest = self.svc.datasets.build(spec)["version"]
+        room = max([g["total_mb"] for g in self.svc.gpus.allowed_inventory()], default=0)
+        settings = {"method": "lora", "rank": 16, "alpha": 32, "dropout": 0.0, "lr": 1e-4, "seq_len": 4096, "batch": 1, "grad_accum": 16, "epochs": 2, "warmup": 0.05,
+                    "weight_decay": 0.01, "eval_every": 0 if everything else 60, "save_every": 100, "loss_by": "example", "answer_share": 0.7 if with_reasons else 0.0,
+                    "choices": ["A", "B"], "keep_best": not everything, "eval_max_examples": 320, "gradient_checkpointing": room < 40_000, **(overrides or {})}
+        return {"experiment": experiment, "dataset": latest["id"], **self.train_start(b["id"], latest["id"], None, settings, name or f"revisor {b['name'].rsplit('/', 1)[-1]}", None, False, wait_s)}
+
+    def reviews_report(self, experiment: str, systems: Optional[list[str]] = None, baseline: str = "", precision: Optional[float] = None) -> dict[str, Any]:
+        """Compare what every system said, in the evaluation module, and keep the table. Without a list, those asked about every delivery."""
+        lab = self.svc.reviews
+        experiment = lab.folder(experiment).name
+        cases = lab.cases(experiment)
+        rows = lab.systems(experiment, with_scores=True)
+        chosen = [r for r in rows if (r["name"] in systems if systems else r["n"] >= 0.95 * len(cases))]
+        if not chosen:
+            raise PygmalionError("not_found", "reviews_no_system", name=", ".join(systems or []) or "-")
+        base = baseline or next((r["name"] for r in chosen if r["kind"] == "numbers"), chosen[0]["name"])
+        report = self.svc.galton.call("verdict_compare", {"cases": cases, "systems": [{"name": r["name"], "scores": r["scores"]} for r in chosen], "baseline": base,
+                                                          "precision": precision, "label": f"revisor {experiment}"})
+        return lab.keep_report(experiment, report) if not systems else report
+
     # ------------------------------------------------------------------ merges and context
     def merge_check(self, models: list[str], base: str = "") -> dict[str, Any]:
         arts = [self.lineage.resolve(m, ("base", "merged", "ctx_variant")) for m in models]

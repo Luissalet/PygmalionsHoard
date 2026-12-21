@@ -30,6 +30,7 @@ from .agentbench.store import AgentBenchStore
 from .tournament import Tournament
 from .videobench.service import VideoBench
 from .logitjudge import LogitJudge
+from .verdicts.service import VerdictBench
 from .suiteval.service import SuitEvals
 from .suiteval.store import SuitEvalStore
 from .ragbench import RagBench, RagStore
@@ -126,6 +127,7 @@ class Services:
         self.webrebuild = WebRebuild(self.web_store, self.runner, self.settings, data_dir=config.data_dir, emit=self.emit, clock=clock_fn,
                                      base_url=lambda: f"http://127.0.0.1:{config.port}{config.url_prefix}")
         self.logit = LogitJudge(self.store, self.settings, data_dir=config.data_dir, clock=clock_fn, emit=self.emit, client_factory=client_factory, meta_reader=meta_reader, digest_fn=digest_fn)
+        self.verdicts = VerdictBench(self.store, clock=clock_fn, emit=self.emit)
         self.suiteval = SuitEvals(SuitEvalStore(self.db, clock_fn), self.settings, data_dir=config.data_dir, clock=clock_fn)
         self.ragbench = RagBench(RagStore(self.db, clock_fn), self.runner, self.settings, backend_factory=self.backend_factory, client_factory=client_factory, clock=clock_fn,
                                  emit=self.emit, faustus_token=lambda: config.secret("FAUSTUS_TOKEN"))

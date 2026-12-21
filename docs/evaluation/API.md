@@ -1551,6 +1551,60 @@ Annotations: destructiveHint.
 | `run` (string) | yes | Run id (lj_…) of a logit-judge run that has finished, failed or been cancelled. |
 | `confirm` (boolean) | no |  |
 
+## `verdict_compare`
+
+Measure yes/no predictors against known answers, with intervals. Comparar predictores de sí o no.
+
+Validation cases choose each system's calibration and threshold; test cases are measured once: ranking (area under the ROC curve), average precision, accuracy, precision, recall, share of alerts, calibration, figures per label, and the paired difference with the baseline. Intervals resample whole groups.
+Sinónimos: clasificador, acierto, precisión y cobertura, calibración, curva ROC, umbral, falsos avisos, comparar con la base
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `cases` (array) | yes | Known answers: [{id, y: 1\|0, group (cases that go together), label (e.g. repository), part: 'valid'\|'test'}]. |
+| `systems` (array) | yes | What each predictor said before knowing: [{name, scores: {case id: probability of y=1}}]. |
+| `baseline` (string) | no | System the others are compared with; the first one when empty. |
+| `precision` (number/null) | no | Choose each threshold on validation to reach this precision; best F1 when empty. |
+| `label` (string) | no |  |
+
+## `verdict_result`
+
+One comparison of yes/no predictors in full. Resultado de una comparación de predictores.
+
+Sinónimos: ver acierto, intervalos, calibración, por repositorio
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `run` (string) | no | Run id (vb_…); the latest when empty. |
+
+## `verdict_list`
+
+Recent comparisons of yes/no predictors. Historial de comparaciones de predictores.
+
+Sinónimos: ejecuciones anteriores, clasificadores medidos
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `limit` (integer) | no |  |
+
+## `verdict_delete`
+
+Delete a comparison of yes/no predictors (confirm=true). Borrar una comparación de predictores.
+
+Sinónimos: eliminar, quitar del historial
+
+Annotations: destructiveHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `run` (string) | yes |  |
+| `confirm` (boolean) | no |  |
+
 ## `agentbench_catalog`
 
 Agent bench: benchmarks, their task subsets and the configured agent harnesses. Catálogo del banco de agentes.

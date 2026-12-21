@@ -62,14 +62,17 @@ class DatasetService:
         self.data_dir = data_dir
         self.family_call = family_call
         self.teacher_factory = teacher
+        self.reviews: Any = None                   # the reviewer's experiments (set by the app), read by the ``reviews`` source
         self.clock = clock
         self._cache: "OrderedDict[tuple[str, int], list[dict[str, Any]]]" = OrderedDict()
 
     # ------------------------------------------------------------------ plumbing
     def context(self, progress: Optional[Progress] = None, cancelled: Optional[Callable[[], bool]] = None) -> SourceContext:
-        return SourceContext(data_dir=self.data_dir, allow_data_subdir=None, chunk_chars=self.settings.int("dataset.chunk_chars"),
-                             family_call=self.family_call, teacher=self.teacher_factory() if self.teacher_factory else None,
-                             progress=progress, cancelled=cancelled)
+        ctx = SourceContext(data_dir=self.data_dir, allow_data_subdir=None, chunk_chars=self.settings.int("dataset.chunk_chars"),
+                            family_call=self.family_call, teacher=self.teacher_factory() if self.teacher_factory else None,
+                            progress=progress, cancelled=cancelled)
+        ctx.reviews = self.reviews
+        return ctx
 
     def read_records(self, version: dict[str, Any]) -> list[dict[str, Any]]:
         path = Path(version["path"])
@@ -108,9 +111,10 @@ class DatasetService:
             tmp.unlink(missing_ok=True)
             raise
         usable = [i for i, r in enumerate(records) if status_of(r) == "ok"]
-        splits = ops.make_split(usable, self.settings.float("train.eval_split") if eval_pct is None else eval_pct,
-                                self.settings.int("train.eval_min") if min_eval is None else min_eval,
-                                self.settings.int("train.seed") if seed is None else seed)
+        splits = ops.split_of_source(usable, {i: str(meta_of(records[i]).get("split") or "") for i in usable}) or ops.make_split(
+            usable, self.settings.float("train.eval_split") if eval_pct is None else eval_pct,
+            self.settings.int("train.eval_min") if min_eval is None else min_eval,
+            self.settings.int("train.seed") if seed is None else seed)
         st = ops.stats(records)
         st["report"] = report or []
         st["notes"] = notes or []

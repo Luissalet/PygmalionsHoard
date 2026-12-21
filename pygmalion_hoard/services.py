@@ -33,6 +33,8 @@ from .jobs import Deps, JobManager
 from .lineage import Lineage
 from .planner import Planner
 from .publish import Publisher
+from .reviews.lab import ReviewLab
+from .reviews.serving import ReviewServer
 from .runners import Runners
 from .settings import SECRET_KEYS, SPECS, Settings
 from .store import Store
@@ -104,7 +106,10 @@ class Services:
         self.publisher = Publisher(self.store, self.lineage, self.settings, self.work, **({"launcher": launcher} if launcher else {}),
                                    **({"is_free": port_is_free} if port_is_free else {}))
         self.planner = Planner(self.store, self.lineage, self.settings, self.gpus, references=self.references)
-        deps = Deps(store=self.store, work=self.work, settings=self.settings, gpus=self.gpus, lineage=self.lineage, datasets=self.datasets,
+        self.reviews = ReviewLab(config.data_dir, self.settings, clock=clock_fn)
+        self.datasets.reviews = self.reviews
+        self.reviewer = ReviewServer(self.reviews, self.settings, clock=clock_fn)
+        deps = Deps(reviews=self.reviews, store=self.store, work=self.work, settings=self.settings, gpus=self.gpus, lineage=self.lineage, datasets=self.datasets,
                     publisher=self.publisher, evaluator=self.evaluator, hub=self.hub, config=config)
         self.events = EventPump(self._send_event, wanted=self._events_wanted)
         self._stopped = False

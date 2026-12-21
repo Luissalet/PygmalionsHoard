@@ -32,7 +32,8 @@ from .workdir import Work
 log = logging.getLogger("pygmalion.jobs")
 
 LANE_OF = {"download": "cpu", "dataset_build": "cpu", "train": "gpu", "merge_lora": "cpu", "merge_models": "cpu", "convert": "cpu",
-           "imatrix": "gpu", "quantize": "cpu", "perplexity": "gpu", "ctx_extend": "cpu", "publish": "cpu", "evaluate": "gpu"}
+           "imatrix": "gpu", "quantize": "cpu", "perplexity": "gpu", "ctx_extend": "cpu", "publish": "cpu", "evaluate": "gpu",
+           "reviews_build": "cpu", "reviews_baselines": "gpu", "reviews_score": "gpu"}
 KINDS = tuple(LANE_OF)
 LANES = ("gpu", "cpu")
 RESUMABLE = ("interrupted", "failed", "cancelled")
@@ -200,7 +201,8 @@ class JobContext:
             if kind == "progress":
                 self.progress(**{k: event.get(k) for k in ("step", "total", "loss", "lr", "tokens_per_s", "avg_tokens_per_s", "eta_s", "gpu_mem_mb", "epoch", "mb_per_s")})
             elif kind == "eval":
-                self.progress(force=True, eval_loss=event.get("eval_loss"), eval_step=event.get("step"))
+                ranked = {"eval_rank": event["eval_rank"]} if event.get("eval_rank") is not None else {}
+                self.progress(force=True, eval_loss=event.get("eval_loss"), eval_step=event.get("step"), **ranked)
                 self._append_eval(event)
             elif kind == "log":
                 self.log(f"[{name}] {event.get('msg', '')}")
@@ -217,6 +219,7 @@ class JobContext:
         if name != "download":                     # everything but the download works on local files only
             extra.setdefault("HF_HUB_OFFLINE", "1")
             extra.setdefault("TRANSFORMERS_OFFLINE", "1")
+            extra.setdefault("USE_HUB_KERNELS", "NO")       # compiled kernels are fetched from the Hub at run time: offline that fails instead of falling back
         result = procs.run_streaming([python, str(script), "--args", str(args_path)], cwd=self.dir, env=procs.build_env(extra, gpus if gpus is not None else []),
                                      log_path=self.log_path, on_line=on_line, cancel=self.cancel, grace_s=self.deps.settings.int("jobs.stop_grace_s"),
                                      secrets=self.secrets(), stop_file=self.dir / "STOP")
@@ -238,7 +241,7 @@ class JobContext:
     def _append_eval(self, event: dict[str, Any]) -> None:
         try:
             with open(self.progress_path, "a", encoding="utf-8") as fh:
-                fh.write(json.dumps({"t": round(self.manager.clock(), 1), "step": event.get("step"), "eval_loss": event.get("eval_loss")}) + "\n")
+                fh.write(json.dumps({"t": round(self.manager.clock(), 1), **{k: event[k] for k in ("step", "eval_loss", "eval_rank") if event.get(k) is not None}}) + "\n")
         except OSError:
             pass
 
@@ -256,6 +259,7 @@ class Deps:
     publisher: Any
     evaluator: Any
     hub: Any
+    reviews: Any = field(default=None, kw_only=True)
     config: Any
 
 
@@ -433,6 +437,7 @@ class JobManager:
         job = self.store.job(job_id)
         train: list[list[float]] = []
         evals: list[list[float]] = []
+        ranks: list[list[float]] = []
         path = Path(job["job_dir"]) / "progress.jsonl" if job.get("job_dir") else None
         if path and path.is_file():
             with open(path, encoding="utf-8", errors="replace") as fh:
@@ -445,12 +450,14 @@ class JobManager:
                         train.append([row["step"], row["loss"]])
                     if row.get("eval_loss") is not None and row.get("step") is not None:
                         evals.append([row["step"], row["eval_loss"]])
+                    if row.get("eval_rank") is not None and row.get("step") is not None:
+                        ranks.append([row["step"], row["eval_rank"]])
         total = len(train)
         if total > max_points:
             stride = total / max_points
             train = [train[int(i * stride)] for i in range(max_points)] + [train[-1]]
         last = train[-1][1] if train else None
-        return {"train": train, "eval": evals, "points": total, "last_loss": last, "min_loss": min((p[1] for p in train), default=None)}
+        return {"train": train, "eval": evals, "rank": ranks, "points": total, "last_loss": last, "min_loss": min((p[1] for p in train), default=None)}
 
     def log_tail(self, job_id: str, lines: int = 60) -> list[str]:
         job = self.store.job(job_id)

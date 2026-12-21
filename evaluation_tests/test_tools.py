@@ -33,7 +33,7 @@ def test_the_catalogue_has_unique_names_and_valid_schemas():
 
 def test_destructive_tools_are_annotated_and_need_confirm():
     destructive = {t.name for t in TOOLS if t.annotations["destructiveHint"]}
-    assert destructive == {"model_remove", "suite_remove", "case_remove", "pygmalion_suit_eval_delete", "logit_judge_delete", "rag_set_delete", "rag_case_remove", "rag_run_delete", "briefbench_delete", "webrebuild_delete", "tournament_note_remove"}
+    assert destructive == {"model_remove", "suite_remove", "case_remove", "pygmalion_suit_eval_delete", "logit_judge_delete", "verdict_delete", "rag_set_delete", "rag_case_remove", "rag_run_delete", "briefbench_delete", "webrebuild_delete", "tournament_note_remove"}
     discard = TOOLS_BY_NAME["run_discard"]
     assert not discard.annotations["destructiveHint"] and "confirm" in discard.input_model.model_fields and "reason" in discard.input_model.model_fields, "reversible, but it asks for confirm"
     for t in TOOLS:
@@ -770,6 +770,10 @@ def test_logit_judge_tools_run_list_probe_and_cancel(tmp_path):
         assert call(lsvc, "logit_judge_cancel", run=run)["cancelled"] == []
         assert call(lsvc, "logit_judge_delete", run=run, confirm=True)["deleted"] == run
         assert call(lsvc, "logit_judge_list")["count"] == 0
+        cases = [{"id": f"c{i}", "y": i % 2, "part": "test"} for i in range(12)]
+        compared = call(lsvc, "verdict_compare", cases=cases, systems=[{"name": "s", "scores": {c["id"]: 0.2 + 0.6 * c["y"] for c in cases}}])["run"]
+        assert call(lsvc, "verdict_list")["count"] == 1 and call(lsvc, "verdict_result", run=compared)["test"] == 12
+        assert call(lsvc, "verdict_delete", run=compared, confirm=True)["deleted"] == compared
     finally:
         lsvc.db.close()
 

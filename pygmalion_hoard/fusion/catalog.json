@@ -1131,6 +1131,84 @@
           "default": null,
           "title": "Gradient Checkpointing"
         },
+        "loss_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "token",
+                "example"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers.",
+          "title": "Loss By"
+        },
+        "answer_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With loss_by=example: share of the loss on the first token of the answer.",
+          "title": "Answer Share"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve).",
+          "title": "Choices"
+        },
+        "keep_best": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep the adapter of the best evaluation instead of the last one.",
+          "title": "Keep Best"
+        },
+        "eval_max_examples": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Most evaluation records used in each evaluation (200 by default).",
+          "title": "Eval Max Examples"
+        },
         "base": {
           "description": "Base model artifact id, name or folder path.",
           "maxLength": 400,
@@ -1432,6 +1510,84 @@
           "default": null,
           "title": "Gradient Checkpointing"
         },
+        "loss_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "token",
+                "example"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers.",
+          "title": "Loss By"
+        },
+        "answer_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With loss_by=example: share of the loss on the first token of the answer.",
+          "title": "Answer Share"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve).",
+          "title": "Choices"
+        },
+        "keep_best": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep the adapter of the best evaluation instead of the last one.",
+          "title": "Keep Best"
+        },
+        "eval_max_examples": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Most evaluation records used in each evaluation (200 by default).",
+          "title": "Eval Max Examples"
+        },
         "base": {
           "description": "Base model artifact id, name or folder path.",
           "maxLength": 400,
@@ -1501,6 +1657,819 @@
         "dataset"
       ],
       "title": "TrainStartArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_view",
+    "description": "The reviewer: its experiment, what each system said and the table. Ver el revisor.\nA reviewer learned from the reviews of the family's board: which delivery will come back with changes. Also lists deliveries by score or shows one in full.\nSinónimos: revisor pequeño, entregas, veredictos, Ágora, aciertos, quién contesta",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "experiment": {
+          "default": "",
+          "description": "Experiment name; the newest when empty.",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "case": {
+          "default": "",
+          "description": "A delivery id (task and revision, e.g. '512r2'): its text, its answer and what every system said.",
+          "maxLength": 40,
+          "title": "Case",
+          "type": "string"
+        },
+        "system": {
+          "default": "",
+          "description": "List the deliveries sorted by what this system said.",
+          "maxLength": 80,
+          "title": "System",
+          "type": "string"
+        },
+        "part": {
+          "default": "test",
+          "enum": [
+            "test",
+            "valid",
+            "train"
+          ],
+          "title": "Part",
+          "type": "string"
+        },
+        "only": {
+          "default": "",
+          "description": "Only the deliveries that ended this way.",
+          "enum": [
+            "",
+            "changes",
+            "approved"
+          ],
+          "title": "Only",
+          "type": "string"
+        },
+        "cases": {
+          "default": false,
+          "description": "List deliveries even without a system.",
+          "title": "Cases",
+          "type": "boolean"
+        },
+        "offset": {
+          "default": 0,
+          "minimum": 0,
+          "title": "Offset",
+          "type": "integer"
+        },
+        "limit": {
+          "default": 30,
+          "maximum": 200,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "ReviewsViewArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_build",
+    "description": "Read the board's reviewed deliveries and cut them by date. Preparar los datos del revisor.\nEach delivery with its changes and its verdict; the review itself and anything dated after the delivery stay out of what a model reads. Oldest to learn, newest to measure, and no task in two parts.\nSinónimos: extraer entregas, revisiones, dataset del Ágora, experimento",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "name": {
+          "default": "revisiones",
+          "maxLength": 60,
+          "title": "Name",
+          "type": "string"
+        },
+        "board": {
+          "default": "",
+          "description": "Path of the board's database; the setting reviews.board when empty. Opened read-only.",
+          "maxLength": 400,
+          "title": "Board",
+          "type": "string"
+        },
+        "repos": {
+          "description": "Repositories the deliveries cite, or folders of repositories; the setting reviews.repos when empty.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Repos",
+          "type": "array"
+        },
+        "diffs": {
+          "description": "Caches of changes already read on another computer (diffs.jsonl.gz).",
+          "items": {
+            "type": "string"
+          },
+          "title": "Diffs",
+          "type": "array"
+        },
+        "valid": {
+          "default": 0.2,
+          "description": "Share of the deliveries, before the test part, used to choose settings.",
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Valid",
+          "type": "number"
+        },
+        "test": {
+          "default": 0.18,
+          "description": "Share of the deliveries, the newest, measured once.",
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Test",
+          "type": "number"
+        },
+        "chars": {
+          "default": 9000,
+          "description": "Most characters of a delivery a model reads.",
+          "maximum": 60000,
+          "minimum": 1000,
+          "title": "Chars",
+          "type": "integer"
+        },
+        "skip_spaces": {
+          "description": "Spaces of the board to leave out.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Skip Spaces",
+          "type": "array"
+        },
+        "wait_s": {
+          "default": 0,
+          "description": "Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get.",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Wait S",
+          "type": "number"
+        }
+      },
+      "title": "ReviewsBuildArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_train",
+    "description": "Teach a base model to foresee what the review will say, and why. Entrenar el revisor.\nBuilds the dataset of the experiment and starts a LoRA run with the settings of a one-letter answer; any training parameter can be changed.\nSinónimos: ajuste fino del revisor, LoRA, clasificación, motivos",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "method": {
+          "anyOf": [
+            {
+              "enum": [
+                "qlora",
+                "lora"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Method"
+        },
+        "rank": {
+          "anyOf": [
+            {
+              "maximum": 512,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Rank"
+        },
+        "alpha": {
+          "anyOf": [
+            {
+              "maximum": 1024,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Alpha"
+        },
+        "dropout": {
+          "anyOf": [
+            {
+              "maximum": 0.9,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Dropout"
+        },
+        "lr": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 1,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Lr"
+        },
+        "seq_len": {
+          "anyOf": [
+            {
+              "maximum": 262144,
+              "minimum": 64,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seq Len"
+        },
+        "batch": {
+          "anyOf": [
+            {
+              "maximum": 256,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Batch"
+        },
+        "grad_accum": {
+          "anyOf": [
+            {
+              "maximum": 4096,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Grad Accum"
+        },
+        "epochs": {
+          "anyOf": [
+            {
+              "exclusiveMinimum": 0,
+              "maximum": 100,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Epochs"
+        },
+        "max_steps": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Steps"
+        },
+        "warmup": {
+          "anyOf": [
+            {
+              "maximum": 0.5,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Warmup"
+        },
+        "weight_decay": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Weight Decay"
+        },
+        "eval_every": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Eval Every"
+        },
+        "save_every": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Save Every"
+        },
+        "seed": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Seed"
+        },
+        "target_modules": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Last names of the layers to adapt (q_proj, v_proj...) or ['all'].",
+          "title": "Target Modules"
+        },
+        "train_on": {
+          "anyOf": [
+            {
+              "enum": [
+                "assistant",
+                "last"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Train On"
+        },
+        "gradient_checkpointing": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Gradient Checkpointing"
+        },
+        "loss_by": {
+          "anyOf": [
+            {
+              "enum": [
+                "token",
+                "example"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers.",
+          "title": "Loss By"
+        },
+        "answer_share": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "With loss_by=example: share of the loss on the first token of the answer.",
+          "title": "Answer Share"
+        },
+        "choices": {
+          "anyOf": [
+            {
+              "items": {
+                "type": "string"
+              },
+              "maxItems": 2,
+              "minItems": 2,
+              "type": "array"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve).",
+          "title": "Choices"
+        },
+        "keep_best": {
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Keep the adapter of the best evaluation instead of the last one.",
+          "title": "Keep Best"
+        },
+        "eval_max_examples": {
+          "anyOf": [
+            {
+              "maximum": 100000,
+              "minimum": 1,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Most evaluation records used in each evaluation (200 by default).",
+          "title": "Eval Max Examples"
+        },
+        "base": {
+          "description": "Base model to teach.",
+          "maxLength": 400,
+          "minLength": 1,
+          "title": "Base",
+          "type": "string"
+        },
+        "experiment": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "name": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        },
+        "everything": {
+          "default": false,
+          "description": "Teach the validation part too, once the settings are chosen (no evaluation during the run).",
+          "title": "Everything",
+          "type": "boolean"
+        },
+        "with_reasons": {
+          "default": true,
+          "description": "Also teach the reason after the answer.",
+          "title": "With Reasons",
+          "type": "boolean"
+        },
+        "wait_s": {
+          "default": 0,
+          "description": "Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get.",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Wait S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "base"
+      ],
+      "title": "ReviewsTrainArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_score",
+    "description": "Ask a system about the deliveries it has not seen: simple models, a model, a server. Puntuar entregas.\nKeeps the probability of changes it gives to each one. sample asks about a fixed subset (for a large model).\nSinónimos: línea base, regresión logística, embeddings, adaptador, modelo grande, mezcla",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": true
+    },
+    "inputSchema": {
+      "properties": {
+        "what": {
+          "description": "simple: the models a trained one has to beat; model: a base or an adapter; server: any server with log-probabilities; blend: several of the measured ones as one.",
+          "enum": [
+            "simple",
+            "model",
+            "server",
+            "blend"
+          ],
+          "title": "What",
+          "type": "string"
+        },
+        "experiment": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "model": {
+          "default": "",
+          "description": "model: artifact id or name of the adapter or base.",
+          "maxLength": 400,
+          "title": "Model",
+          "type": "string"
+        },
+        "with_base": {
+          "default": false,
+          "description": "model: also ask the base without its adapter.",
+          "title": "With Base",
+          "type": "boolean"
+        },
+        "server": {
+          "anyOf": [
+            {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "server: {url, model}.",
+          "title": "Server"
+        },
+        "embedding": {
+          "default": "",
+          "description": "simple: an embedding model, to measure the text as a vector too.",
+          "maxLength": 400,
+          "title": "Embedding",
+          "type": "string"
+        },
+        "systems": {
+          "description": "blend: names of the systems.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Systems",
+          "type": "array"
+        },
+        "sample": {
+          "default": 0,
+          "description": "Ask only about this many test deliveries, always the same ones; 0 = all.",
+          "maximum": 5000,
+          "minimum": 0,
+          "title": "Sample",
+          "type": "integer"
+        },
+        "name": {
+          "default": "",
+          "description": "Name in the table.",
+          "maxLength": 80,
+          "title": "Name",
+          "type": "string"
+        },
+        "wait_s": {
+          "default": 0,
+          "description": "Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get.",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Wait S",
+          "type": "number"
+        }
+      },
+      "required": [
+        "what"
+      ],
+      "title": "ReviewsScoreArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_report",
+    "description": "Compare the systems with intervals, calibration and figures per repository. Comparar revisores.\nMeasured by the evaluation module on the test part, with the threshold chosen on validation; says whether each one clearly beats the baseline.\nSinónimos: acierto, precisión, cobertura, calibración, por repositorio, supera a la base",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "experiment": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "systems": {
+          "description": "Compare only these, on the deliveries they all answered. Without a list the table is kept.",
+          "items": {
+            "type": "string"
+          },
+          "title": "Systems",
+          "type": "array"
+        },
+        "baseline": {
+          "default": "",
+          "description": "System the others are compared with; the one of the numbers when empty.",
+          "maxLength": 80,
+          "title": "Baseline",
+          "type": "string"
+        },
+        "precision": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Choose the threshold on validation to reach this precision; best F1 when empty.",
+          "title": "Precision"
+        }
+      },
+      "title": "ReviewsReportArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_serve",
+    "description": "Choose which system answers about new deliveries, or turn it off. Poner a trabajar el revisor.\nThe hub asks it when a delivery arrives and leaves a note in the thread; it never blocks nor replaces the verdict.\nSinónimos: encender, apagar, avisos de probable cambio, Hub",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "system": {
+          "default": "",
+          "description": "System of the last comparison that will answer. Empty with enabled=false: only turn it off.",
+          "maxLength": 80,
+          "title": "System",
+          "type": "string"
+        },
+        "experiment": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "enabled": {
+          "default": true,
+          "title": "Enabled",
+          "type": "boolean"
+        }
+      },
+      "title": "ReviewsServeArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_predict",
+    "description": "How likely a delivery is to come back with changes, and why. Prever la revisión de una entrega.\nSinónimos: probable cambio, riesgo, antes de revisar, entrega nueva",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "task": {
+          "description": "Task of the board.",
+          "minimum": 1,
+          "title": "Task",
+          "type": "integer"
+        },
+        "revision": {
+          "default": 0,
+          "description": "Submission revision; the latest when 0.",
+          "minimum": 0,
+          "title": "Revision",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "task"
+      ],
+      "title": "ReviewsPredictArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "reviews_forget",
+    "description": "Delete what one system said (confirm=true). Quitar un sistema de la tabla.\nSinónimos: borrar puntuaciones, limpiar experimento",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "system": {
+          "maxLength": 80,
+          "minLength": 1,
+          "title": "System",
+          "type": "string"
+        },
+        "experiment": {
+          "default": "",
+          "maxLength": 80,
+          "title": "Experiment",
+          "type": "string"
+        },
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "system"
+      ],
+      "title": "ReviewsForgetArgs",
       "type": "object"
     },
     "module": "training"
@@ -2179,7 +3148,7 @@
         },
         "kind": {
           "default": "",
-          "description": "One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate.",
+          "description": "One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score.",
           "maxLength": 30,
           "title": "Kind",
           "type": "string"
@@ -8597,6 +9566,154 @@
         "run"
       ],
       "title": "LogitDeleteArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "verdict_compare",
+    "description": "Measure yes/no predictors against known answers, with intervals. Comparar predictores de sí o no.\nValidation cases choose each system's calibration and threshold; test cases are measured once: ranking (area under the ROC curve), average precision, accuracy, precision, recall, share of alerts, calibration, figures per label, and the paired difference with the baseline. Intervals resample whole groups.\nSinónimos: clasificador, acierto, precisión y cobertura, calibración, curva ROC, umbral, falsos avisos, comparar con la base",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "cases": {
+          "description": "Known answers: [{id, y: 1|0, group (cases that go together), label (e.g. repository), part: 'valid'|'test'}].",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Cases",
+          "type": "array"
+        },
+        "systems": {
+          "description": "What each predictor said before knowing: [{name, scores: {case id: probability of y=1}}].",
+          "items": {
+            "additionalProperties": true,
+            "type": "object"
+          },
+          "minItems": 1,
+          "title": "Systems",
+          "type": "array"
+        },
+        "baseline": {
+          "default": "",
+          "description": "System the others are compared with; the first one when empty.",
+          "maxLength": 80,
+          "title": "Baseline",
+          "type": "string"
+        },
+        "precision": {
+          "anyOf": [
+            {
+              "exclusiveMaximum": 1,
+              "exclusiveMinimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "Choose each threshold on validation to reach this precision; best F1 when empty.",
+          "title": "Precision"
+        },
+        "label": {
+          "default": "",
+          "maxLength": 120,
+          "title": "Label",
+          "type": "string"
+        }
+      },
+      "required": [
+        "cases",
+        "systems"
+      ],
+      "title": "VerdictCompareArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "verdict_result",
+    "description": "One comparison of yes/no predictors in full. Resultado de una comparación de predictores.\nSinónimos: ver acierto, intervalos, calibración, por repositorio",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "run": {
+          "default": "",
+          "description": "Run id (vb_…); the latest when empty.",
+          "maxLength": 60,
+          "title": "Run",
+          "type": "string"
+        }
+      },
+      "title": "VerdictResultArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "verdict_list",
+    "description": "Recent comparisons of yes/no predictors. Historial de comparaciones de predictores.\nSinónimos: ejecuciones anteriores, clasificadores medidos",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "limit": {
+          "default": 15,
+          "maximum": 100,
+          "minimum": 1,
+          "title": "Limit",
+          "type": "integer"
+        }
+      },
+      "title": "VerdictListArgs",
+      "type": "object"
+    },
+    "module": "evaluation"
+  },
+  {
+    "name": "verdict_delete",
+    "description": "Delete a comparison of yes/no predictors (confirm=true). Borrar una comparación de predictores.\nSinónimos: eliminar, quitar del historial",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "run": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Run",
+          "type": "string"
+        },
+        "confirm": {
+          "default": false,
+          "title": "Confirm",
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "run"
+      ],
+      "title": "VerdictDeleteArgs",
       "type": "object"
     },
     "module": "evaluation"

@@ -188,6 +188,13 @@ def make_split(usable: list[int], eval_pct: float = 5.0, min_eval: int = 20, see
     return {"eval": chosen, "seed": seed, "eval_pct": eval_pct, "min_eval": min_eval}
 
 
+def split_of_source(usable: list[int], marks: dict[int, str]) -> Optional[dict[str, Any]]:
+    """The split the source itself decided (``_meta.split`` = ``eval`` on some records), for data that must not be cut at random: by date or
+    by group. None when no record carries the mark."""
+    held = [i for i in usable if marks.get(i) == "eval"]
+    return {"eval": held, "by": "source", "seed": None, "eval_pct": round(100.0 * len(held) / len(usable), 2), "min_eval": len(held)} if held else None
+
+
 def split_indices(usable: list[int], splits: dict[str, Any]) -> tuple[list[int], list[int]]:
     held = set(splits.get("eval") or [])
     return [i for i in usable if i not in held], [i for i in usable if i in held]

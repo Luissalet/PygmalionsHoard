@@ -294,6 +294,11 @@ Annotations: readOnlyHint, idempotentHint.
 | `target_modules` (array/null) | no | Last names of the layers to adapt (q_proj, v_proj...) or ['all']. |
 | `train_on` (string/null) | no |  |
 | `gradient_checkpointing` (boolean/null) | no |  |
+| `loss_by` (string/null) | no | token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers. |
+| `answer_share` (number/null) | no | With loss_by=example: share of the loss on the first token of the answer. |
+| `choices` (array/null) | no | Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve). |
+| `keep_best` (boolean/null) | no | Keep the adapter of the best evaluation instead of the last one. |
+| `eval_max_examples` (integer/null) | no | Most evaluation records used in each evaluation (200 by default). |
 | `base` (string) | yes | Base model artifact id, name or folder path. |
 | `dataset` (string) | yes | Dataset id or name (or a version id). |
 | `dataset_n` (integer/null) | no | Dataset version number; the latest when omitted. |
@@ -327,6 +332,11 @@ Annotations: none.
 | `target_modules` (array/null) | no | Last names of the layers to adapt (q_proj, v_proj...) or ['all']. |
 | `train_on` (string/null) | no |  |
 | `gradient_checkpointing` (boolean/null) | no |  |
+| `loss_by` (string/null) | no | token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers. |
+| `answer_share` (number/null) | no | With loss_by=example: share of the loss on the first token of the answer. |
+| `choices` (array/null) | no | Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve). |
+| `keep_best` (boolean/null) | no | Keep the adapter of the best evaluation instead of the last one. |
+| `eval_max_examples` (integer/null) | no | Most evaluation records used in each evaluation (200 by default). |
 | `base` (string) | yes | Base model artifact id, name or folder path. |
 | `dataset` (string) | yes | Dataset id or name (or a version id). |
 | `dataset_n` (integer/null) | no | Dataset version number; the latest when omitted. |
@@ -334,6 +344,168 @@ Annotations: none.
 | `after` (object/null) | no | Steps after the training: {merge: true, convert: 'f16'\|'bf16'\|'q8_0', quantize: ['Q4_K_M'], imatrix: true, calibration: {source:'bundled'\|'dataset', dataset}, perplexity: true, publish: {target:'ollama'\|'llama'\|'both', name, tag, num_ctx}, evaluate: {intent:'dataset'\|'style'\|'code'\|'context'\|'general', suites:[...], against: artifact, regression}}. |
 | `force` (boolean) | no | Queue it even when the estimate does not fit the allowed GPUs. |
 | `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
+
+## `reviews_view`
+
+The reviewer: its experiment, what each system said and the table. Ver el revisor.
+
+A reviewer learned from the reviews of the family's board: which delivery will come back with changes. Also lists deliveries by score or shows one in full.
+Sinónimos: revisor pequeño, entregas, veredictos, Ágora, aciertos, quién contesta
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `experiment` (string) | no | Experiment name; the newest when empty. |
+| `case` (string) | no | A delivery id (task and revision, e.g. '512r2'): its text, its answer and what every system said. |
+| `system` (string) | no | List the deliveries sorted by what this system said. |
+| `part` (test \| valid \| train) | no |  |
+| `only` ( \| changes \| approved) | no | Only the deliveries that ended this way. |
+| `cases` (boolean) | no | List deliveries even without a system. |
+| `offset` (integer) | no |  |
+| `limit` (integer) | no |  |
+
+## `reviews_build`
+
+Read the board's reviewed deliveries and cut them by date. Preparar los datos del revisor.
+
+Each delivery with its changes and its verdict; the review itself and anything dated after the delivery stay out of what a model reads. Oldest to learn, newest to measure, and no task in two parts.
+Sinónimos: extraer entregas, revisiones, dataset del Ágora, experimento
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `name` (string) | no |  |
+| `board` (string) | no | Path of the board's database; the setting reviews.board when empty. Opened read-only. |
+| `repos` (array) | no | Repositories the deliveries cite, or folders of repositories; the setting reviews.repos when empty. |
+| `diffs` (array) | no | Caches of changes already read on another computer (diffs.jsonl.gz). |
+| `valid` (number) | no | Share of the deliveries, before the test part, used to choose settings. |
+| `test` (number) | no | Share of the deliveries, the newest, measured once. |
+| `chars` (integer) | no | Most characters of a delivery a model reads. |
+| `skip_spaces` (array) | no | Spaces of the board to leave out. |
+| `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
+
+## `reviews_train`
+
+Teach a base model to foresee what the review will say, and why. Entrenar el revisor.
+
+Builds the dataset of the experiment and starts a LoRA run with the settings of a one-letter answer; any training parameter can be changed.
+Sinónimos: ajuste fino del revisor, LoRA, clasificación, motivos
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `method` (string/null) | no |  |
+| `rank` (integer/null) | no |  |
+| `alpha` (integer/null) | no |  |
+| `dropout` (number/null) | no |  |
+| `lr` (number/null) | no |  |
+| `seq_len` (integer/null) | no |  |
+| `batch` (integer/null) | no |  |
+| `grad_accum` (integer/null) | no |  |
+| `epochs` (number/null) | no |  |
+| `max_steps` (integer/null) | no |  |
+| `warmup` (number/null) | no |  |
+| `weight_decay` (number/null) | no |  |
+| `eval_every` (integer/null) | no |  |
+| `save_every` (integer/null) | no |  |
+| `seed` (integer/null) | no |  |
+| `target_modules` (array/null) | no | Last names of the layers to adapt (q_proj, v_proj...) or ['all']. |
+| `train_on` (string/null) | no |  |
+| `gradient_checkpointing` (boolean/null) | no |  |
+| `loss_by` (string/null) | no | token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers. |
+| `answer_share` (number/null) | no | With loss_by=example: share of the loss on the first token of the answer. |
+| `choices` (array/null) | no | Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve). |
+| `keep_best` (boolean/null) | no | Keep the adapter of the best evaluation instead of the last one. |
+| `eval_max_examples` (integer/null) | no | Most evaluation records used in each evaluation (200 by default). |
+| `base` (string) | yes | Base model to teach. |
+| `experiment` (string) | no |  |
+| `name` (string) | no |  |
+| `everything` (boolean) | no | Teach the validation part too, once the settings are chosen (no evaluation during the run). |
+| `with_reasons` (boolean) | no | Also teach the reason after the answer. |
+| `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
+
+## `reviews_score`
+
+Ask a system about the deliveries it has not seen: simple models, a model, a server. Puntuar entregas.
+
+Keeps the probability of changes it gives to each one. sample asks about a fixed subset (for a large model).
+Sinónimos: línea base, regresión logística, embeddings, adaptador, modelo grande, mezcla
+
+Annotations: idempotentHint, openWorldHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `what` (simple \| model \| server \| blend) | yes | simple: the models a trained one has to beat; model: a base or an adapter; server: any server with log-probabilities; blend: several of the measured ones as one. |
+| `experiment` (string) | no |  |
+| `model` (string) | no | model: artifact id or name of the adapter or base. |
+| `with_base` (boolean) | no | model: also ask the base without its adapter. |
+| `server` (object/null) | no | server: {url, model}. |
+| `embedding` (string) | no | simple: an embedding model, to measure the text as a vector too. |
+| `systems` (array) | no | blend: names of the systems. |
+| `sample` (integer) | no | Ask only about this many test deliveries, always the same ones; 0 = all. |
+| `name` (string) | no | Name in the table. |
+| `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
+
+## `reviews_report`
+
+Compare the systems with intervals, calibration and figures per repository. Comparar revisores.
+
+Measured by the evaluation module on the test part, with the threshold chosen on validation; says whether each one clearly beats the baseline.
+Sinónimos: acierto, precisión, cobertura, calibración, por repositorio, supera a la base
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `experiment` (string) | no |  |
+| `systems` (array) | no | Compare only these, on the deliveries they all answered. Without a list the table is kept. |
+| `baseline` (string) | no | System the others are compared with; the one of the numbers when empty. |
+| `precision` (number/null) | no | Choose the threshold on validation to reach this precision; best F1 when empty. |
+
+## `reviews_serve`
+
+Choose which system answers about new deliveries, or turn it off. Poner a trabajar el revisor.
+
+The hub asks it when a delivery arrives and leaves a note in the thread; it never blocks nor replaces the verdict.
+Sinónimos: encender, apagar, avisos de probable cambio, Hub
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `system` (string) | no | System of the last comparison that will answer. Empty with enabled=false: only turn it off. |
+| `experiment` (string) | no |  |
+| `enabled` (boolean) | no |  |
+
+## `reviews_predict`
+
+How likely a delivery is to come back with changes, and why. Prever la revisión de una entrega.
+
+Sinónimos: probable cambio, riesgo, antes de revisar, entrega nueva
+
+Annotations: readOnlyHint, idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `task` (integer) | yes | Task of the board. |
+| `revision` (integer) | no | Submission revision; the latest when 0. |
+
+## `reviews_forget`
+
+Delete what one system said (confirm=true). Quitar un sistema de la tabla.
+
+Sinónimos: borrar puntuaciones, limpiar experimento
+
+Annotations: destructiveHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `system` (string) | yes |  |
+| `experiment` (string) | no |  |
+| `confirm` (boolean) | no |  |
 
 ## `merge_check`
 
@@ -491,7 +663,7 @@ Annotations: readOnlyHint, idempotentHint.
 | Argument | Required | Description |
 |---|---|---|
 | `states` (array/null) | no | Any of queued, waiting_gpu, running, done, failed, cancelled, interrupted. |
-| `kind` (string) | no | One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate. |
+| `kind` (string) | no | One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score. |
 | `limit` (integer) | no |  |
 
 ## `job_get`

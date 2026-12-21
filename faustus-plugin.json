@@ -45,7 +45,9 @@
     "suit-library",
     "suit-decision",
     "speech-to-text-bench",
-    "logprobs"
+    "logprobs",
+    "review-forecast",
+    "binary-predictor-bench"
   ],
   "placeholders": [
     "PYGMALION_DIR",

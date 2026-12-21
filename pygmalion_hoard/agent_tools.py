@@ -175,6 +175,11 @@ class TrainOverrides(BaseModel):
     target_modules: Optional[list[str]] = Field(None, description="Last names of the layers to adapt (q_proj, v_proj...) or ['all'].")
     train_on: Optional[Literal["assistant", "last"]] = None
     gradient_checkpointing: Optional[bool] = None
+    loss_by: Optional[Literal["token", "example"]] = Field(None, description="token: every labelled token counts the same; example: every record counts the same (times its weight), for short answers.")
+    answer_share: Optional[float] = Field(None, ge=0, le=1, description="With loss_by=example: share of the loss on the first token of the answer.")
+    choices: Optional[list[str]] = Field(None, min_length=2, max_length=2, description="Two one-token answers, e.g. ['A','B']: evaluations also measure how well B is ranked (area under the ROC curve).")
+    keep_best: Optional[bool] = Field(None, description="Keep the adapter of the best evaluation instead of the last one.")
+    eval_max_examples: Optional[int] = Field(None, ge=1, le=100000, description="Most evaluation records used in each evaluation (200 by default).")
 
     def overrides(self) -> dict[str, Any]:
         return self.model_dump(exclude_none=True)
@@ -713,6 +718,116 @@ def run_capture_delete(svc: Services, a: CaptureDeleteArgs) -> dict[str, Any]:
     return svc.capture.delete(a.sessions, a.all)
 
 
+class ReviewsViewArgs(BaseModel):
+    experiment: str = Field("", max_length=80, description="Experiment name; the newest when empty.")
+    case: str = Field("", max_length=40, description="A delivery id (task and revision, e.g. '512r2'): its text, its answer and what every system said.")
+    system: str = Field("", max_length=80, description="List the deliveries sorted by what this system said.")
+    part: Literal["test", "valid", "train"] = "test"
+    only: Literal["", "changes", "approved"] = Field("", description="Only the deliveries that ended this way.")
+    cases: bool = Field(False, description="List deliveries even without a system.")
+    offset: int = Field(0, ge=0)
+    limit: int = Field(30, ge=1, le=200)
+
+
+class ReviewsBuildArgs(BaseModel):
+    name: str = Field("revisiones", max_length=60)
+    board: str = Field("", max_length=400, description="Path of the board's database; the setting reviews.board when empty. Opened read-only.")
+    repos: list[str] = Field(default_factory=list, description="Repositories the deliveries cite, or folders of repositories; the setting reviews.repos when empty.")
+    diffs: list[str] = Field(default_factory=list, description="Caches of changes already read on another computer (diffs.jsonl.gz).")
+    valid: float = Field(0.2, gt=0, lt=0.5, description="Share of the deliveries, before the test part, used to choose settings.")
+    test: float = Field(0.18, gt=0, lt=0.5, description="Share of the deliveries, the newest, measured once.")
+    chars: int = Field(9000, ge=1000, le=60000, description="Most characters of a delivery a model reads.")
+    skip_spaces: list[str] = Field(default_factory=list, description="Spaces of the board to leave out.")
+    wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
+
+
+class ReviewsTrainArgs(TrainOverrides):
+    base: str = Field(..., min_length=1, max_length=400, description="Base model to teach.")
+    experiment: str = Field("", max_length=80)
+    name: str = Field("", max_length=80)
+    everything: bool = Field(False, description="Teach the validation part too, once the settings are chosen (no evaluation during the run).")
+    with_reasons: bool = Field(True, description="Also teach the reason after the answer.")
+    wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
+
+
+class ReviewsScoreArgs(BaseModel):
+    what: Literal["simple", "model", "server", "blend"] = Field(..., description="simple: the models a trained one has to beat; model: a base or an adapter; server: any server with log-probabilities; blend: several of the measured ones as one.")
+    experiment: str = Field("", max_length=80)
+    model: str = Field("", max_length=400, description="model: artifact id or name of the adapter or base.")
+    with_base: bool = Field(False, description="model: also ask the base without its adapter.")
+    server: Optional[dict[str, Any]] = Field(None, description="server: {url, model}.")
+    embedding: str = Field("", max_length=400, description="simple: an embedding model, to measure the text as a vector too.")
+    systems: list[str] = Field(default_factory=list, description="blend: names of the systems.")
+    sample: int = Field(0, ge=0, le=5000, description="Ask only about this many test deliveries, always the same ones; 0 = all.")
+    name: str = Field("", max_length=80, description="Name in the table.")
+    wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
+
+
+class ReviewsReportArgs(BaseModel):
+    experiment: str = Field("", max_length=80)
+    systems: list[str] = Field(default_factory=list, description="Compare only these, on the deliveries they all answered. Without a list the table is kept.")
+    baseline: str = Field("", max_length=80, description="System the others are compared with; the one of the numbers when empty.")
+    precision: Optional[float] = Field(None, gt=0, lt=1, description="Choose the threshold on validation to reach this precision; best F1 when empty.")
+
+
+class ReviewsServeArgs(BaseModel):
+    system: str = Field("", max_length=80, description="System of the last comparison that will answer. Empty with enabled=false: only turn it off.")
+    experiment: str = Field("", max_length=80)
+    enabled: bool = True
+
+
+class ReviewsPredictArgs(BaseModel):
+    task: int = Field(..., ge=1, description="Task of the board.")
+    revision: int = Field(0, ge=0, description="Submission revision; the latest when 0.")
+
+
+class ReviewsForgetArgs(BaseModel):
+    system: str = Field(..., min_length=1, max_length=80)
+    experiment: str = Field("", max_length=80)
+    confirm: bool = False
+
+
+def run_reviews_view(svc: Services, a: ReviewsViewArgs) -> dict[str, Any]:
+    if a.case:
+        return svc.reviews.text(a.experiment, a.case)
+    if a.system or a.cases:
+        return svc.reviews.look(a.experiment, system=a.system, part=a.part, only=a.only, offset=a.offset, limit=a.limit)
+    if not svc.reviews.names():
+        return {"experiments": [], "serving": svc.reviewer.status()}
+    return {**svc.reviews.view(a.experiment), "serving": svc.reviewer.status()}
+
+
+def run_reviews_build(svc: Services, a: ReviewsBuildArgs) -> dict[str, Any]:
+    return _ops(svc).reviews_build(a.model_dump(exclude={"wait_s"}), a.wait_s)
+
+
+def run_reviews_train(svc: Services, a: ReviewsTrainArgs) -> dict[str, Any]:
+    own = {k: v for k, v in a.overrides().items() if k not in ("base", "experiment", "name", "everything", "with_reasons", "wait_s")}
+    return _ops(svc).reviews_train(a.experiment, a.base, a.name, everything=a.everything, with_reasons=a.with_reasons, overrides=own, wait_s=a.wait_s)
+
+
+def run_reviews_score(svc: Services, a: ReviewsScoreArgs) -> dict[str, Any]:
+    return _ops(svc).reviews_score(a.experiment, a.what, model=a.model, server=a.server, embedding=a.embedding, systems=a.systems, name=a.name, with_base=a.with_base,
+                                   sample=a.sample, wait_s=a.wait_s)
+
+
+def run_reviews_report(svc: Services, a: ReviewsReportArgs) -> dict[str, Any]:
+    return _ops(svc).reviews_report(a.experiment, a.systems or None, a.baseline, a.precision)
+
+
+def run_reviews_serve(svc: Services, a: ReviewsServeArgs) -> dict[str, Any]:
+    return svc.reviewer.choose(a.experiment, a.system, a.enabled)
+
+
+def run_reviews_predict(svc: Services, a: ReviewsPredictArgs) -> dict[str, Any]:
+    return svc.reviewer.predict(a.task, a.revision)
+
+
+def run_reviews_forget(svc: Services, a: ReviewsForgetArgs) -> dict[str, Any]:
+    _confirm(a.confirm, f"Deleting what {a.system} said")
+    return svc.reviews.forget(a.experiment, a.system)
+
+
 # ================================================================================ catalogue
 TOOLS: list[Tool] = [
     Tool("pygmalion_overview", _d("Studio at a glance: environment, GPUs, running jobs, latest artifacts. Resumen de Pygmalion.",
@@ -771,6 +886,29 @@ TOOLS: list[Tool] = [
     Tool("train_start", _d("Start a LoRA/QLoRA fine-tune (optionally the full recipe after it). Entrenar un modelo.",
                            "Queues a pipeline: train, then the steps in `after` (merge, convert, quantize, publish, evaluate). Waits for an allowed GPU lease.",
                            "ajustar, afinar, fine-tune, LoRA, QLoRA, enseñar mi estilo, receta completa"), TrainStartArgs, ann(False, idempotent=False), run_train_start),
+    Tool("reviews_view", _d("The reviewer: its experiment, what each system said and the table. Ver el revisor.",
+                            "A reviewer learned from the reviews of the family's board: which delivery will come back with changes. Also lists deliveries by score or shows one in full.",
+                            "revisor pequeño, entregas, veredictos, Ágora, aciertos, quién contesta"), ReviewsViewArgs, ann(True), run_reviews_view),
+    Tool("reviews_build", _d("Read the board's reviewed deliveries and cut them by date. Preparar los datos del revisor.",
+                             "Each delivery with its changes and its verdict; the review itself and anything dated after the delivery stay out of what a model reads. Oldest to learn, "
+                             "newest to measure, and no task in two parts.",
+                             "extraer entregas, revisiones, dataset del Ágora, experimento"), ReviewsBuildArgs, ann(False, idempotent=True), run_reviews_build),
+    Tool("reviews_train", _d("Teach a base model to foresee what the review will say, and why. Entrenar el revisor.",
+                             "Builds the dataset of the experiment and starts a LoRA run with the settings of a one-letter answer; any training parameter can be changed.",
+                             "ajuste fino del revisor, LoRA, clasificación, motivos"), ReviewsTrainArgs, ann(False, idempotent=False), run_reviews_train),
+    Tool("reviews_score", _d("Ask a system about the deliveries it has not seen: simple models, a model, a server. Puntuar entregas.",
+                             "Keeps the probability of changes it gives to each one. sample asks about a fixed subset (for a large model).",
+                             "línea base, regresión logística, embeddings, adaptador, modelo grande, mezcla"), ReviewsScoreArgs, ann(False, idempotent=True, open_world=True), run_reviews_score),
+    Tool("reviews_report", _d("Compare the systems with intervals, calibration and figures per repository. Comparar revisores.",
+                              "Measured by the evaluation module on the test part, with the threshold chosen on validation; says whether each one clearly beats the baseline.",
+                              "acierto, precisión, cobertura, calibración, por repositorio, supera a la base"), ReviewsReportArgs, ann(False, idempotent=True), run_reviews_report),
+    Tool("reviews_serve", _d("Choose which system answers about new deliveries, or turn it off. Poner a trabajar el revisor.",
+                             "The hub asks it when a delivery arrives and leaves a note in the thread; it never blocks nor replaces the verdict.",
+                             "encender, apagar, avisos de probable cambio, Hub"), ReviewsServeArgs, ann(False, idempotent=True), run_reviews_serve),
+    Tool("reviews_predict", _d("How likely a delivery is to come back with changes, and why. Prever la revisión de una entrega.",
+                               synonyms="probable cambio, riesgo, antes de revisar, entrega nueva"), ReviewsPredictArgs, ann(True), run_reviews_predict),
+    Tool("reviews_forget", _d("Delete what one system said (confirm=true). Quitar un sistema de la tabla.", synonyms="borrar puntuaciones, limpiar experimento"),
+         ReviewsForgetArgs, ann(False, destructive=True), run_reviews_forget),
     Tool("merge_check", _d("Check that models can be merged (same tensors, shapes, dtypes) before merging. Comprobar fusión.",
                            synonyms="compatibles, misma arquitectura, formas distintas"), MergeCheckArgs, ann(True), run_merge_check),
     Tool("merge_lora_start", _d("Fold a LoRA adapter into its base model (optionally the steps after it). Fusionar LoRA con la base.",
