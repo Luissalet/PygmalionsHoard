@@ -218,7 +218,7 @@ ERRORS: dict[str, tuple[str, str]] = {
     "vb_systems": ("The systems must be a list with 1 to {max} entries.", "Give each system a name and its scores by case id."),
     "vb_system_shape": ("System {n} has no name, repeats one or has no scores.", "Each system has name and scores, a probability per case id."),
     "vb_test_too_small": ("Too few test cases that every system scored, or all with the same answer.", "At least 10 cases of the test part, with both answers."),
-    "vb_no_run": ("No verdict comparison {id}.", "List them with verdict_list."),
+    "vd_no_run": ("No verdict comparison {id}.", "List them with verdict_list."),
     "lj_rubric_empty": ("The rubric has no questions.", "Give a list of questions, each with id, type, instructions and options."),
     "lj_too_many_questions": ("{n} questions is too many (the limit is {max}).", "Split the rubric into several runs."),
     "lj_question_shape": ("Question {n} is not an object.", "Each question has id, type, instructions and options."),

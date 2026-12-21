@@ -67,7 +67,7 @@ class VerdictBench:
     def _find(self, ref: str) -> dict[str, Any]:
         run = self.store.find_run(ref) if ref else next(iter(self.store.runs(source=SOURCE, limit=1)), None)
         if run is None or run.get("source") != SOURCE:
-            raise GaltonError("not_found", "vb_no_run", id=ref or "(latest)")
+            raise GaltonError("not_found", "vd_no_run", id=ref or "(latest)")
         return run
 
     @staticmethod
