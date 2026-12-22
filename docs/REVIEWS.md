@@ -34,8 +34,26 @@ Everything is kept in `<data>/reviews/`. The texts are private work: they never 
 
 `reviews_report` hands the answers to the evaluation module (`verdict_compare`). Calibration and threshold come from the validation part; the test part is measured once. It gives the area under the ROC curve, average precision, precision, recall, share of warnings, calibration and the figures per repository, with 95 % intervals that resample whole tasks, and the paired difference with the baseline. The ranking is also given without the routine approvals, which are easier to guess and say little about the work. A system beats the baseline only when the whole interval of that difference is on its side.
 
+## What was found on this family's board
+
+4,777 deliveries with a verdict, 26 % sent back; two thirds with their changes read. 2,965 to learn, 954 to choose, the newest 858 (243 sent back) to measure. «Ranks right» is the area under the ROC curve; 0.5 is chance.
+
+| System | Ranks right (95 %) | Without formalities | Against the numbers |
+| --- | --- | --- | --- |
+| Numbers | 0.744 [0.709, 0.776] | 0.723 | the baseline |
+| Numbers without the running rates | 0.643 [0.598, 0.686] | 0.643 | clearly worse |
+| Text as a vector (0.6 B embedding model) | 0.534 [0.498, 0.568] | 0.529 | clearly worse |
+| 3 B model as it comes, on 240 validation deliveries | 0.598 | | |
+| 3 B model trained on the text and the changes | 0.640 [0.600, 0.680] | 0.600 | −0.104 [−0.155, −0.051], clearly worse |
+| 3 B model trained with the record too, texts cut at 4,000 characters | 0.667 [0.632, 0.703] | 0.660 | −0.077 [−0.123, −0.031], clearly worse |
+| Numbers and the trained model as one | 0.758 [0.725, 0.789] | 0.724 | +0.014 [−0.008, +0.037], no clear difference |
+
+A trained model does not beat the numbers, so the numbers are what answers. They are more useful to sort than to warn: of the 30 % of deliveries they trust most, 8 % came back; of the 20 % they trust least, 56 %; the usual is 28 %. With a threshold chosen for 60 % precision they flag 6 % of the deliveries and are right on 65 % of them [50, 76], which is 14 % of the ones that came back.
+
+Why more training is unlikely to change it: two agents who reviewed the same delivery agreed 76 % of the times (104 deliveries, kappa 0.37), so the answers themselves are noisy; and most reasons to send one back speak of how it behaves or of something that stopped working, which is seen by running it and not in the author's message. What would help is evidence in the delivery itself (which suite ran, on which commit, with what result), verdicts with a reason chosen from a list, and a share of deliveries reviewed twice.
+
 ## Answering about new deliveries
 
-`reviews_serve` chooses a system of the last comparison. `reviews_predict` reads the delivery from the board with the same code that made the training records, so what it sees in use is what it saw when it was measured. The numbers answer on the CPU, without a model. A trained reviewer answers through a server that returns log-probabilities (`reviews.model_url`): merge the adapter, convert and quantize it, publish it as a llama.cpp server (`publish_llama`) and start it from the hub. The hub asks when a delivery arrives and, if it is flagged, leaves the note in the task's thread.
+`reviews_serve` chooses a system of the last comparison. `reviews_predict` reads the delivery from the board with the same code that made the training records, so what it sees in use is what it saw when it was measured. The numbers answer on the CPU, without a model: under two seconds and nothing to load. A trained reviewer answers through a server that returns log-probabilities (`reviews.model_url`): merge the adapter, convert and quantize it, publish it as a llama.cpp server (`publish_llama`) and start it from the hub. The hub asks when a delivery arrives and, if it is flagged, leaves the note in the task's thread.
 
 Every answer is kept in `<data>/reviews/answers.jsonl` and compared with the verdict that came afterwards (`in_use` in `reviews_view`). A delivery whose reviewer could read a note is marked `noted` when the reviews are read again: that verdict is not independent of the prediction.
