@@ -116,7 +116,7 @@ function ModelsMerge() {
         <Field label={t("models_to_merge")}>
           <select className="field" value="" onChange={(e) => add(e.target.value)}>
             <option value="">{t("add_model")}…</option>
-            {all.filter((a) => !models.some((m) => m.id === a.id)).map((a) => <option key={a.id} value={a.id}>{a.name} · {t(`kind_${a.kind}`)}, {bytes(a.size, lang)}</option>)}
+            {all.filter((a) => !models.some((m) => m.id === a.id)).map((a) => <option key={a.id} value={a.id}>{a.name} · {t(`kind_${a.kind}`)} · {bytes(a.size, lang)}</option>)}
           </select>
         </Field>
         {models.map((m) => (

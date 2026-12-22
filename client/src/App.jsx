@@ -15,8 +15,6 @@ import Cuantizar from "./pages/Cuantizar.jsx";
 import Contexto from "./pages/Contexto.jsx";
 import Linaje from "./pages/Linaje.jsx";
 import Captura from "./pages/Captura.jsx";
-import Revisor from "./pages/Revisor.jsx";
-import Herramientas from "./pages/Herramientas.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 
 export { useApp } from "./context.js";
@@ -32,8 +30,6 @@ const PAGES = [
   { path: "contexto", key: "nav_context", icon: ICONS.ruler, component: Contexto },
   { path: "linaje", key: "nav_lineage", icon: ICONS.tree, component: Linaje },
   { path: "captura", key: "nav_capture", icon: ICONS.record, component: Captura },
-  { path: "revisor", key: "nav_reviewer", icon: ICONS.check, component: Revisor },
-  { path: "herramientas", key: "nav_router", icon: ICONS.search, component: Herramientas },
   { path: "ajustes", key: "nav_settings", icon: ICONS.gear, component: Ajustes },
 ];
 
@@ -160,7 +156,14 @@ export default function App() {
     <AppContext.Provider value={value}>
       <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main").focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
       <div className="min-h-dvh md:grid md:grid-cols-[220px_minmax(0,1fr)]">
-        <aside className="h-panel sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:overflow-y-auto md:border-b-0 md:border-r">
+        <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:overflow-y-auto md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
+          <div className="flex items-center gap-3 px-4 py-3 md:py-4">
+            <img src="/training/icon-192.png" alt="" width="32" height="32" className="brand-icon rounded-lg" decoding="sync" />
+            <div>
+              <div>Pygmalion's Hoard</div>
+              <div className="brand-sub">{t("subtitle")}</div>
+            </div>
+          </div>
           <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto px-3 py-2 md:flex-col">
             {PAGES.map((p) => {
               const n = p.badge ? badges[p.badge] : 0;

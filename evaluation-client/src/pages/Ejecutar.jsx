@@ -106,7 +106,7 @@ function NewRun({ query, saved }) {
           {allSuites.map((s) => (
             <label key={s.id} className="flex items-start gap-2" style={{ cursor: "pointer" }}>
               <input type="checkbox" checked={suites.has(s.id)} onChange={() => toggle(suites, setSuites, s.id)} style={{ marginTop: 4 }} />
-              <span className="min-w-0 flex-1"><b>{s.name}</b> <span className="help">{t(`cat_${s.category}`)}, {t("n_cases", { n: s.cases })}</span></span>
+              <span className="min-w-0 flex-1"><b>{s.name}</b> <span className="help">{t(`cat_${s.category}`)} · {t("n_cases", { n: s.cases })}</span></span>
             </label>
           ))}
         </div>
@@ -129,7 +129,7 @@ function NewRun({ query, saved }) {
                   {m.not_served && <span className="help block" style={{ color: "var(--warn)" }}>{t("not_served_excluded", { reason: t.msg(m.not_served_reason) })}</span>}
                   {p && (
                     <span className="help block">
-                      {t.msg(p.where) || p.runs_on}{p.vram_mb ? ` · ${gb(p.vram_mb, lang)}` : p.ram_mb ? ` · ${gb(p.ram_mb, lang)} RAM` : ""}, {t("n_cases", { n: p.cases })}
+                      {t.msg(p.where) || p.runs_on}{p.vram_mb ? ` · ${gb(p.vram_mb, lang)}` : p.ram_mb ? ` · ${gb(p.ram_mb, lang)} RAM` : ""} · {t("n_cases", { n: p.cases })}
                       {p.warnings?.map((w, i) => <span key={i} className="block" style={{ color: "var(--warn)" }}>{t.msg(w)}</span>)}
                       {p.notes?.map((w, i) => <span key={i} className="block">{t.msg(w)}</span>)}
                     </span>
@@ -402,7 +402,7 @@ function RunDetail({ id, query }) {
       {run.error && <Failure m={run.error} className="banner banner-danger" />}
       <div className="panel space-y-2">
         <div className="flex flex-wrap items-center gap-3 help num">
-          <span>{run.progress.done}/{run.progress.total}, {num(run.progress.pct, 0, lang)} %</span>
+          <span>{run.progress.done}/{run.progress.total} · {num(run.progress.pct, 0, lang)} %</span>
           <span>{t("created")} {shortClock(run.created_ts, lang)}</span>
           {run.finished_ts && <span>{t("finished")} {shortClock(run.finished_ts, lang)}</span>}
           {run.suites.map((suite) => (
@@ -416,7 +416,7 @@ function RunDetail({ id, query }) {
           <div key={c.id} className="panel space-y-1.5">
             <div className="flex flex-wrap items-center gap-2"><b className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{c.name}</b>{c.device === "cpu" && <CpuBadge />}<StateChip state={c.state} /></div>
             <Progress done={c.done} total={c.total} />
-            <div className="help num">{c.done}/{c.total} · {t("passed")} {c.passed} · {t("res_error")} {c.errors}, {t("res_skip")} {c.skipped}{c.truncated > 0 ? ` · ${t("truncated_n", { n: c.truncated })}` : ""}</div>
+            <div className="help num">{c.done}/{c.total} · {t("passed")} {c.passed} · {t("res_error")} {c.errors} · {t("res_skip")} {c.skipped}{c.truncated > 0 ? ` · ${t("truncated_n", { n: c.truncated })}` : ""}</div>
             {c.runs_on && <div className="help">{t.msg(c.runs_on)}{c.vram_mb ? ` · ${gb(c.vram_mb, lang)}${c.vram_method ? ` (${c.vram_method})` : ""}` : ""}{c.load_ms != null ? ` · ${t("load")} ${num(c.load_ms / 1000, 1, lang)} s` : ""}</div>}
             {c.waiting_s != null && <div className="banner banner-warn">{t("waiting_server_now", { time: elapsed(c.waiting_s) })}</div>}
             {c.waiting_s == null && c.waited_s > 0 && <div className="help">{t("waited_server", { time: elapsed(c.waited_s) })}</div>}

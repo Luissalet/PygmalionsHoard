@@ -150,7 +150,7 @@ function Notes({ data }) {
           <div className="space-y-2">
             <Field label={t("tn_note_text")}><textarea className="field" rows={2} value={form.text} onChange={(e) => setForm({ ...form, text: e.target.value })} /></Field>
             <div className="grid gap-3 md:grid-cols-2">
-              <Field label={t("tn_duel")}><select className="field" value={form.duel} onChange={(e) => setForm({ ...form, duel: e.target.value })}><option value="">{t("tn_note_all")}</option>{data.duels.map((d) => <option key={d.id} value={d.id}>{d.id}, {d.rival}</option>)}</select></Field>
+              <Field label={t("tn_duel")}><select className="field" value={form.duel} onChange={(e) => setForm({ ...form, duel: e.target.value })}><option value="">{t("tn_note_all")}</option>{data.duels.map((d) => <option key={d.id} value={d.id}>{d.id} · {d.rival}</option>)}</select></Field>
               <Field label={t("tn_note_tasks")} hint={t("tn_note_tasks_hint")}><input className="field mono" value={form.tasks} onChange={(e) => setForm({ ...form, tasks: e.target.value })} /></Field>
             </div>
             <label className="flex items-start gap-2"><input type="checkbox" checked={form.exclude} onChange={() => setForm({ ...form, exclude: !form.exclude })} style={{ marginTop: 4 }} />{t("tn_note_exclude")}</label>
@@ -219,7 +219,7 @@ export default function Torneo() {
             <tbody>
               {data.duels.map((d) => (
                 <tr key={d.id}>
-                  <td><button type="button" className="btn-link" aria-expanded={pick === d.id} onClick={() => setPick(pick === d.id ? "" : d.id)}>{d.id}, {d.rival}</button><div className="help">{[d.label, Object.keys(d.builds.focus).join(" + ")].filter(Boolean).join(", ")}</div></td>
+                  <td><button type="button" className="btn-link" aria-expanded={pick === d.id} onClick={() => setPick(pick === d.id ? "" : d.id)}>{d.id} · {d.rival}</button><div className="help">{[d.label, Object.keys(d.builds.focus).join(" + ")].filter(Boolean).join(" · ")}</div></td>
                   <td><Chip className={OUTCOME_CHIP[d.outcome]}>{t(`tn_o_${d.outcome}`)}</Chip>{!d.complete && d.total.n > 0 && <div className="help num">{d.total.n}/{d.total.n + d.pending.focus + d.pending.rival}</div>}</td>
                   {d.benchmarks.map((b) => <Score key={b.benchmark} v={b} />)}
                   <Score v={d.total} />

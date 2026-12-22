@@ -296,8 +296,8 @@ function CaseTrace({ run, caseId, onClose }) {
           <div><div className="label">{t("rag_answer")}</div><div className="pre">{c.answer || "—"}</div></div>
           {c.answerable ? <div><div className="label">{t("rag_expected")}</div><div className="pre">{c.expected || "—"}</div></div> : <div className="help">{t("rag_unanswerable_help")}</div>}
           <div className="help">
-            {t("rag_faithfulness")}: <b>{share(c.faithfulness, lang)}</b> · {t("rag_coverage")}: <b>{share(c.coverage, lang)}</b>, {t("rag_abstained")}: <b>{c.abstained ? t("rag_yes") : t("rag_no")}</b>
-            {c.judge_mode ? <>, {t("rag_judged_by")}: {t(`rag_judge_mode_${c.judge_mode}`)}</> : null}
+            {t("rag_faithfulness")}: <b>{share(c.faithfulness, lang)}</b> · {t("rag_coverage")}: <b>{share(c.coverage, lang)}</b> · {t("rag_abstained")}: <b>{c.abstained ? t("rag_yes") : t("rag_no")}</b>
+            {c.judge_mode ? <> · {t("rag_judged_by")}: {t(`rag_judge_mode_${c.judge_mode}`)}</> : null}
           </div>
           {(c.references || []).length > 0 && <div><div className="label">{t("rag_references")}</div><Passages rows={c.references} empty="" /></div>}
           <div><div className="label">{t("rag_context")} ({(c.context || []).length})</div><Passages rows={c.context} empty={t("rag_nothing")} /></div>
@@ -323,12 +323,12 @@ function Attribution({ a }) {
             <div key={p} className="flex items-center gap-2">
               <span style={{ width: 150 }}>{t(`rag_piece_${p}`)}</span>
               <div style={{ flex: 1 }}><Progress done={a.by_piece[p]} total={a.failed} tone="bad" /></div>
-              <span className="num" style={{ width: 90, textAlign: "right" }}>{a.by_piece[p]}, {share(a.share[p], lang)}</span>
+              <span className="num" style={{ width: 90, textAlign: "right" }}>{a.by_piece[p]} · {share(a.share[p], lang)}</span>
             </div>
           ))}
           <div className="flex flex-wrap gap-1">{Object.entries(a.by_cause).map(([cause, n]) => <Chip key={cause}>{t(`rag_cause_${cause}`)}: {n}</Chip>)}</div>
           {Object.keys(a.generator_notes || {}).length > 0 && (
-            <div className="help">{t("rag_without_passage")}: {Object.entries(a.generator_notes).map(([note, n]) => `${t(`rag_note_${note}`)} ${n}`).join(", ")}</div>
+            <div className="help">{t("rag_without_passage")}: {Object.entries(a.generator_notes).map(([note, n]) => `${t(`rag_note_${note}`)} ${n}`).join(" · ")}</div>
           )}
         </>
       )}
@@ -407,7 +407,7 @@ function RunDetail({ id, onGone }) {
                 <tr><td>{t("rag_abstain_without")}</td><td className="num">{share(s.generation.abstention.without_passage.rate, lang)} <span className="help">({s.generation.abstention.without_passage.abstained}/{s.generation.abstention.without_passage.cases})</span></td></tr>
                 <tr><td>{t("rag_abstain_unanswerable")}</td><td className="num">{share(s.generation.abstention.unanswerable.rate, lang)} <span className="help">({s.generation.abstention.unanswerable.abstained}/{s.generation.abstention.unanswerable.cases})</span></td></tr>
               </tbody></table>
-              <div className="help">{t("rag_judged_by")}: {Object.entries(s.generation.judge_modes).map(([m, n]) => `${t(`rag_judge_mode_${m}`)} ${n}`).join(", ")}{s.generation.judge ? ` · ${s.generation.judge}` : ""}</div>
+              <div className="help">{t("rag_judged_by")}: {Object.entries(s.generation.judge_modes).map(([m, n]) => `${t(`rag_judge_mode_${m}`)} ${n}`).join(" · ")}{s.generation.judge ? ` · ${s.generation.judge}` : ""}</div>
             </div>
           </div>
         </>
@@ -447,7 +447,7 @@ function Compare({ runs }) {
   const pick = (value, onChange) => (
     <select className="field" value={value} onChange={(e) => onChange(e.target.value)} style={{ maxWidth: 380 }}>
       <option value="">—</option>
-      {done.map((r) => <option key={r.id} value={r.id}>{r.label}, {share(r.head.pass_rate, lang)}</option>)}
+      {done.map((r) => <option key={r.id} value={r.id}>{r.label} · {share(r.head.pass_rate, lang)}</option>)}
     </select>
   );
   if (done.length < 2) return <Empty>{t("rag_compare_need")}</Empty>;
@@ -467,7 +467,7 @@ function Compare({ runs }) {
               {data.sign_test_p !== null && <span className="help">p = {num(data.sign_test_p, 3, lang)}</span>}
             </div>
             {Object.keys(data.differs).length > 0 && (
-              <div className="help">{t("rag_differs")}: {Object.entries(data.differs).map(([k, v]) => `${k}: ${v.a ?? "—"} → ${v.b ?? "—"}`).join(", ")}</div>
+              <div className="help">{t("rag_differs")}: {Object.entries(data.differs).map(([k, v]) => `${k}: ${v.a ?? "—"} → ${v.b ?? "—"}`).join(" · ")}</div>
             )}
           </div>
           <div className="panel" style={{ overflowX: "auto" }}>

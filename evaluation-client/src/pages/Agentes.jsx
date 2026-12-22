@@ -108,7 +108,7 @@ function History() {
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/agentes/${c.id}`}>{c.label || c.name}</a><div className="help">{c.benchmarks.join(", ")}, {c.harnesses.length} {t("ab_harnesses_n")}</div></td>
+                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/agentes/${c.id}`}>{c.label || c.name}</a><div className="help">{c.benchmarks.join(", ")} · {c.harnesses.length} {t("ab_harnesses_n")}</div></td>
                   <td><StateChip state={c.state} /></td>
                   <td style={{ minWidth: 140 }}><div className="help num">{c.trials.verified}/{c.trials.expected}{c.trials.none ? ` · None ${c.trials.none}` : ""}</div><Progress done={c.trials.verified} total={c.trials.expected} /></td>
                   <td className="help" style={{ overflowWrap: "anywhere" }}>{c.model}</td>
@@ -150,7 +150,7 @@ function CellDetail({ campaign, bench, harness, onClose }) {
   return (
     <div className="panel space-y-3" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto">{bench}, {harness}</h2>
+        <h2 className="mr-auto">{bench} · {harness}</h2>
         <button type="button" className="btn btn-sm" onClick={onClose}><Icon d={ICONS.close} size={14} />{t("close")}</button>
       </div>
       <ErrorBox error={error} />

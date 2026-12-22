@@ -94,7 +94,7 @@ export function JobRow({ job, onCancel, onResume }) {
             <span className="num">{num(job.pct, 0, lang)} %</span>
             {p.step != null && p.total ? <span className="num">{p.step}/{p.total}</span> : null}
             {p.loss != null && <span>{t("loss")} <span className="num">{num(p.loss, 3, lang)}</span></span>}
-            {timing?.source === "measured" ? <span>{t("eta_measured")} {seconds(timing.eta_s)}, <span className="num">{num(timing.tokens_per_s, 0, lang)}</span> {t("tokens_per_s")}</span>
+            {timing?.source === "measured" ? <span>{t("eta_measured")} {seconds(timing.eta_s)} · <span className="num">{num(timing.tokens_per_s, 0, lang)}</span> {t("tokens_per_s")}</span>
               : timing?.source === "estimate" ? <span>{t("eta_estimated")} {seconds(timing.eta_s)}</span>
               : p.eta_s != null ? <span>{t("eta")} {seconds(p.eta_s)}</span> : null}
             {p.gpu_mem_mb ? <span>{mb(p.gpu_mem_mb, lang)}</span> : null}
@@ -114,7 +114,7 @@ export function ArtifactRow({ a, onOpen, compact = false }) {
   const { t, lang } = useApp();
   const open = onOpen ? () => onOpen(a) : undefined;
   return (
-    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1" tabIndex={0} data-hoard-thing={`hoard://pygmalion/model/${a.id}`} data-hoard-type="model" data-hoard-title={a.name}>
+    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1">
       <div className="min-w-0 flex-1 basis-56">
         {open ? <button type="button" className="btn-link text-left" style={{ overflowWrap: "anywhere" }} onClick={open}>{a.name}</button> : <span className="font-semibold">{a.name}</span>}
         <div className="help flex flex-wrap gap-x-3">
@@ -157,7 +157,7 @@ export function ArtifactSelect({ label, hint, value, onChange, kinds, empty, fil
     <Field label={label} hint={hint} className={className}>
       <select className="field" value={value || ""} onChange={(e) => onChange(e.target.value)} disabled={loading && !data}>
         <option value="">{empty ?? (items.length ? t("pick_one") : t("none_available"))}</option>
-        {items.map((a) => <option key={a.id} value={a.id}>{a.name}, {t(`kind_${a.kind}`)}{a.quant ? ` ${a.quant}` : ""}</option>)}
+        {items.map((a) => <option key={a.id} value={a.id}>{a.name} · {t(`kind_${a.kind}`)}{a.quant ? ` ${a.quant}` : ""}</option>)}
       </select>
     </Field>
   );
@@ -176,14 +176,14 @@ export function DatasetSelect({ value, onChange, n, onN, label, hint }) {
       <Field label={label || t("dataset")} hint={hint}>
         <select className="field" value={value || ""} onChange={(e) => { onChange(e.target.value); onN?.(""); }}>
           <option value="">{list.length ? t("pick_one") : t("none_available")}</option>
-          {list.map((d) => <option key={d.id} value={d.id}>{d.name}, {d.latest ? `${d.latest.usable} ${t("records_short")}` : ""}</option>)}
+          {list.map((d) => <option key={d.id} value={d.id}>{d.name} · {d.latest ? `${d.latest.usable} ${t("records_short")}` : ""}</option>)}
         </select>
       </Field>
       {onN && (
         <Field label={t("version")}>
           <select className="field" value={n ?? ""} onChange={(e) => onN(e.target.value)} disabled={!current}>
             <option value="">{t("latest")}</option>
-            {items.map((v) => <option key={v.id} value={v.n}>v{v.n}, {v.usable} {t("records_short")}</option>)}
+            {items.map((v) => <option key={v.id} value={v.n}>v{v.n} · {v.usable} {t("records_short")}</option>)}
           </select>
         </Field>
       )}
@@ -246,7 +246,7 @@ export function VramPanel({ plan }) {
             <tbody>
               {plan.fits.map((f) => (
                 <tr key={f.gpu}>
-                  <td>{f.gpu}, {f.name}</td>
+                  <td>{f.gpu} · {f.name}</td>
                   <td className="r num">{mb(f.free_mb, lang)}</td>
                   <td className="r num">{mb(f.total_mb, lang)}</td>
                   <td>{f.fits_free ? <Chip className="chip-ok">{t("yes")}</Chip> : f.fits_total ? <Chip className="chip-amber">{t("when_free")}</Chip> : <Chip className="chip-danger">{t("no")}</Chip>}</td>
@@ -260,7 +260,7 @@ export function VramPanel({ plan }) {
       {plan.time && (
         <div className="help space-y-1">
           <div>
-            {t("time_estimate")}: <b className="num">{seconds(plan.time.seconds)}</b> · {plan.steps?.total ?? "?"} {t("steps")} · <span className="num">{num(plan.time.tokens_per_s, 0, lang)}</span> {t("tokens_per_s")}: {t.msg(plan.time.note)}
+            {t("time_estimate")}: <b className="num">{seconds(plan.time.seconds)}</b> · {plan.steps?.total ?? "?"} {t("steps")} · <span className="num">{num(plan.time.tokens_per_s, 0, lang)}</span> {t("tokens_per_s")} · {t.msg(plan.time.note)}
           </div>
           {plan.time.formula ? <details><summary>{t("est_formula")}</summary><div className="formula mt-1">{t.msg(plan.time.formula)}</div></details> : null}
         </div>

@@ -1,7 +1,52 @@
 @import "tailwindcss";
 
+/* Fallback palette until the shared theme file carries this app (rose marble). */
+html[data-hoard-app="pygmalion"] {
+  --hoard-deep: #1d1417;
+  --hoard-sunken: #170f12;
+  --hoard-surface: #251a1e;
+  --hoard-elevated: #30232a;
+  --hoard-hover: #392b32;
+  --hoard-border: #44343b;
+  --hoard-border-hover: #6c5560;
+  --hoard-text: #f0e8eb;
+  --hoard-text-muted: #c1b6bb;
+  --hoard-text-dim: #a99ea3;
+  --hoard-accent: #c46a8a;
+  --hoard-accent-strong: #d083a0;
+  --hoard-accent-dim: #a0526f;
+  --hoard-accent-ink: #1b1014;
+  --hoard-accent-rgb: 196, 106, 138;
+  --hoard-accent-soft: rgba(196, 106, 138, 0.16);
+  --hoard-accent-line: rgba(196, 106, 138, 0.4);
+}
 
 
+/* Colours come from the shared Hoard theme (hoard-theme.css); names below are this app's own. */
+:root {
+  color-scheme: dark;
+  --accent: var(--hoard-accent);
+  --accent-strong: var(--hoard-accent);
+  --accent-deep: var(--hoard-accent-dim);
+  --accent-soft: var(--hoard-accent-soft);
+  --light: var(--hoard-text);
+  --bg: var(--hoard-deep);
+  --sidebar: var(--hoard-surface);
+  --surface: var(--hoard-surface);
+  --surface-2: var(--hoard-elevated);
+  --line: var(--hoard-border);
+  --ink: var(--hoard-text);
+  --muted: var(--hoard-text-muted);
+  --field: var(--hoard-sunken);
+  --ok: var(--hoard-success);
+  --warn: var(--hoard-warning);
+  --danger: var(--hoard-danger);
+  --info: var(--hoard-info);
+  --ok-bg: color-mix(in srgb, var(--hoard-success) 14%, transparent);
+  --warn-bg: color-mix(in srgb, var(--hoard-warning) 14%, transparent);
+  --danger-bg: color-mix(in srgb, var(--hoard-danger) 14%, transparent);
+  --info-bg: color-mix(in srgb, var(--hoard-info) 14%, transparent);
+}
 
 @layer base {
 html { background: var(--bg); }
@@ -95,7 +140,46 @@ details > summary { cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 }
 
+/* ---- Hoard family chrome (Writer's look): unlayered so it wins over Tailwind utilities ---- */
+body { font-family: var(--hoard-font-sans); }
+@media (min-width: 768px) {
+  #root > div.min-h-dvh { grid-template-columns: var(--hoard-sidebar-w) minmax(0, 1fr) !important; }
+}
+aside { background: var(--hoard-surface) !important; border-color: var(--hoard-border) !important; }
+aside > div:first-child { display: flex; align-items: center; gap: 12px; min-height: var(--hoard-header-h); padding: 0 14px !important; border-bottom: 1px solid var(--hoard-border); }
+aside > div:first-child img { width: 32px; height: 32px; border-radius: 8px; }
+aside > div:first-child > div { font-family: var(--hoard-font-serif); font-weight: 700; font-size: 15px; line-height: 1.2; white-space: nowrap; color: var(--hoard-accent); }
+.nav-link { min-height: 40px; padding: 0 12px; border-radius: var(--hoard-radius); font-size: 14px !important; font-weight: 500; color: var(--hoard-text-muted); }
+.nav-link:hover { background: var(--hoard-elevated); color: var(--hoard-text); }
+.nav-link[aria-current="page"] { background: var(--hoard-elevated); color: var(--hoard-text); font-weight: 500; }
+.nav-link[aria-current="page"] svg { color: var(--hoard-accent); }
+main h1 { font-family: var(--hoard-font-serif); font-weight: 700; font-size: 30px; line-height: 1.2; color: var(--hoard-text); }
+.btn { border-radius: var(--hoard-radius); background: transparent; border-color: var(--hoard-border); color: var(--hoard-text); }
+.btn:hover { background: var(--hoard-elevated); border-color: var(--hoard-border-hover); }
+.btn-primary, .btn-active { background: var(--hoard-accent); border-color: var(--hoard-accent); color: var(--hoard-accent-ink); font-weight: 600; }
+.btn-primary:hover, .btn-active:hover { background: var(--hoard-accent-strong); border-color: var(--hoard-accent-strong); }
+.btn-danger { background: transparent; border-color: var(--hoard-border); color: var(--hoard-danger); }
+.btn-danger:hover { background: var(--hoard-elevated); border-color: var(--hoard-danger); }
+.skip-link { background: var(--hoard-accent); color: var(--hoard-accent-ink); }
+.field { border-radius: var(--hoard-radius); background: var(--hoard-surface); border-color: var(--hoard-border); color: var(--hoard-text); }
+.field::placeholder { color: var(--hoard-text-dim); }
+.field:focus { border-color: var(--hoard-accent); outline: none; }
+.panel, .card, .theme-card, .block-card { border-color: var(--hoard-border); border-radius: var(--hoard-radius-lg); }
+.card:hover, a.card:hover, .theme-card:hover { border-color: var(--hoard-border-hover); }
+.chip { border-radius: var(--hoard-radius-sm); background: var(--hoard-elevated); color: var(--hoard-text-muted); font-size: 11px; }
+.chip-amber { background: color-mix(in srgb, var(--hoard-warning) 16%, transparent); color: var(--hoard-warning); }
+.chip-ok { background: color-mix(in srgb, var(--hoard-success) 16%, transparent); color: var(--hoard-success); }
+.chip-danger { background: color-mix(in srgb, var(--hoard-danger) 16%, transparent); color: var(--hoard-danger); }
+.chip-accent { background: var(--hoard-accent-soft); color: var(--hoard-accent); }
+table.grid th { color: var(--hoard-text-dim); font-size: 12px; }
+table.grid td { border-bottom-color: var(--hoard-border); }
+.tab[aria-selected="true"] { background: var(--hoard-surface); border-color: var(--hoard-border); border-bottom-color: var(--hoard-deep); color: var(--hoard-text); }
+.toast { background: var(--hoard-elevated); border-color: var(--hoard-border); box-shadow: var(--hoard-shadow); }
+
 /* ---- Pygmalion: tuning studio ---- */
+aside > div:first-child { align-items: center; }
+aside .brand-icon { width: 32px; height: 32px; flex: none; display: block; object-fit: contain; }
+aside .brand-sub { font-family: var(--hoard-font-sans); font-weight: 400; font-size: 11px; color: var(--hoard-text-dim); white-space: normal; margin-top: 1px; }
 .bar { height: 8px; border-radius: 999px; background: var(--hoard-sunken); border: 1px solid var(--hoard-border); overflow: hidden; }
 .bar > i { display: block; height: 100%; background: var(--hoard-accent); transition: width 0.3s; }
 .bar.bar-warn > i { background: var(--hoard-warning); }
@@ -126,21 +210,6 @@ details > summary { cursor: pointer; }
 .chart .line-train { stroke: var(--hoard-accent); fill: none; stroke-width: 1.8; }
 .chart .line-eval { stroke: var(--hoard-info); fill: none; stroke-width: 1.8; stroke-dasharray: 4 3; }
 .hist-bar { fill: var(--hoard-accent); opacity: 0.85; }
-.rv-scroll { overflow-x: auto; }
-.rv-table caption { text-align: left; font-weight: 600; font-size: 12.5px; padding: 0 8px 6px; color: var(--hoard-text); }
-.rv-table td { vertical-align: middle; padding-block: 4px; }
-.rv-table tr[aria-selected="true"] td { background: var(--hoard-accent-soft); }
-.rv-table .rv-wide { width: 180px; min-width: 110px; }
-.rv-table .rv-title { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.rv-actions .btn + .btn { margin-left: 6px; }
-.rv-link { background: none; border: 0; padding: 0; margin-right: 8px; font: inherit; color: var(--hoard-text); cursor: pointer; text-align: left; }
-.rv-link:hover { text-decoration: underline; }
-.rv-span { display: block; width: 100%; height: 14px; }
-.rv-track { stroke: var(--hoard-border); stroke-width: 1; }
-.rv-interval { stroke: var(--hoard-text-dim); stroke-width: 3; }
-.rv-mark { stroke: var(--hoard-text-muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
-.rv-value { fill: var(--hoard-text); }
-.rv-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }
 .kv { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; }
 .kv dt { color: var(--hoard-text-dim); font-size: 12px; }
 .kv dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
@@ -154,4 +223,4 @@ details > summary { cursor: pointer; }
 .verdict-better { color: var(--hoard-success); }
 .verdict-worse { color: var(--hoard-danger); }
 main { overflow-x: clip; }
-@media (max-width: 767px) { .drawer { padding: 12px; width: 100vw; } }
+@media (max-width: 767px) { main h1 { font-size: 24px; } .drawer { padding: 12px; } }

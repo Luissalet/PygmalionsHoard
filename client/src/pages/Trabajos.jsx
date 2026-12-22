@@ -40,10 +40,6 @@ function JobDetail({ id }) {
     run("c", async () => { await api.call("job_cancel", { job: job.id }); notify(t("cancel_requested")); changed(); reload(); });
   };
   const resume = () => run("r", async () => { await api.call("job_resume", { job: job.id }); notify(t("resumed")); changed(); reload(); });
-  const finish = async () => {
-    if (!(await confirm({ title: t("finish_now"), message: t("finish_now_msg"), confirmLabel: t("finish_now"), danger: false }))) return;
-    run("f", async () => { await api.call("job_finish", { job: job.id }); notify(t("finish_asked")); changed(); reload(); });
-  };
   const remove = async () => {
     if (!(await confirm({ title: t("delete_job"), message: t("delete_job_msg") }))) return;
     run("d", async () => { await api.call("job_delete", { job: job.id, confirm: true }); notify(t("deleted")); changed(); window.location.hash = "#/trabajos"; });
@@ -59,7 +55,6 @@ function JobDetail({ id }) {
         <StateChip state={job.state} />
         <div className="ml-auto flex flex-wrap gap-2">
           {ACTIVE.includes(job.state) && <Busy className="btn btn-sm" busy={busy.c} onClick={cancel}><Icon d={ICONS.stop} size={12} />{t("cancel_job")}</Busy>}
-          {job.kind === "train" && p.step > 0 && (job.state === "running" || job.resumable) && <Busy className="btn btn-sm" busy={busy.f} onClick={finish}><Icon d={ICONS.check} size={12} />{t("finish_now")}</Busy>}
           {job.resumable && <Busy className="btn btn-sm btn-primary" busy={busy.r} onClick={resume}><Icon d={ICONS.play} size={12} />{t("resume")}</Busy>}
           {!ACTIVE.includes(job.state) && <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove}><Icon d={ICONS.trash} size={12} />{t("delete")}</Busy>}
         </div>
@@ -110,8 +105,8 @@ function JobDetail({ id }) {
               <React.Fragment key={s.id || `planned-${s.step}`}>
                 {i > 0 && <Icon d={ICONS.chevron} size={13} />}
                 {s.id
-                  ? <a href={`#/trabajos/${s.id}`} className={`chip ${s.id === job.id ? "chip-accent" : JOB_STATE_CLASS[s.state] || ""}`} style={{ textDecoration: "none" }}>{jobTitle(t, s)}, {t(`state_${s.state}`)}</a>
-                  : <span className="chip" style={{ opacity: 0.7 }}>{jobTitle(t, s)}, {t(`state_${s.state}`)}</span>}
+                  ? <a href={`#/trabajos/${s.id}`} className={`chip ${s.id === job.id ? "chip-accent" : JOB_STATE_CLASS[s.state] || ""}`} style={{ textDecoration: "none" }}>{jobTitle(t, s)} · {t(`state_${s.state}`)}</a>
+                  : <span className="chip" style={{ opacity: 0.7 }}>{jobTitle(t, s)} · {t(`state_${s.state}`)}</span>}
               </React.Fragment>
             ))}
           </div>
@@ -175,7 +170,7 @@ export default function Trabajos({ param }) {
       <ErrorBox error={error} />
       {data?.scheduler && (
         <div className="help">
-          {Object.entries(data.scheduler.lanes || {}).map(([lane, s]) => <span key={lane} className="mr-4">{t(`lane_${lane}`)}: {s.current ? t("busy") : t("idle")}, {t("sched_queue", { n: s.queued })}</span>)}
+          {Object.entries(data.scheduler.lanes || {}).map(([lane, s]) => <span key={lane} className="mr-4">{t(`lane_${lane}`)}: {s.current ? t("busy") : t("idle")} · {t("sched_queue", { n: s.queued })}</span>)}
         </div>
       )}
       <Section id="queue" title={t("queue")} count={active.length}>

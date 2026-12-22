@@ -1,7 +1,12 @@
-.shell-bar { position: sticky; top: 0; z-index: 30; display: flex; align-items: center; height: 40px; padding: 0 10px; background: var(--hoard-base); }
-.shell-brand { display: inline-flex; align-items: center; gap: 8px; color: var(--hoard-tinta); text-decoration: none; } .shell-brand .h-canal { background: oklch(.74 .08 20); }
-.shell-bar nav { display: flex; gap: 2px; margin-left: 14px; }
-.shell-bar nav a { display: inline-flex; align-items: center; height: 28px; padding: 0 10px; border-radius: var(--hoard-r2); color: var(--hoard-tinta-2); text-decoration: none; font-weight: 500; }
-.shell-bar nav a:hover { background: var(--hoard-pasar); color: var(--hoard-tinta); } .shell-bar nav a[aria-current] { background: var(--hoard-elegido); color: var(--hoard-tinta); } .shell-bar nav a[aria-disabled="true"] { color: var(--hoard-tinta-off); }
-html:lang(en) .shell-bar [lang="es"], html:not(:lang(en)) .shell-bar [lang="en"] { display: none; }
-@media (max-width: 767px) { .shell-bar { height: 48px; } .shell-bar nav { margin-left: auto; } .shell-bar nav a { height: 40px; padding: 0 8px; } }
+@font-face { font-family: Cinzel; src: url('/static/fonts/Cinzel.ttf') format('truetype'); font-weight: 400 900; font-display: swap; }
+@font-face { font-family: 'Source Sans 3'; src: url('/static/fonts/SourceSans3.woff2') format('woff2'); font-weight: 200 900; font-display: swap; }
+.fusion-bar { min-height: 46px; display: flex; align-items: center; gap: 24px; padding: 6px 22px; background: var(--hoard-sunken); border-bottom: 1px solid var(--hoard-border); font: 14px/1.4 var(--hoard-font-sans); color: var(--hoard-text-muted); }
+.fusion-bar a { display: inline-flex; align-items: center; gap: 10px; color: var(--hoard-accent); text-decoration: none; text-underline-offset: 4px; }
+.fusion-bar a:first-child { font: 600 14px/1.4 var(--hoard-font-serif); }
+.fusion-bar img { border-radius: 5px; }
+.fusion-bar a:hover { text-decoration: underline; }
+.fusion-bar .fusion-functions { margin-left: auto; font-weight: 600; }
+html:lang(en) .fusion-bar [lang="es"],
+html:not(:lang(en)) .fusion-bar [lang="en"] { display: none; }
+.fusion-bar a:focus-visible { outline: 2px solid var(--hoard-accent); outline-offset: 3px; }
+@media (max-width: 550px) { .fusion-bar { gap: 12px; padding: 6px 12px; font-size: 12px; } .fusion-bar > span { display: none; } .fusion-bar a:first-child { font-size: 12px; } }

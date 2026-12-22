@@ -95,7 +95,7 @@ export default function Cuantizar({ query }) {
             {QUANT_TYPES.map((q) => (
               <label key={q.id} className={`panel panel-tight check pick`} aria-pressed={types.includes(q.id)} style={{ display: "flex" }}>
                 <input type="checkbox" checked={types.includes(q.id)} onChange={() => toggle(q.id)} />
-                <span className="min-w-0 flex-1"><b>{q.id}</b>{q.imatrix ? " *" : ""}<span className="help block">{q.bits} bpw: ≈ {estimate(q.bits)}</span></span>
+                <span className="min-w-0 flex-1"><b>{q.id}</b>{q.imatrix ? " *" : ""}<span className="help block">{q.bits} bpw · ≈ {estimate(q.bits)}</span></span>
               </label>
             ))}
           </div>

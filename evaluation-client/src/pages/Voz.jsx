@@ -155,7 +155,7 @@ export default function Voz({ param }) {
       <Section title={t("sb_runs")} count={runs.data?.count}>
         {!runs.data?.runs?.length ? <Empty>{t("sb_none")}</Empty> : (
           <div className="panel"><div className="flex flex-wrap gap-2">
-            {runs.data.runs.map((r) => <button key={r.id} type="button" className={`btn btn-sm ${selected === r.id ? "btn-primary" : ""}`} onClick={() => setSelected(r.id)}>{r.name} · {r.state}, <Rel ts={r.created} /></button>)}
+            {runs.data.runs.map((r) => <button key={r.id} type="button" className={`btn btn-sm ${selected === r.id ? "btn-primary" : ""}`} onClick={() => setSelected(r.id)}>{r.name} · {r.state} · <Rel ts={r.created} /></button>)}
           </div></div>
         )}
       </Section>

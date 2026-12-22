@@ -276,7 +276,7 @@ function CellDetail({ matrix, model, harness, onClose }) {
   return (
     <div className="panel space-y-3" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{model.name}, {harness}</h2>
+        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{model.name} · {harness}</h2>
         <button type="button" className="btn btn-sm" onClick={onClose}><Icon d={ICONS.close} size={14} />{t("close")}</button>
       </div>
       <ErrorBox error={error} />
@@ -284,7 +284,7 @@ function CellDetail({ matrix, model, harness, onClose }) {
       {s && (
         <>
           <div className="kpis">
-            <div className="kpi"><b>{pct(s.pass_at_1, 0, lang)}</b><span>pass@1, n={s.valid}</span></div>
+            <div className="kpi"><b>{pct(s.pass_at_1, 0, lang)}</b><span>pass@1 · n={s.valid}</span></div>
             {s.pass_at_k != null && <div className="kpi"><b>{pct(s.pass_at_k, 0, lang)}</b><span>pass@k</span></div>}
             {s.pass_hat_k != null && <div className="kpi"><b>{pct(s.pass_hat_k, 0, lang)}</b><span>pass^k</span></div>}
             <div className="kpi"><b>{pct(s.format_fail_rate, 0, lang)}</b><span>{t("hb_format_failures")}</span></div>
@@ -298,7 +298,7 @@ function CellDetail({ matrix, model, harness, onClose }) {
             {s.lang && <div className="kpi"><b>{pct(s.empty_search_rate, 0, lang)}</b><span>{t("hb_empty_searches")}</span></div>}
             {s.lang && <div className="kpi"><b>{pct(s.arg_mismatch_rate, 0, lang)}</b><span>{t("hb_arg_mismatch")}</span></div>}
           </div>
-          {s.none_n > 0 && <div className="banner banner-warn">{t("hb_none_explain", { n: s.none_n })}{Object.keys(s.none_reasons || {}).length > 0 && <span className="help block">{Object.entries(s.none_reasons).map(([why, n]) => `${n} × ${why}`).join(", ")}</span>}</div>}
+          {s.none_n > 0 && <div className="banner banner-warn">{t("hb_none_explain", { n: s.none_n })}{Object.keys(s.none_reasons || {}).length > 0 && <span className="help block">{Object.entries(s.none_reasons).map(([why, n]) => `${n} × ${why}`).join(" · ")}</span>}</div>}
           <div className="panel scroll-x" style={{ padding: 0 }}>
             <table className="tbl">
               <thead><tr><th>{t("case")}</th><th>{t("kind")}</th><th>{t("status")}</th><th className="r">{t("hb_format_failures")}</th><th className="r">{t("hb_extra_calls")}</th><th className="r">{t("hb_turns")}</th>{data.lang && <th className="r">{t("hb_empty_short")}</th>}</tr></thead>
@@ -420,7 +420,7 @@ function MatrixDetail({ id }) {
       <ErrorBox error={error} />
       {m.error && <Failure m={m.error} />}
       <div className="panel space-y-2">
-        <div className="flex flex-wrap items-center gap-3 help num"><span>{m.done}/{m.total}, {num(m.total ? (100 * m.done) / m.total : 0, 0, lang)} %</span><span>k={m.k}</span><span>{t("hb_caps", { turns: m.settings.max_turns, tokens: m.settings.max_tokens, temp: m.settings.temperature })}</span></div>
+        <div className="flex flex-wrap items-center gap-3 help num"><span>{m.done}/{m.total} · {num(m.total ? (100 * m.done) / m.total : 0, 0, lang)} %</span><span>k={m.k}</span><span>{t("hb_caps", { turns: m.settings.max_turns, tokens: m.settings.max_tokens, temp: m.settings.temperature })}</span></div>
         <Progress done={m.done} total={m.total} tone={m.state === "failed" ? "bad" : m.state === "done" ? "ok" : undefined} />
       </div>
       {m.models.some((x) => x.error || x.state === "running" || (x.warnings || []).length) && (
@@ -439,7 +439,7 @@ function MatrixDetail({ id }) {
 
       {data.trials > 0 && (
         <div className="panel space-y-2" aria-live="polite">
-          <h2>{t("hb_conclusion")}{active ? <span className="help">, {t("hb_so_far")}</span> : null}</h2>
+          <h2>{t("hb_conclusion")}{active ? <span className="help"> · {t("hb_so_far")}</span> : null}</h2>
           <p>{conclusion.summary[lang]}</p>
           {Object.keys(conclusion.best_harness_by_model).length > 0 && (
             <div className="flex flex-wrap gap-2">{Object.entries(conclusion.best_harness_by_model).map(([name, h]) => <Chip key={name} className="chip-accent">{t("hb_best", { model: name, harness: h })}</Chip>)}</div>

@@ -3,7 +3,6 @@ import { createRoot } from "react-dom/client";
 import App from "./App.jsx";
 import "./hoard-theme.css";
 import "./index.css";
-import "../../client/src/look.css";
 import { installCopilot } from "./copilot-context.js";
 
 installCopilot();           // window.hoardCopilot for the shared assistant panel: context() and onTurnEnd()

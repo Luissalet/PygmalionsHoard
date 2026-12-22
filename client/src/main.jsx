@@ -4,7 +4,6 @@ import App from "./App.jsx";
 import "./hoard-copilot.js";
 import "./hoard-theme.css";
 import "./index.css";
-import "./look.css";
 
 createRoot(document.getElementById("root")).render(
   <React.StrictMode>

@@ -179,9 +179,9 @@ function Detail({ id, onClose, onChanged }) {
             <span className="ml-auto flex items-center gap-2"><span className="help">{t("enabled")}</span><Switch checked={m.enabled} onChange={toggle} label={t("enabled")} /></span>
           </div>
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-            <dt className="help">{t("kind")}</dt><dd>{m.kind}, {m.provider}</dd>
+            <dt className="help">{t("kind")}</dt><dd>{m.kind} · {m.provider}</dd>
             <dt className="help">{t("family")}</dt><dd>{m.family || "—"}</dd>
-            <dt className="help">{t("params")}</dt><dd>{m.params_b ? `${num(m.params_b, 1, lang)} B` : "—"}, {m.quant || "—"}</dd>
+            <dt className="help">{t("params")}</dt><dd>{m.params_b ? `${num(m.params_b, 1, lang)} B` : "—"} · {m.quant || "—"}</dd>
             <dt className="help">{t("context")}</dt><dd>{m.context ? num(m.context, 0, lang) : "—"}</dd>
             <dt className="help">{t("memory")}</dt><dd><MemoryChip model={m} /></dd>
             {m.size_bytes ? (<><dt className="help">{t("file_size")}</dt><dd>{fileSize(m.size_bytes)}</dd></>) : null}
@@ -203,7 +203,7 @@ function Detail({ id, onClose, onChanged }) {
             <Section title={t("results")}>
               <div className="flex flex-wrap items-center gap-3"><Score value={data.scores.score} ci={data.scores.ci} n={data.scores.n} /> <a className="btn-link" href={`#/clasificacion`}>{t("nav_board")}</a></div>
               <div className="flex flex-wrap gap-2">
-                {Object.entries(data.scores.by_category || {}).map(([k, v]) => <Chip key={k}>{t(`cat_${k}`)} {num(v.score, 2, lang)}, {v.n}</Chip>)}
+                {Object.entries(data.scores.by_category || {}).map(([k, v]) => <Chip key={k}>{t(`cat_${k}`)} {num(v.score, 2, lang)} · {v.n}</Chip>)}
               </div>
             </Section>
           )}
@@ -291,7 +291,7 @@ export default function Modelos({ param }) {
                   <td>{m.vision ? <Chip className="chip-info">{t("vision")}</Chip> : "—"}</td>
                   <td className="trunc" style={{ maxWidth: 170 }} title={m.url || m.path}>{whereText(m, t)}</td>
                   <td><StateChips m={m} /></td>
-                  <td>{m.measured_n ? <span className="num">{m.measured_n}, <Rel ts={m.last_measured_ts} /></span> : "—"}</td>
+                  <td>{m.measured_n ? <span className="num">{m.measured_n} · <Rel ts={m.last_measured_ts} /></span> : "—"}</td>
                   <td><Switch checked={m.enabled} disabled={busy[`t${m.id}`]} onChange={(v) => toggle(m, v)} label={`${t("enabled")}: ${m.name}`} /></td>
                 </tr>
               ))}

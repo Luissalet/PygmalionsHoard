@@ -21,7 +21,7 @@ export function EnvReport({ report }) {
         {trainer.disk && <Chip>{t("free_disk")}: {trainer.disk.free_gb} GB</Chip>}
       </div>
       {trainer.torch?.devices?.length > 0 && (
-        <div className="help">{trainer.torch.devices.map((d) => `${d.index}: ${d.name || "?"} (${d.total_mb ? mb(d.total_mb) : "?"})`).join(", ")}</div>
+        <div className="help">{trainer.torch.devices.map((d) => `${d.index}: ${d.name || "?"} (${d.total_mb ? mb(d.total_mb) : "?"})`).join(" · ")}</div>
       )}
       {Object.keys(libs).length > 0 && (
         <div className="flex flex-wrap gap-1.5">

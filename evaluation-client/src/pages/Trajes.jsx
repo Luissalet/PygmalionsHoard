@@ -68,7 +68,7 @@ function Library({ onOpen, onEvaluate, version }) {
                 <b>{s.name}</b> <span className="help mono">{s.slug}</span>
                 {s.objective ? <div className="help">{s.objective}</div> : null}
               </div>
-              {s.in_darwin ? <Chip title={(s.missing || []).concat(s.unproven || []).join(", ")}>{t(`suit_lib_status_${s.status}`)}</Chip> : <Chip className="chip-amber">{t("suit_lib_local")}</Chip>}
+              {s.in_darwin ? <Chip title={(s.missing || []).concat(s.unproven || []).join(" · ")}>{t(`suit_lib_status_${s.status}`)}</Chip> : <Chip className="chip-amber">{t("suit_lib_local")}</Chip>}
               {last ? <Chip className={DEC_CHIP[dec]} title={last.name}>{decLabel(t, "candidate_vs_current", dec)}</Chip> : <Chip>{t("suit_lib_unevaluated")}</Chip>}
               {last ? <button type="button" className="btn" onClick={() => onOpen(last.id)}>{t("suit_lib_open", { n: s.evaluations.length })}</button> : null}
               <button type="button" className="btn btn-primary" onClick={() => onEvaluate(s.slug)}><Icon d={ICONS.plus} size={14} />{t("suit_lib_evaluate")}</button>
@@ -93,7 +93,7 @@ function CheckChanges({ result }) {
         <p className="help">{t("suit_check_scope")}</p>
         {changes.map(({ case: id, check, lost, gained }) => (
           <div className="flex flex-wrap gap-2 items-center break-all" key={JSON.stringify([id, check])}>
-            <strong>{id}, {check}</strong>
+            <strong>{id} · {check}</strong>
             {lost.length > 0 && <span><Chip className="chip-danger">{t("suit_check_lost")}</Chip> {t("suit_check_runs")} {lost.join(", ")}</span>}
             {gained.length > 0 && <span><Chip className="chip-ok">{t("suit_check_gained")}</Chip> {t("suit_check_runs")} {gained.join(", ")}</span>}
           </div>
@@ -123,7 +123,7 @@ function Score({ score }) {
                 return (
                   <tr key={arm}>
                     <td><b>{t(`suit_arm_${arm}`)}</b></td>
-                    <td>{a.cases}{a.pending ? <span className="help"> +{a.pending} {t("suit_pending")}</span> : null}{a.missing ? <span className="help">, {a.missing} {t("suit_missing")}</span> : null}</td>
+                    <td>{a.cases}{a.pending ? <span className="help"> +{a.pending} {t("suit_pending")}</span> : null}{a.missing ? <span className="help"> · {a.missing} {t("suit_missing")}</span> : null}</td>
                     <td>{a.success_rate == null ? "—" : <>{pct(a.success_rate, 0, lang)} <span className="help">[{pct(a.success_ci95[0], 0, lang)}–{pct(a.success_ci95[1], 0, lang)}]</span></>}</td>
                     <td>{mean(a.time_s, lang)}</td><td>{mean(a.correction_minutes, lang)}</td><td>{mean(a.defects, lang)}</td><td>{mean(a.tokens, lang, 0)}</td>
                   </tr>
@@ -267,7 +267,7 @@ export default function Trajes({ param }) {
           {rows.map((r) => (
             <button key={r.id} type="button" className="panel" onClick={() => setSel(r.id)} style={{ textAlign: "left", width: "100%", outline: sel === r.id ? "2px solid var(--accent)" : "none" }}>
               <b>{r.name}</b> <span className="help mono">{r.suit}</span>
-              <span className="help">, {t("suit_scored", { n: r.cases_scored, total: r.cases })}</span>
+              <span className="help"> · {t("suit_scored", { n: r.cases_scored, total: r.cases })}</span>
               {r.excluded.length ? <Chip className="chip-amber">{t("suit_excluded")}: {r.excluded.join(", ")}</Chip> : null}
               {r.decisions ? <Chip className={DEC_CHIP[r.decisions.candidate_vs_current]}>{decLabel(t, "candidate_vs_current", r.decisions.candidate_vs_current)}</Chip> : null}
               {r.exported?.delivered ? <Chip className="chip-ok">{t("suit_exported_api")}</Chip> : r.exported?.file ? <Chip className="chip-amber">{t("suit_exported_file")}</Chip> : null}

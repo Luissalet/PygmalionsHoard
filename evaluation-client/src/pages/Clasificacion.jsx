@@ -57,13 +57,13 @@ function Leaderboard({ suites }) {
                   <td className="r num"><b>{r.rank ?? "—"}</b></td>
                   <td style={{ overflowWrap: "anywhere", minWidth: 170 }}>
                     <b>{r.name}</b>
-                    <div className="help">{[r.family, r.params_b ? `${num(r.params_b, 1, lang)} B` : "", r.quant].filter(Boolean).join(", ")}</div>
+                    <div className="help">{[r.family, r.params_b ? `${num(r.params_b, 1, lang)} B` : "", r.quant].filter(Boolean).join(" · ")}</div>
                     {r.stale && <Chip className="chip-danger">{t("stale_model")}</Chip>}
                     {Object.keys(r.constraints || {}).length > 0 && (
                       <div className="mt-1 inline-flex flex-wrap gap-1" title={t("cst_hint")}>
                         {Object.entries(r.constraints).map(([k, v]) => (
                           <Chip key={k} className={v.pass_rate == null ? "chip-amber" : v.pass_rate < 0.5 ? "chip-danger" : ""} title={`${t("cst_title")}: n=${v.n}${v.unjudged ? ` · ${t("judge_pending_n", { n: v.unjudged })}` : ""}`}>
-                            {t(`cst_${k}`)} {v.pass_rate == null ? "—" : pct(v.pass_rate, 0, lang)}{v.unjudged > 0 && <>, {t("judge_pending_n", { n: v.unjudged })}</>}
+                            {t(`cst_${k}`)} {v.pass_rate == null ? "—" : pct(v.pass_rate, 0, lang)}{v.unjudged > 0 && <> · {t("judge_pending_n", { n: v.unjudged })}</>}
                           </Chip>
                         ))}
                       </div>
@@ -131,7 +131,7 @@ function Compare({ suites }) {
                 <b style={{ overflowWrap: "anywhere" }}>{out[side].name}</b>
                 <div><Score value={out[side].summary?.score} ci={out[side].summary?.ci} n={out[side].summary?.n} /></div>
                 <CiBar value={out[side].summary?.score} ci={out[side].summary?.ci} />
-                <div className="help num">{t("pass_rate")} {pct(out[side].summary?.pass_rate, 0, lang)}, {out[side].speed?.decode_tps_median != null ? `${num(out[side].speed.decode_tps_median, 0, lang)} tok/s` : "—"}{out[side].speed?.cpu && out[side].speed?.decode_tps_median != null ? " (CPU)" : ""} · TTFT {duration(out[side].speed?.ttft_ms_median)}</div>
+                <div className="help num">{t("pass_rate")} {pct(out[side].summary?.pass_rate, 0, lang)} · {out[side].speed?.decode_tps_median != null ? `${num(out[side].speed.decode_tps_median, 0, lang)} tok/s` : "—"}{out[side].speed?.cpu && out[side].speed?.decode_tps_median != null ? " (CPU)" : ""} · TTFT {duration(out[side].speed?.ttft_ms_median)}</div>
               </div>
             ))}
           </div>
@@ -254,7 +254,7 @@ function Gates({ suites }) {
                   <tbody>
                     {pairs.map((p) => (
                       <tr key={`${p.a}|${p.b}`}>
-                        <td className="mono" style={{ overflowWrap: "anywhere" }}>{p.a}, {p.b}</td>
+                        <td className="mono" style={{ overflowWrap: "anywhere" }}>{p.a} · {p.b}</td>
                         <td className="r num">{p.n}</td>
                         <td className="r num">{withCi(p.phi, p.phi_ci, lang)}</td>
                         <td className="r num">{withCi(p.lift, p.lift_ci, lang, 1)}</td>
