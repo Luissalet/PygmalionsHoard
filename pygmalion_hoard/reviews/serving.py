@@ -160,10 +160,12 @@ class ReviewServer:
         with self._lock:                                        # one reading of the board at a time: several deliveries can arrive together
             r, rows = self._delivery(task, revision)
             folders = self.lab.folders()
-            cache = self.lab.root / "diffs.jsonl.gz"
-            if folders and r["commits"]:
-                diffs.collect(r["commits"], repositories(folders), cache)
-            diffs.attach([r], [cache])
+            if folders:                                         # asked to git directly: the cache of an experiment is long to read for one delivery
+                own = str(r["repo"]).replace("\\", "/").rstrip("/").rsplit("/", 1)[-1].lower()
+                near = sorted(repositories(folders), key=lambda repo: repo.name.lower() != own)
+                diffs.attach([r], [], diffs.find(r["commits"], near))
+            else:
+                diffs.attach([r], [self.lab.root / "diffs.jsonl.gz"])
         names, table = features.table([r], rows)
         row = dict(zip(names, table[0]))
         why: list[dict[str, Any]] = []

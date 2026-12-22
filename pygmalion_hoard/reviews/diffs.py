@@ -109,6 +109,24 @@ def read_commits(repo: Path, hashes: list[str]) -> dict[str, dict[str, Any]]:
     return data
 
 
+def find(wanted: Iterable[str], repos: list[Path], *, note: Callable[[str], None] = lambda _t: None) -> Iterable[dict[str, Any]]:
+    """The commits of ``wanted`` that some repository knows, each with the hash it was asked by (``ref``); it stops when none is left."""
+    left = set(wanted)
+    for way in (_existing, _rewritten):
+        for repo in repos:
+            if not left:
+                return
+            got = way(repo, left)
+            if not got:
+                continue
+            rows = read_commits(repo, sorted(set(got.values())))
+            for ref, full in got.items():
+                if full in rows:
+                    left.discard(ref)
+                    yield {**rows[full], "ref": ref, "repo": repo.name, **({"rewritten": True} if way is _rewritten else {})}
+            note(f"{repo.name}: {len(got)}")
+
+
 def collect(wanted: Iterable[str], repos: list[Path], out: Path, *, note: Callable[[str], None] = lambda _t: None) -> dict[str, Any]:
     """Write the cache for the hashes that are not in it yet. Returns how many are there and how many no repository knows."""
     out = Path(out)
@@ -119,21 +137,10 @@ def collect(wanted: Iterable[str], repos: list[Path], out: Path, *, note: Callab
     found: dict[str, int] = {}
     started = time.monotonic()
     with gzip.open(out, "at", encoding="utf-8", compresslevel=3) as handle:
-        for way in (_existing, _rewritten):
-            for repo in repos:
-                if not left:
-                    break
-                got = way(repo, left)
-                if not got:
-                    continue
-                rows = read_commits(repo, sorted(set(got.values())))
-                for ref, full in got.items():
-                    if full in rows:
-                        handle.write(json.dumps({**rows[full], "ref": ref, "repo": repo.name, **({"rewritten": True} if way is _rewritten else {})}, ensure_ascii=False) + "\n")
-                        found[repo.name] = found.get(repo.name, 0) + 1
-                        left.discard(ref)
-                note(f"{repo.name}: {len(got)}")
-    return {"cited": total, "missing": len(left), "found": found, "seconds": round(time.monotonic() - started, 1), "path": str(out)}
+        for row in find(left, repos, note=note):
+            handle.write(json.dumps(row, ensure_ascii=False) + "\n")
+            found[row["repo"]] = found.get(row["repo"], 0) + 1
+    return {"cited": total, "missing": len(left) - sum(found.values()), "found": found, "seconds": round(time.monotonic() - started, 1), "path": str(out)}
 
 
 def read_cache(path: Path) -> Iterable[dict[str, Any]]:
@@ -144,10 +151,10 @@ def read_cache(path: Path) -> Iterable[dict[str, Any]]:
             yield json.loads(line)
 
 
-def attach(records: list[dict[str, Any]], paths: Iterable[Path]) -> int:
-    """Give every record its ``changes`` (list of commits). Returns how many records have at least one."""
+def attach(records: list[dict[str, Any]], paths: Iterable[Path], known: Iterable[dict[str, Any]] = ()) -> int:
+    """Give every record its ``changes`` (list of commits), from the caches and from ``known`` rows. Returns how many records have at least one."""
     need = {h for r in records for h in r["commits"]}
-    rows: dict[str, dict[str, Any]] = {}
+    rows: dict[str, dict[str, Any]] = {row["ref"]: row for row in known}
     for path in paths:
         for row in read_cache(path):
             if row["ref"] in need:
