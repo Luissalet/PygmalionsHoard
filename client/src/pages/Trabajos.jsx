@@ -40,6 +40,10 @@ function JobDetail({ id }) {
     run("c", async () => { await api.call("job_cancel", { job: job.id }); notify(t("cancel_requested")); changed(); reload(); });
   };
   const resume = () => run("r", async () => { await api.call("job_resume", { job: job.id }); notify(t("resumed")); changed(); reload(); });
+  const finish = async () => {
+    if (!(await confirm({ title: t("finish_now"), message: t("finish_now_msg"), confirmLabel: t("finish_now") }))) return;
+    run("f", async () => { await api.call("job_finish", { job: job.id }); notify(t("finish_asked")); changed(); reload(); });
+  };
   const remove = async () => {
     if (!(await confirm({ title: t("delete_job"), message: t("delete_job_msg") }))) return;
     run("d", async () => { await api.call("job_delete", { job: job.id, confirm: true }); notify(t("deleted")); changed(); window.location.hash = "#/trabajos"; });
@@ -55,6 +59,7 @@ function JobDetail({ id }) {
         <StateChip state={job.state} />
         <div className="ml-auto flex flex-wrap gap-2">
           {ACTIVE.includes(job.state) && <Busy className="btn btn-sm" busy={busy.c} onClick={cancel}><Icon d={ICONS.stop} size={12} />{t("cancel_job")}</Busy>}
+          {job.kind === "train" && p.step > 0 && (job.state === "running" || job.resumable) && <Busy className="btn btn-sm" busy={busy.f} onClick={finish}><Icon d={ICONS.check} size={12} />{t("finish_now")}</Busy>}
           {job.resumable && <Busy className="btn btn-sm btn-primary" busy={busy.r} onClick={resume}><Icon d={ICONS.play} size={12} />{t("resume")}</Busy>}
           {!ACTIVE.includes(job.state) && <Busy className="btn btn-sm btn-danger" busy={busy.d} onClick={remove}><Icon d={ICONS.trash} size={12} />{t("delete")}</Busy>}
         </div>

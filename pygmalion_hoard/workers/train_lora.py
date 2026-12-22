@@ -534,6 +534,11 @@ def train(args: dict[str, Any]) -> None:
         if C.STOP.is_set():
             stopped = True
             break
+        if C.finish_requested():         # measured, saved and handed over like a run that reached its end
+            if not step:
+                raise C.WorkerError("train_nothing_learned")
+            C.log(f"Closed at step {step} of {total_steps} on request.")
+            break
         micro = step_indices(step, len(examples), batch_size, grad_accum, per_epoch, seed)
         denominator = scored_in_step(examples, micro) or 1
         lr = C.lr_at(step, total_steps, float(args.get("lr", 2e-4)), warmup)
@@ -605,6 +610,8 @@ def train(args: dict[str, Any]) -> None:
         "peak_gpu_mb": int(torch.cuda.max_memory_allocated() / 1048576), "seed": seed, "label_modes": train_set["modes"],
         "skipped": train_set["skipped"],
     }
+    if step < total_steps:
+        summary["planned_steps"] = total_steps
     if cooler.rested:
         summary["rested_s"] = round(cooler.rested, 1)
     if best:

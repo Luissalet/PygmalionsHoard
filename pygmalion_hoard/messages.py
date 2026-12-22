@@ -65,6 +65,8 @@ ERRORS: dict[str, tuple[str, str]] = {
     "job_kind_unknown_step": ("Unknown job kind '{kind}' in the pipeline.", "Kinds: {options}."),
     "pipeline_empty": ("A pipeline needs at least one step.", ""),
     "job_not_cancellable": ("Job {id} is {state}: nothing to cancel.", ""),
+    "job_not_finishable": ("Job {id} is {state}: only a training that is running or was stopped can be closed early.", ""),
+    "train_nothing_learned": ("This training has not learned anything yet: there is nothing to keep.", "Let it take its first steps, or resume it."),
     "job_not_resumable": ("Job {id} is {state}: only interrupted, failed or cancelled jobs resume.", ""),
     "job_still_active": ("Job {id} is {state}: cancel it first.", ""),
     "job_no_runner": ("No runner for {kind}.", ""),

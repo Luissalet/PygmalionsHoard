@@ -3257,6 +3257,32 @@
     "module": "training"
   },
   {
+    "name": "job_finish",
+    "description": "Close a training here and keep its adapter. Quedarse con lo aprendido.\nIt is measured and saved (the best evaluation with keep_best) and its pipeline goes on. Works on a running training and on a stopped one.\nSinónimos: terminar antes de tiempo, parar y guardar, cerrar entrenamiento, early stop",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "job": {
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Job",
+          "type": "string"
+        }
+      },
+      "required": [
+        "job"
+      ],
+      "title": "JobRef",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
     "name": "job_resume",
     "description": "Resume an interrupted, failed or cancelled job (training continues from its last checkpoint). Reanudar.\nSinónimos: continuar, reintentar, retomar tras reinicio",
     "annotations": {

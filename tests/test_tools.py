@@ -140,6 +140,11 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert cancelled["job"]["state"] == "cancelled"
     assert t("job_resume", job=queued["job"]["id"])["job"]["state"] == "queued"
     t.wait()
+    trained = next(j for j in t("jobs_list", limit=100)["jobs"] if j["kind"] == "train")
+    ctx.svc.store.update_job(trained["id"], state="cancelled", progress={"step": 3, "total": 9})
+    assert t("job_finish", job=trained["id"])["job"]["state"] == "queued"
+    t.wait()
+    assert t("job_get", job=trained["id"])["state"] == "done"
     with pytest.raises(PygmalionError):
         t("job_delete", job=first)
     assert t("job_delete", job=first, confirm=True)["deleted"] == first

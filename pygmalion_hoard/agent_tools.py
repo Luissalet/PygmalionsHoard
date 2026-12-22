@@ -613,6 +613,10 @@ def run_job_cancel(svc: Services, a: JobRef) -> dict[str, Any]:
     return {"job": svc.jobs.view(svc.jobs.cancel(a.job))}
 
 
+def run_job_finish(svc: Services, a: JobRef) -> dict[str, Any]:
+    return {"job": svc.jobs.view(svc.jobs.finish(a.job))}
+
+
 def run_job_resume(svc: Services, a: JobRef) -> dict[str, Any]:
     return {"job": svc.jobs.view(svc.jobs.resume(a.job))}
 
@@ -948,6 +952,9 @@ TOOLS: list[Tool] = [
                        synonyms="cómo va el entrenamiento, loss, curva, log, ETA, error"), JobGetArgs, ann(True), run_job_get),
     Tool("job_cancel", _d("Cancel a job (a training run saves a checkpoint first). Cancelar trabajo.", synonyms="parar, detener entrenamiento"),
          JobRef, ann(False, idempotent=True), run_job_cancel),
+    Tool("job_finish", _d("Close a training here and keep its adapter. Quedarse con lo aprendido.",
+                          "It is measured and saved (the best evaluation with keep_best) and its pipeline goes on. Works on a running training and on a stopped one.",
+                          synonyms="terminar antes de tiempo, parar y guardar, cerrar entrenamiento, early stop"), JobRef, ann(False, idempotent=True), run_job_finish),
     Tool("job_resume", _d("Resume an interrupted, failed or cancelled job (training continues from its last checkpoint). Reanudar.",
                           synonyms="continuar, reintentar, retomar tras reinicio"), JobRef, ann(False, idempotent=False), run_job_resume),
     Tool("job_delete", _d("Delete a finished job and its log (confirm=true); artifacts are kept. Borrar trabajo.", synonyms="limpiar historial"),

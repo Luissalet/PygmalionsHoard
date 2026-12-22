@@ -108,6 +108,12 @@ def install_stop_handlers() -> None:
         watch_stop_file(Path(path))
 
 
+def finish_requested() -> bool:
+    """Whether the app asked to close the work here and keep what there is (a ``FINISH`` file beside the stop file)."""
+    path = os.environ.get(STOP_FILE_ENV, "").strip()
+    return bool(path) and Path(path).with_name("FINISH").exists()
+
+
 def watch_stop_file(path: Path, every_s: float = 0.5) -> threading.Thread:
     """Set ``STOP`` as soon as ``path`` exists (checked every half second in a daemon thread)."""
     def loop() -> None:

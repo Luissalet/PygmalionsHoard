@@ -199,6 +199,37 @@ def test_interrupted_on_restart_and_resume(ctx, jm):
     assert ctx.svc.store.job(job["id"])["state"] == "done" and ctx.svc.store.job(job["id"])["attempts"] == 1
 
 
+def test_a_training_can_be_closed_early(ctx, jm, tmp_path):
+    from pathlib import Path
+
+    from pygmalion_hoard.workers import _common as C
+    store = ctx.svc.store
+    other = jm.submit("convert", {})
+    with pytest.raises(PygmalionError):
+        jm.finish(other["id"])
+    jm.cancel(other["id"])
+    job = store.create_job("train", "gpu", {})
+    store.update_job(job["id"], state="running", job_dir=str(tmp_path / "run"))
+    (tmp_path / "run").mkdir()
+    with pytest.raises(PygmalionError):
+        jm.finish(job["id"])                             # not one step yet
+    store.update_job(job["id"], progress={"step": 12, "total": 90})
+    mark = Path(tmp_path / "run" / "FINISH")
+    assert jm.finish(job["id"])["state"] == "running" and mark.exists()
+    monkey = pytest.MonkeyPatch()
+    monkey.setenv(C.STOP_FILE_ENV, str(tmp_path / "run" / "STOP"))
+    assert C.finish_requested()
+    store.update_job(job["id"], state="cancelled")
+    jm.resume(job["id"])
+    assert not mark.exists() and not C.finish_requested(), "resuming means going on"
+    store.update_job(job["id"], state="cancelled")
+    assert jm.finish(job["id"])["state"] == "queued" and mark.exists(), "a stopped one is picked up only to close it"
+    monkey.undo()
+    jm.run_until_idle()
+    with pytest.raises(PygmalionError):
+        jm.finish(job["id"])
+
+
 def test_only_stopped_jobs_resume(ctx, jm):
     job = jm.submit("convert", {})
     with pytest.raises(PygmalionError):

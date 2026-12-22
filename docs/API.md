@@ -696,6 +696,19 @@ Annotations: idempotentHint.
 |---|---|---|
 | `job` (string) | yes |  |
 
+## `job_finish`
+
+Close a training here and keep its adapter. Quedarse con lo aprendido.
+
+It is measured and saved (the best evaluation with keep_best) and its pipeline goes on. Works on a running training and on a stopped one.
+Sinónimos: terminar antes de tiempo, parar y guardar, cerrar entrenamiento, early stop
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `job` (string) | yes |  |
+
 ## `job_resume`
 
 Resume an interrupted, failed or cancelled job (training continues from its last checkpoint). Reanudar.

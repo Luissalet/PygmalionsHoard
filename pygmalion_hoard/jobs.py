@@ -397,10 +397,30 @@ class JobManager:
             return self.store.job(job_id)
         raise PygmalionError("conflict", "job_not_cancellable", id=job_id, state=job["state"])
 
-    def resume(self, job_id: str) -> dict[str, Any]:
+    def finish(self, job_id: str) -> dict[str, Any]:
+        """A training stops learning here: it is measured, its adapter is kept and the steps after it go on. One that was stopped before is
+        picked up from its checkpoint only to close it."""
+        job = self.store.job(job_id)
+        stopped = job["state"] in RESUMABLE
+        if job["kind"] != "train" or not (stopped or job["state"] == "running"):
+            raise PygmalionError("conflict", "job_not_finishable", id=job_id, state=job["state"])
+        if not (job.get("progress") or {}).get("step") or not job.get("job_dir"):
+            raise PygmalionError("conflict", "train_nothing_learned")
+        if stopped:
+            return self.resume(job_id, finish=True)
+        (Path(job["job_dir"]) / "FINISH").touch()
+        return job
+
+    def resume(self, job_id: str, *, finish: bool = False) -> dict[str, Any]:
         job = self.store.job(job_id)
         if job["state"] not in RESUMABLE and job_id not in self._held_jobs:
             raise PygmalionError("conflict", "job_not_resumable", id=job_id, state=job["state"])
+        if job.get("job_dir"):
+            mark = Path(job["job_dir"]) / "FINISH"
+            if finish and mark.parent.is_dir():
+                mark.touch()
+            else:
+                mark.unlink(missing_ok=True)
         self._held_jobs.discard(job_id)
         job = self.store.update_job(job_id, state="queued", error="", hint="", finished_ts=None, cancel_requested=False, queue_position=None)
         self._wake[job["lane"]].set()

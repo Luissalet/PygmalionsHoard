@@ -1,13 +1,13 @@
 # Architecture
 
-Production entry point: `pygmalion_hoard.fusion.app:create_app`. The shell owns three independent lifetimes, all OFF initially. Its static catalogue combines 62 training tools and 152 tools from the incorporated evaluation engine, plus two module controls. Native pages/API stay under `/training/` and `/evaluation/`. See [FUSION.md](FUSION.md) for data mapping, concurrency, shutdown and compatibility. The diagram below describes the retained training domain.
+Production entry point: `pygmalion_hoard.fusion.app:create_app`. The shell owns three independent lifetimes, all OFF initially. Its static catalogue combines 63 training tools and 152 tools from the incorporated evaluation engine, plus two module controls. Native pages/API stay under `/training/` and `/evaluation/`. See [FUSION.md](FUSION.md) for data mapping, concurrency, shutdown and compatibility. The diagram below describes the retained training domain.
 
 Stored evaluation downloads reuse Store.results and Services.result_card without output text. One native readonly formatter prepares CSV/JSON strings from a single collected selection. The client downloads these strings without numeric reserialization. The collection is read over an explicit interval, not a transaction spanning a live run; the model and visible failure predicate identify its selection. UI uncapped delivery and agent/MCP context capping retain their existing semantics.
 
 
 ```
  UI (React)  ──POST /api/ui/call──┐
- assistants ─ /api/agent/call ────┼──► agent_tools.py: one catalogue (62 tools) ──► Services / Ops
+ assistants ─ /api/agent/call ────┼──► agent_tools.py: one catalogue (63 tools) ──► Services / Ops
  mcp_server.py (stdio bridge) ────┘                                                   │
                                                                                       ▼
  datasets/ (sources, operations, service) ◄── planner.py (parameters, memory, pipelines) ──► jobs.py (store-backed queue)
@@ -117,4 +117,4 @@ The bundled UI goes through `POST /api/ui/call` and `GET /api/dashboard`, where 
 
 `vram.estimate_time` is a throughput model, not a benchmark: `tokens = records visited x average record (at most seq_len)`, `throughput = 1600 / billions of parameters x card speed x 1.6 for LoRA` (at most 8 000 tokens/s), `time = start-up + tokens x 1.15 / throughput + steps x 0.4 s`. The plan stores the result on the job (`params._estimate`); `JobManager.timing` shows it until the worker's measured `avg_tokens_per_s` and `eta_s` exist (from the first step), then shows those, and when the job is done the elapsed time next to the estimate.
 
-Production entry point: `pygmalion_hoard.fusion.app:create_app`. The shell owns three independent lifetimes, all OFF initially. Its static catalogue combines 62 training tools and 152 tools from the incorporated evaluation engine, plus two module controls and the passive link health probe. Native pages/API stay under `/training/` and `/evaluation/`. See [FUSION.md](FUSION.md) for data mapping, concurrency, shutdown and compatibility. The diagram below describes the retained training domain.
+Production entry point: `pygmalion_hoard.fusion.app:create_app`. The shell owns three independent lifetimes, all OFF initially. Its static catalogue combines 63 training tools and 152 tools from the incorporated evaluation engine, plus two module controls and the passive link health probe. Native pages/API stay under `/training/` and `/evaluation/`. See [FUSION.md](FUSION.md) for data mapping, concurrency, shutdown and compatibility. The diagram below describes the retained training domain.
