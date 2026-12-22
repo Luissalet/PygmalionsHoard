@@ -20,7 +20,7 @@
 //   place: () => ({title, uri})               where the person is, when the page's title does not say it
 //   pathsOf: (files) => ['C:\\…']           where dropped files are on this computer, when the window can tell
 //   calm: () => true                          nothing opens by itself now: a detail that is missing waits in its notice
-//   off: ['space', 'palette', 'search', 'tray', 'trayUI', 'drag', 'touch', 'back']   or  true  for all of them
+//   off: ['space', 'palette', 'search', 'tray', 'trayUI', 'drag', 'touch', 'back', 'model']   or  true  for all of them
 //
 // and it gives back: preview(), palette(), tray, convert(), ask(), tonight(), listen(), provide(), shortcut(), toast(), paint(), ratio(), here(), goBack().
 // <hoard-preview uri="hoard://…" small></hoard-preview> paints a thing anywhere; .data = {blocks} paints without asking.
@@ -40,7 +40,7 @@ const moving = import(new URL('motion.js', import.meta.url).href).then((m) => { 
 
 const TEXT = {
   es: {
-    look: 'Vistazo', opening: (n) => (n ? `Abriendo «${n}»` : 'Abriendo'), close: 'Cerrar', previous: 'Anterior', next: 'Siguiente', ask: 'Preguntar a Faustus', open: 'Abrir', openIn: (a) => `Abrir en ${a}`,
+    look: 'Vistazo', opening: (n) => (n ? `Abriendo «${n}»` : 'Abriendo'), close: 'Cerrar', previous: 'Anterior', next: 'Siguiente', ask: 'Preguntar a Faustus', open: 'Abrir', openIn: (a) => `Abrir en ${a}`, onlyThere: 'Solo se abre en su ordenador: no está abierto al móvil',
     convert: 'Convertir en', add: 'Añadir a', tray: 'Bandeja', toTray: 'Dejar en la bandeja', tonight: 'Que lo haga esta noche', hear: 'Escuchar luego', heard: (n) => `En la lista para escuchar: ${n}`, tonightQ: (q) => `Esta noche: ${q}`,
     askQ: (q) => `Preguntar a Faustus: ${q}`, copy: 'Copiar la dirección', save: (f) => `Guardar como ${f}`, actions: 'Hacer', goto: 'Ir a', found: 'Encontrado', recent: 'Lo último',
     placeholder: 'Convertir, mover, preguntar…', placeholderAll: 'Buscar o hacer', things: (n) => `${n} cosas`, none: 'Nada con esas palabras', space: 'Espacio', enter: 'Intro',
@@ -53,7 +53,7 @@ const TEXT = {
     backTo: (a) => `Volver a ${a}`, backSearch: (a) => (a ? `Volver a la búsqueda «${a}»` : 'Volver a la búsqueda'), backTitle: (a) => `Volver a «${a}»`, backHide: 'No volver', desk: 'la Mesa',
   },
   en: {
-    look: 'Quick look', opening: (n) => (n ? `Opening “${n}”` : 'Opening'), close: 'Close', previous: 'Previous', next: 'Next', ask: 'Ask Faustus', open: 'Open', openIn: (a) => `Open in ${a}`,
+    look: 'Quick look', opening: (n) => (n ? `Opening “${n}”` : 'Opening'), close: 'Close', previous: 'Previous', next: 'Next', ask: 'Ask Faustus', open: 'Open', openIn: (a) => `Open in ${a}`, onlyThere: 'It only opens on its own computer, which is not open to the phone',
     convert: 'Turn into', add: 'Add to', tray: 'Tray', toTray: 'Leave in the tray', tonight: 'Have it done tonight', hear: 'Listen later', heard: (n) => `In the list to listen to: ${n}`, tonightQ: (q) => `Tonight: ${q}`,
     askQ: (q) => `Ask Faustus: ${q}`, copy: 'Copy the address', save: (f) => `Save as ${f}`, actions: 'Do', goto: 'Go to', found: 'Found', recent: 'Latest',
     placeholder: 'Turn into, move, ask…', placeholderAll: 'Search or do', things: (n) => `${n} things`, none: 'Nothing with those words', space: 'Space', enter: 'Enter',
@@ -69,7 +69,7 @@ const TEXT = {
 const TYPES = {
   text: ['Texto', 'Text'], quote: ['Cita', 'Quote'], document: ['Documento', 'Document'], deck: ['Presentación', 'Presentation'], table: ['Tabla', 'Table'], image: ['Imagen', 'Image'],
   audio: ['Audio', 'Audio'], video: ['Vídeo', 'Video'], voice: ['Voz', 'Voice'], mesh: ['Pieza 3D', '3D model'], print: ['Impresión', 'Print job'], page: ['Página', 'Page'], link: ['Enlace', 'Link'],
-  code: ['Código', 'Code'], design: ['Diseño', 'Design'], style: ['Estilo', 'Style'], character: ['Personaje', 'Character'], place: ['Lugar', 'Place'], task: ['Tarea', 'Task'],
+  code: ['Código', 'Code'], design: ['Diseño', 'Design'], miniapp: ['Miniapp', 'Mini app'], style: ['Estilo', 'Style'], character: ['Personaje', 'Character'], place: ['Lugar', 'Place'], task: ['Tarea', 'Task'],
   deadline: ['Plazo', 'Deadline'], contact: ['Persona', 'Contact'], expense: ['Gasto', 'Expense'], product: ['Producto', 'Product'], item: ['Objeto', 'Item'], recipe: ['Receta', 'Recipe'],
   game: ['Juego', 'Game'], card: ['Tarjeta', 'Card'], model: ['Modelo', 'Model'], data: ['Datos', 'Data'],
 };
@@ -78,7 +78,7 @@ const ALSO = {
   text: 'escrito nota parrafo markdown write', document: 'pdf word docx papel informe carta report paper', deck: 'diapositivas powerpoint pptx slides charla', table: 'hoja excel csv datos spreadsheet cifras',
   image: 'foto dibujo ilustracion picture photo render retrato', audio: 'sonido grabacion mp3 leer voz alta escuchar podcast sound read aloud', video: 'pelicula clip mp4 movie animacion', voice: 'hablar locutor narrator',
   mesh: 'modelo figura pieza stl 3d malla escultura imprimir print figure', print: 'imprimir laminar gcode slice impresora printer', page: 'web articulo article', link: 'url web marcador bookmark',
-  code: 'programa script', design: 'pantalla interfaz mockup ui', style: 'paleta colores palette', character: 'protagonista hero persona', place: 'mapa map sitio', task: 'tareas pendiente todo hacer',
+  code: 'programa script', design: 'pantalla interfaz mockup ui', miniapp: 'app aplicacion herramienta contador tool counter', style: 'paleta colores palette', character: 'protagonista hero persona', place: 'mapa map sitio', task: 'tareas pendiente todo hacer',
   deadline: 'plazos fecha calendario cita calendar date vencimiento', contact: 'contacto persona gente people', expense: 'factura recibo gasto pago invoice bill', product: 'envio pedido compra order parcel',
   item: 'cosa casa inventario stock', recipe: 'cocina comida cook', game: 'partida combate play', card: 'estudiar flashcard repaso study', model: 'ia entrenar training', data: 'json zip',
 };
@@ -99,6 +99,9 @@ function when(iso) {
   if (days === 1) return (lang() === 'es' ? 'ayer, ' : 'yesterday, ') + hour;
   return d.toLocaleDateString(lang(), { day: 'numeric', month: 'short', ...(Math.abs(days) > 300 ? { year: 'numeric' } : {}) });
 }
+/** What an app says of a thing, as it is read: its parts with commas and its days as days. */
+const inWords = (text) => String(text || '').replace(/\s+/g, ' ').trim().split(' · ').map((x) => (/^\d{4}-\d\d-\d\d$/.test(x)
+  ? new Date(x + 'T12:00').toLocaleDateString(lang(), { day: 'numeric', month: 'short', ...(x.slice(0, 4) === String(new Date().getFullYear()) ? {} : { year: 'numeric' }) }) : x)).join(', ');
 const clock = (s) => { s = Math.max(0, Math.floor(s || 0)); const h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
 
 // ------------------------------------------------------------------------------------------------------------ small tools
@@ -122,7 +125,7 @@ const ICONS = {
   text: 'M3 3.5h10M3 6.5h10M3 9.5h10M3 12.5h6', document: 'M4 2h5.5L12 4.5V14H4zM9.5 2v2.5H12M6 8h4M6 10.5h4', audio: 'M2 8h1.5M5 5v6M7.5 3v10M10 5.5v5M12.5 7v2M14 8h.1',
   mesh: 'M8 1.8 13.5 5v6L8 14.2 2.5 11V5zM2.5 5 8 8.2 13.5 5M8 8.2v6', table: 'M2.5 3h11v10h-11zM2.5 6.3h11M2.5 9.6h11M6.5 3v10', image: 'M2.5 3h11v10h-11zM2.8 11.5 6.2 8l2.3 2.3L10.3 8.5l3 3M10.5 5.7h.1',
   video: 'M2.5 3.5h11v9h-11zM6.8 6v4l3.2-2z', link: 'M6.8 9.2a2.6 2.6 0 0 0 3.7 0l2-2a2.6 2.6 0 0 0-3.7-3.7l-.8.8M9.2 6.8a2.6 2.6 0 0 0-3.7 0l-2 2a2.6 2.6 0 0 0 3.7 3.7l.8-.8',
-  deck: 'M2 3h12v7.5H2zM8 10.5V13M5.5 13.5h5', task: 'M2.5 4.5 3.7 5.7 6 3.3M2.5 11l1.2 1.2L6 9.8M8.5 4.5h5M8.5 11h5', design: 'M2 2.5h5v3.5H2zM9 10h5v3.5H9zM4.5 6v5.8H9M11.5 10V4.2H7',
+  deck: 'M2 3h12v7.5H2zM8 10.5V13M5.5 13.5h5', task: 'M2.5 4.5 3.7 5.7 6 3.3M2.5 11l1.2 1.2L6 9.8M8.5 4.5h5M8.5 11h5', design: 'M2 2.5h5v3.5H2zM9 10h5v3.5H9zM4.5 6v5.8H9M11.5 10V4.2H7', miniapp: 'M2.5 2.5h11v11h-11zM2.5 5.5h11M5 8.5h2.5M5 11h2.5M10 8.5h1.5V11H10z',
   product: 'M2 5l6-3 6 3v6l-6 3-6-3zM2 5l6 3 6-3M8 8v6M5 3.5l6 3', deadline: 'M2.5 3.5h11v10h-11zM2.5 6.5h11M5.5 2v2.5M10.5 2v2.5M8 8.5v2l1.5 1', print: 'M2.5 13.5h11M4 11h8M5 8.5h6M8 2v3.5M6.5 5.5h3L8 7z',
   chart: 'M2.5 2.5v11h11M5.5 11V8M8.5 11V5M11.5 11V6.5', person: 'M8 2.5a2.7 2.7 0 1 0 0 5.4 2.7 2.7 0 0 0 0-5.4M2.8 13.5c.4-2.7 2.4-4.2 5.2-4.2s4.8 1.5 5.2 4.2', place: 'M8 14s4.5-4.2 4.5-7.5a4.5 4.5 0 0 0-9 0C3.5 9.8 8 14 8 14zM8 5v3',
   code: 'M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5', note: 'M10.5 2.5l3 3-7.5 7.5H3v-3z', search: 'M7 2.5a4.5 4.5 0 1 0 0 9 4.5 4.5 0 0 0 0-9M10.3 10.3l3.2 3.2', x: 'M4 4l8 8M12 4l-8 8', next: 'M6 3.5 10.5 8 6 12.5', previous: 'M10 3.5 5.5 8 10 12.5',
@@ -158,9 +161,13 @@ export function parse(uri) {
 /** Who this page is: {app, name, hub, things, open: {kind: pattern}}. */
 let info = { app: root.dataset.hoardApp || '', name: doc.title, hub: FAMILY + 'hub', things: false, open: {} };
 const asked = (tries = 0) => fetch(FAMILY + 'gestures/info', { credentials: 'same-origin', headers: HEADERS }).then((r) => (r.ok ? r.json()
-  : r.status === 401 && tries < 4 ? new Promise((next) => { setTimeout(next, 400 * 2 ** tries); }).then(() => asked(tries + 1)) : null));   // the page may still be getting its session
+  : r.status === 401 && tries < 4 ? new Promise((next) => { setTimeout(next, 400 * 2 ** tries); }).then(() => asked(tries + 1)) : null), () => null);   // the page may still be getting its session
 export const ready = asked()
-  .then((data) => { if (data && typeof data.app === 'string') info = { ...info, ...data }; return info; }).catch(() => info);
+  .then((data) => {
+    // Without an answer (no connection), the last one: where the Hub is does not change from one day to the next.
+    try { if (data && typeof data.app === 'string') localStorage.setItem('hoard-gestures.info', JSON.stringify(data)); else data = JSON.parse(localStorage.getItem('hoard-gestures.info')); } catch { /* private mode */ }
+    if (data && typeof data.app === 'string') info = { ...info, ...data }; return info;
+  }).catch(() => info);
 
 class Failure extends Error { constructor(message, status, body) { super(message); this.status = status; this.body = body; } }
 async function ask(path, { method = 'GET', body, base, raw, type, signal } = {}) {
@@ -286,9 +293,9 @@ dialog.capa>.h-suelto:focus{outline:none}
 .pal-l .h-fila[data-peligro] b{color:var(--hoard-peligro-tinta)}
 .pal-l .nada{padding:10px 8px;color:var(--hoard-tinta-3)}
 .pide{padding:12px 14px 14px;border-top:1px solid var(--hoard-linea);display:flex;flex-direction:column;gap:8px}
-.avisos{position:fixed;z-index:85;left:50%;transform:translateX(-50%);bottom:calc(18px + var(--sube,0px));display:flex;flex-direction:column;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
+.avisos{position:fixed;z-index:85;left:50%;transform:translateX(-50%);bottom:calc(18px + max(0px,var(--hoard-notice-bottom,var(--hoard-tray-bottom,0px))) + var(--sube,0px));display:flex;flex-direction:column;gap:6px;align-items:center;width:max-content;max-width:calc(100vw - 24px)}
 .h-toast{max-width:min(640px,calc(100vw - 24px));color:var(--hoard-tinta)}.h-toast .reloj{font-size:var(--hoard-f0);min-width:26px;text-align:right}.h-toast .reloj:empty{display:none}
-.h-toast .h-prog{width:96px;flex:none}.h-toast .corta{max-width:380px}.h-toast[role=alert] .corta{white-space:normal;max-width:460px;padding:5px 0}
+.h-toast .h-prog{width:96px;flex:none}.h-toast .corta{max-width:380px}.h-toast[role=alert] .corta,.h-toast .entera{white-space:normal;max-width:min(56ch,460px);line-height:1.4;padding:5px 0}.h-toast .entera small{display:block;color:var(--hoard-tinta-2);white-space:pre-wrap;overflow-wrap:anywhere;max-height:9em;overflow:auto}
 .avisos.dentro{bottom:3px}.avisos.dentro>.h-toast:not(:last-child){display:none}
 .bandeja{position:fixed;z-index:70;left:50%;bottom:var(--hoard-tray-bottom,0px);transform:translateX(-50%);max-width:calc(100vw - 16px);color:var(--hoard-tinta);display:flex;align-items:stretch;border-radius:9px 9px 0 0;overflow:hidden}
 .bandeja .asa{display:flex;align-items:center;gap:7px;height:24px;padding:0 10px;border:0;background:none;color:var(--hoard-tinta-2);font:500 var(--hoard-f0)/1 var(--hoard-sans);cursor:pointer}
@@ -384,7 +391,7 @@ blockSheet.replaceSync(`
 .gr .minis{display:flex;gap:8px;padding:2px 14px 12px;overflow-x:auto;flex:none;scrollbar-width:none}
 .gr .minis button{flex:none;height:66px;padding:0;border:0;border-radius:3px;background:none;cursor:pointer;overflow:hidden}.gr .minis img{height:100%;width:auto}
 .gr .minis button[aria-current=true]{box-shadow:0 0 0 2px var(--hoard-acento)}
-.gr .hoja{max-width:660px;margin:24px auto;min-height:calc(100% - 48px);padding:52px 60px 64px;font:400 14.5px/22px var(--hoard-sans);background:var(--hoard-papel);color:var(--hoard-papel-tinta);border-radius:2px;box-shadow:var(--hoard-s2)}
+::highlight(hoard-found){background-color:rgba(232,178,58,.42)}.gr .hoja{max-width:660px;margin:24px auto;min-height:calc(100% - 48px);padding:52px 60px 64px;font:400 14.5px/22px var(--hoard-sans);background:var(--hoard-papel);color:var(--hoard-papel-tinta);border-radius:2px;box-shadow:var(--hoard-s2)}
 .gr .hoja>*{margin:0 0 12px}.gr .hoja h1{font-size:22px;line-height:28px;font-weight:600;margin-bottom:16px}.gr .hoja h2{font-size:17px;line-height:23px;font-weight:600;margin-top:22px}.gr .hoja :is(h3,h4,h5){font-size:14.5px;font-weight:600;margin-top:16px}
 .gr .hoja.letras{max-width:680px;margin:0 auto;padding:44px 32px 80px;font:400 17px/28px var(--hoard-serif);background:none;color:var(--hoard-tinta);box-shadow:none;text-wrap:pretty}
 .hoja a{color:inherit;text-underline-offset:2px}.hoja code{font-family:var(--hoard-mono);font-size:.9em}.hoja pre{overflow:auto;font-family:var(--hoard-mono);font-size:.88em}.hoja blockquote{padding-left:14px;border-left:2px solid currentColor;opacity:.8}
@@ -676,11 +683,11 @@ async function readMesh(buffer, format) {
   const glb = buffer.byteLength > 12 && view.getUint32(0, true) === 0x46546c67;
   const parts = [];
   const flat = (pos, color) => {
-    const out = new Float32Array((pos.length / 3) * 11);
-    for (let i = 0; i < pos.length; i += 9) {
+    const out = new Float32Array((pos.length / 3) * 11); const [red, green, blue] = color;
+    for (let i = 0, o = 0; i < pos.length; i += 9) {
       const ax = pos[i + 3] - pos[i], ay = pos[i + 4] - pos[i + 1], az = pos[i + 5] - pos[i + 2], bx = pos[i + 6] - pos[i], by = pos[i + 7] - pos[i + 1], bz = pos[i + 8] - pos[i + 2];
       let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-      for (let k = 0; k < 3; k += 1) out.set([pos[i + k * 3], pos[i + k * 3 + 1], pos[i + k * 3 + 2], nx, ny, nz, ...color, 0, 0], ((i / 3) + k) * 11);
+      for (let k = 0; k < 9; k += 3, o += 11) { out[o] = pos[i + k]; out[o + 1] = pos[i + k + 1]; out[o + 2] = pos[i + k + 2]; out[o + 3] = nx; out[o + 4] = ny; out[o + 5] = nz; out[o + 6] = red; out[o + 7] = green; out[o + 8] = blue; }
     }
     return out;
   };
@@ -956,6 +963,15 @@ class HoardCompare extends HTMLElement {
   attributeChangedCallback(name, before, after) { if (before === after || !this.isConnected) return; if (name === 'before' || name === 'after') this.#data = null; this.#go(); }
   set data(value) { this.#data = value; if (this.isConnected) this.#go(); }
   get data() { return this.#data; }
+  // every element has methods called `before` and `after`, so a framework that looks for a property of that name gives the two versions here
+  set before(value) { this.#side('before', value); }
+  get before() { return (...nodes) => Element.prototype.before.apply(this, nodes); }
+  set after(value) { this.#side('after', value); }
+  get after() { return (...nodes) => Element.prototype.after.apply(this, nodes); }
+  #side(name, value) {
+    if (value === undefined || typeof value === 'function') return; if (typeof value === 'string' && /^hoard:/i.test(value)) { this.setAttribute(name, value); return; }
+    const other = name === 'before' ? 'after' : 'before'; this.#data = { [other]: this.getAttribute(other), ...this.#data, [name]: value }; if (this.isConnected) this.#go();
+  }
   get result() { return this.#view?.result || null; }
   get merged() { return this.#view ? this.#view.merged : null; }
   next() { return this.#view?.next(); }
@@ -1006,7 +1022,7 @@ export function asThing(value) {
   if (!value) return null;
   if (value instanceof Element) {
     const node = value.closest(THING); const p = node && parse(node.dataset.hoardThing);
-    return p ? { ...p, title: titleIn(node), type: node.dataset.hoardType || '', el: node } : null;
+    return p ? { ...p, title: titleIn(node), type: node.dataset.hoardType || '', el: node, ...(node.hoardFound ? { found: node.hoardFound } : {}) } : null;
   }
   if (typeof value === 'string') {
     const p = parse(value); if (!p) return null;
@@ -1090,18 +1106,19 @@ function windowed(className, label, { onclose, aside = false } = {}) {
 }
 
 /** toast('Hecho', {actions: [{title, run}], progress: 0..1 | {n, v, to}, since, ms: 0}) → {update, close}. `progress` says what is
- *  known: of `n` steps, `v` done and `to` the end of the one being done (0 to 1). `since` shows how long it has been. */
-export function toast(text, { actions = [], progress = null, since = 0, ms = 5200, bad = false, iconName = null, from = null, fold = null } = {}) {
+ *  known: of `n` steps, `v` done and `to` the end of the one being done (0 to 1). `since` shows how long it has been. `detail` is a
+ *  second line; `whole`: a sentence to read, on as many lines as it takes. */
+export function toast(text, { actions = [], progress = null, since = 0, ms = 5200, bad = false, iconName = null, from = null, fold = null, detail = '', whole = false } = {}) {
   layer();
   const node = el('div.h-toast.h-suelto', bad ? { role: 'alert' } : null); let timer = 0; let tick = 0; let resting = 0; let gone = false;
   const bar = el('div.h-prog', { role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '100' }); const time = el('small.t3.reloj');
   const clockwork = () => { clearTimeout(tick); if (gone || !since) return; const s = (Date.now() - since) / 1000; time.textContent = s < 3 ? '' : s < 60 ? `${Math.floor(s)} s` : clock(s); tick = setTimeout(clockwork, doc.hidden ? 5000 : 1000 - ((Date.now() - since) % 1000)); };
   const handle = {
     node, bar, time,
-    update({ text: words = text, actions: list = [], progress: value = null, since: began = since, ms: wait = 5200, bad: wrong = false }) {
+    update({ text: words = text, actions: list = [], progress: value = null, since: began = since, ms: wait = 5200, bad: wrong = false, detail: more = '' }) {
       text = words; since = value !== null ? began : 0; if (wrong) node.setAttribute('role', 'alert'); else node.removeAttribute('role'); if (value === null && handle.folded) handle.unfold();
       if (value !== null) { const { n = 1, v = 0, to = 0 } = typeof value === 'object' ? value : { v: value }; bar.toggleAttribute('data-pasos', n > 1); bar.style.cssText = `--n:${n};--v:${v.toFixed(3)};--hasta:${to.toFixed(3)}`; bar.setAttribute('aria-valuenow', String(Math.round(v * 100))); }
-      node.replaceChildren(...[iconName ? icon(iconName) : null, el('span.corta', { title: words, ...(wrong ? { style: 'color:var(--hoard-peligro-tinta)' } : {}) }, words), value !== null ? bar : null, value !== null && since ? time : null,
+      node.replaceChildren(...[iconName ? icon(iconName) : null, el('span.corta' + (whole || more ? '.entera' : ''), { title: more ? null : words, ...(wrong ? { style: 'color:var(--hoard-peligro-tinta)' } : {}) }, words, more ? el('small', null, more) : null), value !== null ? bar : null, value !== null && since ? time : null,
         ...list.map((a) => el('button.h-btn' + (a.quiet ? '.h-btn-0' : '') + '.h-btn-s', { type: 'button', onclick: () => { if (a.stay !== true) handle.close(); a.run(); } }, both(a.title))),
         el('button.h-btn.h-btn-0.h-btn-i.h-btn-s', { type: 'button', 'aria-label': value !== null && fold ? t('fold') : t('close'), title: value !== null && fold ? t('fold') : null, style: 'width:24px', onclick: () => (value !== null && fold ? handle.fold() : handle.close()) }, icon(value !== null && fold ? 'down' : 'x'))].filter(Boolean));
       clearTimeout(timer); if (wait) timer = setTimeout(handle.close, wait); clockwork();
@@ -1112,7 +1129,7 @@ export function toast(text, { actions = [], progress = null, since = 0, ms = 520
     unfold() { if (gone || !handle.folded) return; handle.folded = false; fold(handle); toasts.append(node); rise(node); },
     close() { if (gone) return; gone = true; clearTimeout(timer); clearTimeout(tick); clearTimeout(resting); if (handle.folded) { handle.folded = false; fold(handle); node.remove(); } else away(node); },
   };
-  handle.update({ text, actions, progress, since, ms, bad });
+  handle.update({ text, actions, progress, since, ms, bad, detail });
   toasts.append(node); rise(node, from);
   const shown2 = [...toasts.children].filter((n) => !n.dataset.va); while (shown2.length > 4) shown2.shift().remove();
   return handle;
@@ -1135,22 +1152,40 @@ const complain = (error) => { if (error?.name !== 'AbortError') toast((error && 
 
 // ------------------------------------------------------------------------------------------------------------ opening, converting, asking
 
+const loops = (host) => /^(localhost|127\.0\.0\.1|\[?::1\]?)$|\.localhost$/.test(host);
+/** This page is seen from another machine: the Hub's by its address, an app's because the Hub opened it from there (away.js names its window). */
+const afar = () => (info.app === 'hub' ? !loops(location.hostname) : /^hoard-/.test(window.name));
+/** Who opens the window: the Hub, on its computer; or this page, on a phone or in a browser that looks at the Hub from another computer. */
+export const openMode = () => (matchMedia('(pointer: coarse)').matches || afar() ? 'page' : 'window');      // a narrow window on the desk still has a desk
+/** This page takes the person to an address the Hub named: on a trip inside the Hub, on a phone here (going back is its own gesture), else in another tab. */
+export function goTo(url, { app = '', name = '', same = false } = {}) {
+  const u = new URL(url, location.href); if (afar() && loops(u.hostname)) u.hostname = location.hostname;
+  if (window.HubAway?.open) window.HubAway.open(u.href, { app, name });
+  else if (window.name === 'hoard-away' && window.parent !== window) window.parent.postMessage({ type: 'hoard-open', url: u.href, app, name }, '*');
+  else { const w = same || matchMedia('(pointer: coarse)').matches ? null : window.open(u.href, '_blank'); if (w) w.opener = null; else location.assign(u.href); }
+}
+/** What the Hub answered to «open»: without a window of its own, this page goes. */
+export const arrive = (got, name = '') => { if (got.url && (!got.opened || got.mode === 'url')) goTo(got.url, { app: got.app, name: name || got.app_name || got.name }); return got; };
+/** An address of the Hub's computer, seen from a phone in a page of another machine: the PC is not open to the phone. */
+const nowhere = (got) => !got.opened && got.url && !afar() && loops(new URL(got.url, location.href).hostname) && !loops(location.hostname) && openMode() === 'page';
+const why = (error) => (error?.body?.note ? new Error(both(error.body.note)) : error);
+
 let lastFound = { q: '', uris: [], at: 0 };                             // what the last search gave: opening one of them says it was the good one
-export async function openThing(thing) {
+/** Open a thing in its app, whatever page asks. `outside`: the page that shows it here (hoardGestures.open) is the one that asks. */
+export async function openThing(thing, { outside = false } = {}) {
   const uri = typeof thing === 'string' ? thing : thing?.uri; if (uri && lastFound.uris.includes(uri) && Date.now() - lastFound.at < 120000) ask('/api/find/picked', { method: 'POST', body: { q: lastFound.q, uri } }).catch(() => {});
   thing = asThing(thing); if (!thing) return;
   if (thing.url && !thing.uri) { window.open(thing.url, '_blank', 'noopener'); return; }
   if (!thing.uri) return;
-  if (typeof g.open === 'function' && thing.app === info.app && g.open(thing) !== false) return;
+  if (!outside && typeof g.open === 'function' && thing.app === info.app && g.open(thing) !== false) return;
   let note = null; const late = setTimeout(() => { note = toast(t('opening', thing.title), { iconName: 'open', ms: 0 }); }, 400);      // its app may have to start first
   try {
-    const got = await ask('/api/open', { method: 'POST', body: { uri: thing.uri, start: true, title: thing.title || undefined, origin: here(thing.el), mode: coarse() ? 'page' : undefined } }).catch((error) => { if (error.body && error.body.url) return error.body; throw error; });
-    if (!got.opened && got.url) follow_(got.url);
-  } catch (error) { complain(error); } finally { clearTimeout(late); note?.close(); }
+    const got = await ask('/api/open', { method: 'POST', body: { uri: thing.uri, locator: thing.locator || undefined, start: true, title: thing.title || undefined, origin: here(thing.el), mode: openMode() } }).catch((error) => { if (error.body?.url && error.body.code === 'open_failed') return error.body; throw error; });
+    if (nowhere(got)) throw new Failure(t('onlyThere'), 0, { code: 'only_here' });
+    arrive(got);
+  } catch (error) { if (error?.body?.code === 'only_here') preview(thing); complain(why(error)); } finally { clearTimeout(late); note?.close(); }
 }
-/** No window of the family's to use: another tab, or this same one on a phone, where going back is the browser's own gesture. */
-const follow_ = (url) => { if (coarse()) location.assign(url); else window.open(url, '_blank', 'noopener'); };
-const openApp = (app) => ask(`/api/apps/${q(app)}/open`, { method: 'POST', body: { mode: 'window' } }).catch(complain);
+export const openApp = (app) => ask(`/api/apps/${q(app)}/open`, { method: 'POST', body: { mode: openMode() } }).then((got) => (got.mode === 'url' ? arrive(got) : got), complain);
 
 /** How the Hub is told what to convert: a thing by its address, or what is no app's yet, with its material and where it was. */
 const sourceOf = (thing) => (thing.uri ? { uri: thing.uri } : { ...(thing.path ? { path: thing.path } : thing.url ? { url: thing.url } : { text: thing.text }),
@@ -1191,7 +1226,7 @@ function follow(id, title) {
       if (job.state !== 'done') { failed(new Failure(both(job.error) || both(steps.find((s) => s.state === 'failed')?.error) || t('failed')), name); return; }
       forgetJob(); const result = job.result || {}; const thing = result.uri ? asThing({ uri: result.uri, title: result.title, type: result.type }) : null;
       forget('/things'); forget('preview '); dispatch('hoard-converted', { job, result });
-      note.update({ text: job.title || t('done'), ms: 12000, actions: [thing && { title: t('look'), stay: true, quiet: true, run: () => preview(thing) }, (thing || result.open) && { title: t('open'), run: () => (thing ? openThing(thing) : window.open(info.hub + result.open, '_blank', 'noopener')) }].filter(Boolean) });
+      note.update({ text: job.title || t('done'), ms: 12000, actions: [thing && { title: t('look'), stay: true, quiet: true, run: () => preview(thing) }, (thing || result.open) && { title: t('open'), run: () => (thing ? openThing(thing) : goTo(info.hub + result.open)) }].filter(Boolean) });
       resolve(job);
     };
     look();
@@ -1353,7 +1388,7 @@ export function preview(what, options = {}) {
     const paintCard = () => {
       if (mine !== turn) return;
       if (one && one.title && !thing.title) { thing.title = one.title; name.textContent = one.title; }
-      if (one && one.summary && !sub.textContent) sub.textContent = one.summary;
+      if (one && one.summary && !sub.textContent) sub.textContent = inWords(one.summary);
       const from = one && one.made_from;
       card.replaceChildren(...[
         row(t('what'), both(one?.type_label) || typeName(type)), ...facts.map((f) => row(both(f.label), both(f.value))),
@@ -1370,6 +1405,7 @@ export function preview(what, options = {}) {
       const blocks = data.blocks || []; const main = blocks.map((b, i) => [b, i]).filter(([b]) => b.as !== 'facts'); if (main.length) facts = blocks.filter((b) => b.as === 'facts').flatMap((b) => b.items || []);
       const show = (index) => {
         if (stop) stop(); else if (!guess) last?.(); panel.toggleAttribute('data-bajo', brief(blocks[index])); view.className = blocks[index]?.as === 'mesh' ? 'ver aire' : 'ver'; const frame = el('div', { style: 'position:relative;height:100%' }); view.replaceChildren(frame); view.scrollTop = 0; stop = paint(frame, { ...data, uri: thing.uri || data.uri }, { block: index });
+        if (thing.found) { const { found } = thing; const now = stop; Promise.resolve(now.ready).then(() => { if (stop === now) lightFound(view, frame, found); }, () => {}); }
         [...seg.children].forEach((x) => x.setAttribute('aria-pressed', String(Number(x.dataset.i) === index)));
       };
       if (main.length > 1) { seg.hidden = false; seg.replaceChildren(...main.map(([b, i]) => el('button', { type: 'button', 'data-i': String(i), onpointerdown: noFocus, onclick: () => show(i) }, blockName(b)))); }
@@ -1395,6 +1431,19 @@ export function preview(what, options = {}) {
   if (M && !M.still() && at) landed = new Promise((ok) => { setTimeout(ok, M.MOVE + 20); }); loadNames(); draw(thing, answer); const mine = look; Promise.all([styled, moving]).then(() => { if (look === mine) arrive(); });
   return look;
 }
+/** The words that found a thing, lit in what is seen of it, and the place that has most of them in sight. */
+function lightFound(view, frame, found) {
+  const words = new Set((found?.marks || []).map(([a, b]) => plain(found.text.slice(a, b)))); if (!words.size || !window.Highlight || !CSS.highlights || !frame.isConnected || !frame.shadowRoot) return;
+  const hits = []; const walk = doc.createTreeWalker(frame.shadowRoot, NodeFilter.SHOW_TEXT); let length = 0;
+  while (walk.nextNode() && hits.length < 400) {
+    const node = walk.currentNode;
+    for (const m of node.data.matchAll(/[\p{L}\p{N}]+/gu)) if (words.has(plain(m[0]))) { const range = doc.createRange(); range.setStart(node, m.index); range.setEnd(node, m.index + m[0].length); hits.push({ range, word: plain(m[0]), at: length + m.index }); }
+    length += node.data.length;
+  }
+  if (!hits.length) return; CSS.highlights.set('hoard-found', new Highlight(...hits.map((h) => h.range)));
+  let most = 0; let place = hits[0]; hits.forEach((h, i) => { const near = new Set(); for (let j = i; j < hits.length && hits[j].at < h.at + 260; j += 1) near.add(hits[j].word); if (near.size > most) { most = near.size; place = h; } });
+  const v = view.getBoundingClientRect(); const r = place.range.getBoundingClientRect(); if (r.height && (r.top < v.top || r.bottom > v.bottom - 48)) view.scrollTop += r.top - v.top - view.clientHeight / 3;
+}
 /** Little to see: it gets a smaller window. */
 const brief = (b) => !b || /^(audio|facts|link|place|colors)$/.test(b.as) || (b.as === 'text' && (b.text || '').length < 700 && (b.text || '').split('\n').length < 14) || (b.as === 'table' && (b.rows || []).length < 12);
 const blockName = (b) => ({ image: ['Imagen', 'Image'], gallery: ['Imágenes', 'Images'], text: ['Texto', 'Text'], code: ['Código', 'Code'], table: ['Tabla', 'Table'], audio: ['Audio', 'Audio'], video: ['Vídeo', 'Video'], mesh: ['3D', '3D'], document: ['PDF', 'PDF'], colors: ['Colores', 'Colours'], link: ['Enlace', 'Link'], place: ['Lugar', 'Place'] }[b.as] || [b.as, b.as])[lang() === 'es' ? 0 : 1];
@@ -1408,21 +1457,24 @@ function take(route, things, into) {
 // The Hub joins a sentence («imprimir el mapa de mi novela»), or a thing, with what every app declares, and answers with
 // plans: what it does, with which thing of the person, through which apps (docs/commons/can.md).
 
-const plansFor = (text, uri, signal, limit = 4) => ask('/api/can', { method: 'POST', body: { q: text, limit, ...(uri ? { uri } : {}) }, signal }).then((d) => (d.plans || []).filter((p) => p.sure));
+const plansFor = (text, uri, signal, limit = 4) => ask('/api/can', { method: 'POST', body: { q: text, limit, ...(uri ? { uri } : {}) }, signal }).then((d) => (d.plans || []).filter((p) => p.sure).map((p) => ({ ...p, q: text })));
 const appsIn = (p) => (p.apps || []).map((a) => names[a.id] || shortName(a.name) || appName(a.id)).join(', ');
 /** Start a plan. Which thing, when it was not said, and what only the person knows are asked first. */
 export async function begin(p, { things = null, into = p.into, args = null } = {}) {
   const list = things || (p.with ? [asThing(p.with)] : p.loose ? [asThing(p.loose)] : []); const asks = p.asks || [];
+  if (p.q && p.key) { ask('/api/can/chose', { method: 'POST', body: { q: p.q, key: p.key } }).catch(() => {}); p = { ...p, q: '' }; }      // the next time it is said, this goes first
   if (p.act === 'convert') { const route = { id: p.id.replace(/^route:/, ''), to: p.gives, to_label: p.gives_label, does: p.does, asks }; take(route, list, into?.uri); return; }
-  if (p.act === 'ask') { askFaustus(list, p.text || both(p.does)); return; }
+  if (p.act === 'ask') { askFaustus(list, both(p.text || p.does)); return; }
   if (p.act === 'shortcut') { shortcut(p.id.replace(/^shortcuts:/, ''), list, p.does); return; }
   if (p.act === 'open') {
-    if (!info.hub && String(p.path || '').startsWith('#')) { location.hash = p.path; return; }
-    const at = await ask('/api/can/start', { method: 'POST', body: { id: 'open', app: p.app, path: p.path || '', ...(p.path ? {} : { uri: list[0]?.uri || p.uri }) } }); if (at.mode === 'url' && at.url) window.open(at.url, '_blank', 'noopener'); return;
+    const spot = p.places?.[list[0]?.uri] || p.path || p.uri || list[0]?.uri || '';                      // where it opens with that one
+    if (!info.hub && spot.startsWith('#')) { location.hash = spot; return; }
+    arrive(await ask('/api/can/start', { method: 'POST', body: { id: 'open', app: p.app, mode: openMode(), ...(spot.startsWith('hoard:') ? { uri: spot } : { path: spot }) } })); return;
   }
+  args = args || p.args || null;                                              // what the sentence already said
   if (!args && asks.some((a) => a.required)) { palette({ things: list, form: { to_label: p.does, asks, submit: (more) => begin(p, { things: list, into, args: more }) } }); return; }
   const done = await ask('/api/can/start', { method: 'POST', body: { id: p.id, args: args || {}, ...(list[0]?.uri ? { uri: list[0].uri } : {}), ...(into ? { into: into.uri } : {}) } });
-  if (done.url || done.open) window.open(done.url || done.open, '_blank', 'noopener'); else toast(both(p.does), { iconName: 'ok' });
+  if (done.url || done.open) goTo(done.url || done.open, { app: p.app }); else toast(both(p.does), { iconName: 'ok' });
 }
 const whichOf = (p, list, put) => palette({ title: both(p.does), only: list.map((x) => ({ id: 'which:' + x.uri, title: x.title || x.uri, detail: x.app_name ? shortName(x.app_name) : appName(x.app), after: x.updated ? when(x.updated) : '', icon: x.type || x.kind, run: () => begin(p, put(x)) })) });
 /** A plan as a row of the palette. {things}: it is for those; {group}: it goes under what one gets with it. */
@@ -1477,7 +1529,10 @@ export function palette({ things = null, query = '', form = null, into = null, o
     const text = input.value.trim(); const out = way ? [{ id: 'back', group: t('goto'), title: wayText(), detail: wayFrom(), icon: 'previous', keys: BACK_KEYS(), keywords: 'volver atras regresar anterior back return', weight: on.length ? -1 : 20, run: goBack }] : []; const one = on.length === 1 ? on[0] : null; const movable = on.filter((x) => x.uri || x.path || x.text || x.url);
     if (only) return only;
     const said = new Set(plans.map((p) => p.id + (p.into?.uri || '')));
-    plans.forEach((p, i) => out.push({ ...planRow(p, { things: on.length ? on : null }), always: true, weight: 62 - i * 3 }));
+    plans.forEach((p, i) => out.push({ ...planRow(p, { things: on.length && (!p.with || p.guessed || on.some((x) => x.uri === p.with.uri)) ? on : null }), always: true, weight: 62 - i * 3 }));
+    // Two of the same kind are mostly there to be compared: it goes first.
+    const pair = on.length === 2 && on.every((x) => x.uri || x.text) && { id: 'compare', title: t('compare'), detail: on.map((x) => x.title).filter(Boolean).join(', '), icon: 'compare', weight: 9, keywords: 'comparar diferencias cambios antes despues compare diff changes before after', run: () => compareThings(...on) };
+    const sort = (x) => x.type || (x.kind ? `${x.app}/${x.kind}` : ''); const alike = pair && sort(on[0]) && sort(on[0]) === sort(on[1]); if (alike) out.push({ ...pair, group: lang() === 'es' ? 'Con las dos' : 'With both' });
     // Used first in each group; what was never tried behind it, in sight. The first few of each, and the rest at a press.
     for (const g of on.length && goals ? goals : []) {
       const used = g.plans.some((p) => p.used); const list = g.plans.filter((p) => !said.has(p.id + (p.into?.uri || ''))); const cut = text || spread.has(g.id) || list.length <= 5 ? list.length : 4;
@@ -1491,7 +1546,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
     if (on.length) out.push(
       one && (one.uri || one.preview) && { id: 'look', title: t('look'), icon: 'eye', keys: t('space'), keywords: 'ver vista previa mirar preview look view', run: () => preview(one) },
       one && one.uri && !one.page && { id: 'open', title: one.app && one.app !== info.app ? t('openIn', appName(one.app)) : t('open'), icon: 'open', keywords: 'abrir ir open go', run: () => openThing(one) },
-      on.length === 2 && on.every((x) => x.uri || x.text) && { id: 'compare', title: t('compare'), detail: on.map((x) => x.title).filter(Boolean).join(', '), icon: 'compare', weight: 9, keywords: 'comparar diferencias cambios antes despues compare diff changes before after', run: () => compareThings(...on) },
+      !alike && pair,
       one && one.uri && earlier.length > 0 && { id: 'changed', title: t('changedIn'), detail: t('since', when(earlier[0].since)), icon: 'compare', keywords: 'comparar diferencias cambios antes version anterior historia compare diff changes before earlier history', run: () => compareSince(one, earlier[0]) },
       ...(one && (one.uri || one.text) ? held.map(heldThing).filter((x) => (x.uri || x.text) && x.uri !== one.uri).slice(0, 4).map((x) => ({ id: 'compare:' + x.tray, title: t('compareWith', x.title || appName(x.app)), icon: 'compare', keywords: 'comparar diferencias bandeja compare diff tray', quiet: true, run: () => compareThings(x, one) })) : []),
       { id: 'ask', title: t('ask'), icon: 'faustus', keywords: 'preguntar chat ayuda ask help agente', run: () => askFaustus(on, '') },
@@ -1500,7 +1555,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
       movable.length > 0 && !isOff('tray') && !on[0].tray && { id: 'tray', title: t('toTray'), icon: 'tray', keywords: 'bandeja guardar llevar mover tray keep carry move', run: () => tray.add(on) },
       one && one.uri && { id: 'copy', title: t('copy'), icon: 'copy', keywords: 'copiar enlace direccion copy link address', run: () => copy(one.uri) },
       ...(one ? formats.map((f) => ({ id: 'save:' + f, title: t('save', nameOf(f)), icon: 'save', keywords: `guardar descargar exportar bajar save download export ${f} ${ALSO[bare(f)] || ''}`, weight: -4, quiet: true, run: () => saveAs(one, f) })) : []));
-    const listed = new Set(found.map((r) => r.uri)); for (const list of fromProviders.values()) out.push(...list.filter((r) => !(r.thing?.uri && listed.has(r.thing.uri)) && !out.some((o) => o.plan?.act === 'shortcut' && r.id === 'shortcut:' + o.plan.id.replace(/^shortcuts:/, ''))));
+    const listed = new Set(found.map((r) => r.uri)); for (const list of fromProviders.values()) out.push(...list.filter((r) => !(r.thing?.uri && listed.has(r.thing.uri)) && !out.some((o) => o?.plan?.act === 'shortcut' && r.id === 'shortcut:' + o.plan.id.replace(/^shortcuts:/, ''))));
     for (const a of apps) if (a.id !== info.app) out.push({ id: 'app-' + a.id, group: t('goto'), title: shortName(a.name), icon: mark(a.id), detail: both(a.tagline || a.short || ''), keywords: `${a.id} ${allWords(a.description || '')} app`, weight: -2, quiet: on.length > 0, run: () => openApp(a.id) });
     out.push(...found);
     if (text && !text.startsWith('>')) out.push({ id: 'ask-text', title: t('askQ', text), icon: 'faustus', always: true, weight: /^¿|\?$/.test(text) ? 60 : -90, run: () => askFaustus(on, text) }, on.some((x) => x.uri || g.prepare) && { id: 'night-text', title: t('tonightQ', text), icon: 'moon', always: true, weight: -91, run: () => tonight(on, text) });
@@ -1537,7 +1592,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
     input.hidden = true; listing.replaceWith(f); asking = f; f.querySelector('.h-campo,.h-sel')?.focus();
   };
   const nameOf = (f) => { const [a, b] = f.split('/'); return b ? b.toUpperCase() : typeName(a); };
-  const foundRow = (x, detail, updated, more) => ({ id: 'thing:' + x.uri, uri: x.uri, group: t('found'), title: x.title || x.uri, detail: [appName(x.app), String(detail || '').replace(/\s+/g, ' ')].filter(Boolean).join(', '), after: updated ? when(updated) : '', icon: x.type || x.kind, always: true, weight: 0,
+  const foundRow = (x, detail, updated, more) => ({ id: 'thing:' + x.uri, uri: x.uri, group: t('found'), title: x.title || x.uri, detail: [appName(x.app), inWords(detail)].filter(Boolean).join(', '), after: updated ? when(updated) : '', icon: x.type || x.kind, always: true, weight: 0,
     run: () => openThing(x), alt: { title: t('look'), keys: t('space'), run: () => preview(x) }, thing: x, ...more });
   /** The passage that answers, on one line, its found words lit and in sight. */
   const passage = ({ text, marks = [], before, after }) => {
@@ -1578,6 +1633,7 @@ export function palette({ things = null, query = '', form = null, into = null, o
     else if ((key === 'home' || key === 'end') && (e.ctrlKey || e.metaKey)) { e.preventDefault(); moved = stepped = true; if (rows.length) active = key === 'home' ? 0 : rows.length - 1; marker(); }
     else if (key === 'tab') { e.preventDefault(); const starts = rows.map((r, i) => (i === 0 || groupOf(rows[i - 1]) !== groupOf(r) ? i : -1)).filter((i) => i >= 0); if (!starts.length) return; const now = starts.filter((i) => i <= active).length - 1; active = starts[(now + (e.shiftKey ? -1 : 1) + starts.length) % starts.length]; moved = true; marker(); }
     else if (key === 'enter') { e.preventDefault(); pick(active, e.shiftKey); }
+    else if (key === ' ' && !input.value && !stepped && on.length === 1 && !e.altKey) { e.preventDefault(); if (!e.repeat) preview(on[0]); }                    // nothing written yet: Space looks at what is in front
     else if (key === ' ' && (e.altKey || stepped) && rows[active]?.thing) { e.preventDefault(); if (!e.repeat) preview(rows[active].thing); }              // the arrows left the text: Space looks
     else if (key === 'backspace' && !input.value && on.length) drop();
     else if (e.target !== input && key.length === 1 && !e.ctrlKey && !e.metaKey && !e.altKey) input.focus();
@@ -1634,7 +1690,7 @@ export const tray = {
   },
 };
 /** The window tells where a dropped file is (`hoardWindow.pathsOf`); what a program only lent for the drop has no lasting place. */
-function realPaths(files) { try { const list = (g.pathsOf || window.hoardWindow?.pathsOf)?.(files) || []; return list.map((p) => (p && !/[\\/](te?mp|temporary internet files|inetcache)[\\/]/i.test(p) ? p : '')); } catch { return []; } }
+function realPaths(files) { try { const list = (g.pathsOf || window.hoardWindow?.pathsOf)?.(files) || []; return list.map((p) => (p && !/[\\/](appdata[\\/]local[\\/]temp|temporary internet files|inetcache)[\\/]|^\/tmp\//i.test(p) ? p : '')); } catch { return []; } }
 /** The previews of what has just been left, so its place below is painted when it lands. */
 const lately = new Map();
 /** Once the tray has its place for it, the picture goes there and becomes it. */
@@ -1764,7 +1820,7 @@ function forgetWay() { if (way) session.set('left', [...(session.get('left') || 
 /** Back to where this was opened from: its window comes forward; with no window to bring, this page follows. */
 export async function goBack() {
   if (!way) return false; const { id } = way;
-  try { const got = await ask('/api/arrival/back', { method: 'POST', body: { id, mode: coarse() ? 'page' : undefined } }); forgetWay(); if (!got.opened && got.url) location.assign(got.url); return true; } catch (error) { if (error.status === 404) forgetWay(); complain(error); return false; }
+  try { const got = await ask('/api/arrival/back', { method: 'POST', body: { id, mode: openMode() } }); forgetWay(); if (got.url && (!got.opened || got.mode === 'url')) goTo(got.url, { app: got.origin?.app, name: got.origin?.app_name, same: true }); return true; } catch (error) { if (error.status === 404) forgetWay(); complain(error); return false; }
 }
 const later_ = (find, ms = 8000) => new Promise((resolve) => {
   const now = find(); if (now) { resolve(now); return; }
@@ -1967,9 +2023,9 @@ doc.addEventListener('contextmenu', (e) => { if (long || press) e.preventDefault
 // ------------------------------------------------------------------------------------------------------------ start
 
 /** What another module of the family draws with (world.js, compare-view.js): the same nodes, look, windows, 3D and way to the Hub. */
-/** Hold and talk (voice.js), loaded the first time it is needed; on a phone, at the start: there is no Ctrl K there. */
+/** Hold and talk (voice.js; the browser extension does not carry it), loaded the first time it is needed; on a phone, at the start: there is no Ctrl K there. */
 const voice = () => import('./voice.js');
-const canListen = async () => { if (!navigator.mediaDevices?.getUserMedia || isOff('talk')) return false; const s = await cached('talk', 60000, () => ask('/api/talk')).catch(() => null);
+const canListen = async () => { if (!navigator.mediaDevices?.getUserMedia || isOff('talk') || !import.meta.url.startsWith('http')) return false; const s = await cached('talk', 60000, () => ask('/api/talk')).catch(() => null);
   try { if (s) localStorage.setItem('hoard-voice.can', s.listen?.ready ? '1' : '0'); else return localStorage.getItem('hoard-voice.can') === '1'; } catch { /* private mode */ } return Boolean(s?.listen?.ready); };   // without a connection, what it said last: the sound waits
 const dictate = (input, options) => { const held = voice().then((v) => v.dictate(input, options)); const done = held.then((h) => h.done); done.catch(() => {}); return { stop: () => held.then((h) => h.stop()), cancel: () => { held.then((h) => h.cancel(), () => {}); }, done }; };
 doc.addEventListener('pointerdown', (e) => {
@@ -1979,8 +2035,8 @@ doc.addEventListener('pointerdown', (e) => {
 }, true);
 /** A style of its own for a module that draws in our layer. */
 const dress = (css) => { layer(); const sheets = host.shadowRoot.adoptedStyleSheets; if (!sheets.includes(css)) host.shadowRoot.adoptedStyleSheets = [...sheets, css]; };
-export const kit = { el, icon, ask, moving, lang, both, shade, windowed, reduced, clock, bars, loadMesh, readMesh, Scene, appName, loadNames, mark, openThing, here, convert, layer, dress, above, actionRows, openApp, follow: (id, title) => remember(id, title), canListen, info: () => info, hub: () => info.hub };
-const api = { version: VERSION, page: pageThing, preview, palette, tray, talk: (options) => voice().then((v) => v.talk(options)), handsFree: (on) => voice().then((v) => v.handsFree(on)), dictate, canDictate: canListen, convert, begin, ask: askFaustus, tonight, listen, provide, toast, paint, ratio, compare: compareWindow, selected, openThing, here, goBack, dragData, previewOf, ready, info: () => ({ ...info }), close: () => [...windows].reverse().forEach((w) => w.close()) };
+export const kit = { el, icon, ask, moving, lang, both, shade, windowed, reduced, clock, bars, loadMesh, readMesh, Scene, appName, loadNames, mark, openThing, here, convert, layer, dress, above, actionRows, openApp, goTo, follow: (id, title) => remember(id, title), canListen, info: () => info, hub: () => info.hub };
+const api = { version: VERSION, page: pageThing, preview, palette, tray, talk: (options) => voice().then((v) => v.talk(options)), handsFree: (on) => voice().then((v) => v.handsFree(on)), dictate, canDictate: canListen, convert, begin, ask: askFaustus, tonight, listen, provide, toast, paint, ratio, compare: compareWindow, selected, openThing, openApp, openMode, arrive, goTo, here, goBack, dragData, previewOf, ready, info: () => ({ ...info }), close: () => [...windows].reverse().forEach((w) => w.close()) };
 for (const [key, value] of Object.entries(api)) if (!(key in g)) g[key] = value;
 export { el, icon, windowed, ask, both, lang, appName, toneOf, when, typeName, markdown, loadNames };      // for the other modules of the family (embed.js)
 /** «This is wrong»: faults-watch.js listens to F8 and loads faults.js. */
@@ -1990,8 +2046,9 @@ export default g;
 async function start() {
   await Promise.all([ready, styled]); if (g.off === true || root.dataset.hoardGestures === 'off') return;
   layer(); dispatch('hoard-gestures', { version: VERSION });
-  if (coarse() && !nested && !isOff('talk')) setTimeout(() => voice().then((v) => v.edge()).catch(() => {}), 600);
+  if (coarse() && !nested && !isOff('talk') && !isOff('talkKey')) setTimeout(() => voice().then((v) => v.edge()).catch(() => {}), 600);
   import(FAMILY + 'place.js').catch(() => {});                        // where each thing was left (place.js)
+  if (!isOff('model')) import(FAMILY + 'modelq.js').catch(() => {});  // who is waiting for the model, and how long
   for (const job of running()) if (Date.now() - job.at < 6 * 36e5) follow(job.id, job.title); else store.set('jobs', running().filter((x) => x.id !== job.id));
   const kept = session.get('way'); if (kept && Date.now() / 1000 - kept.ts < 43200) { way = kept; drawWay(); }
   lookBack(true); for (const type of ['hashchange', 'popstate', 'focus', 'pageshow']) addEventListener(type, () => lookBack()); doc.addEventListener('visibilitychange', () => lookBack());
