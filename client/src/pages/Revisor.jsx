@@ -261,9 +261,9 @@ export default function Revisor() {
   return (
     <div className="space-y-6">
       <PageHead title={t("nav_reviewer")} actions={<>
-        {(view?.experiments || []).length > 1 && <select className="field rv-auto" aria-label={t("rv_experiment")} value={summary?.name || ""} onChange={(e) => { setExperiment(e.target.value); setSelected(""); setPicked([]); }}>{view.experiments.map((n) => <option key={n}>{n}</option>)}</select>}
+        {(view?.experiments || []).length > 1 && <select className="field" style={{ width: "auto" }} aria-label={t("rv_experiment")} value={summary?.name || ""} onChange={(e) => { setExperiment(e.target.value); setSelected(""); setPicked([]); }}>{view.experiments.map((n) => <option key={n}>{n}</option>)}</select>}
         <button type="button" className="btn" onClick={() => setBuilding(true)}>{t("rv_build")}</button>
-        {summary && <select className="field rv-auto" aria-label={t("rv_warn_when")} value={precision} onChange={(e) => setPrecision(e.target.value)}><option value="">{t("rv_warn_balance")}</option>{[0.5, 0.6, 0.7].map((v) => <option key={v} value={v}>{t("rv_warn_right", { n: v * 100 })}</option>)}</select>}
+        {summary && <select className="field" style={{ width: "auto" }} aria-label={t("rv_warn_when")} value={precision} onChange={(e) => setPrecision(e.target.value)}><option value="">{t("rv_warn_balance")}</option>{[0.5, 0.6, 0.7].map((v) => <option key={v} value={v}>{t("rv_warn_right", { n: v * 100 })}</option>)}</select>}
         {summary && <Busy className="btn btn-primary" busy={busy.compare} disabled={!view.systems.length} onClick={compare}>{t("rv_compare")}</Busy>}
       </>} />
       <ErrorBox error={error} />

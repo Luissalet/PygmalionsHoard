@@ -127,7 +127,6 @@ details > summary { cursor: pointer; }
 .chart .line-eval { stroke: var(--hoard-info); fill: none; stroke-width: 1.8; stroke-dasharray: 4 3; }
 .hist-bar { fill: var(--hoard-accent); opacity: 0.85; }
 .rv-scroll { overflow-x: auto; }
-.rv-auto { width: auto; }
 .rv-table caption { text-align: left; font-weight: 600; font-size: 12.5px; padding: 0 8px 6px; color: var(--hoard-text); }
 .rv-table td { vertical-align: middle; padding-block: 4px; }
 .rv-table tr[aria-selected="true"] td { background: var(--hoard-accent-soft); }
