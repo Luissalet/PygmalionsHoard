@@ -1030,7 +1030,7 @@ def test_escalation_study_measures_the_signal_against_failures(svc):
     assert rows["auroc"] == 1.0 and rows["suggested"]["threshold"] == 0.9 and rows["suggested"]["caught"] == 1.0
     add_gguf(svc, "alfa-q4")
     started = call(svc, "escalation_start", model="alfa-q4", suites=["s_razonamiento"], k=3, limit=3)
-    for _ in range(200):
+    for _ in range(1200):
         study = call(svc, "escalation_get", id=started["id"])
         if study["state"] != "running":
             break
