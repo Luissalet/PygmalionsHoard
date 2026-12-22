@@ -22,10 +22,12 @@ from .jobs import Deps, JobContext, Runner
 from .lineage import is_quantized, portable
 from .messages import text
 from .reviews.lab import ANSWERS, VECTOR_TASK
+from .router import lab as router_lab, source as router_source, writer as router_writer
 from .util import dir_size, read_json, slug
 from .workers import _stio as stio
 
 BASE_KINDS = ("base", "merged", "ctx_variant")
+ROUTER_MB = 14000            # the larger of the two encoders with 256 requests and their tools per batch
 
 
 def short(name: str) -> str:
@@ -92,7 +94,8 @@ class Runners:
         return {"download": self.download, "dataset_build": self.dataset_build, "train": self.train, "merge_lora": self.merge_lora,
                 "merge_models": self.merge_models, "convert": self.convert, "imatrix": self.imatrix, "quantize": self.quantize,
                 "perplexity": self.perplexity, "ctx_extend": self.ctx_extend, "publish": self.publish, "evaluate": self.evaluate,
-                "reviews_build": self.reviews_build, "reviews_baselines": self.reviews_baselines, "reviews_score": self.reviews_score}
+                "reviews_build": self.reviews_build, "reviews_baselines": self.reviews_baselines, "reviews_score": self.reviews_score,
+                "router_train": self.router_train}
 
     # ------------------------------------------------------------------ helpers
     def _out_dir(self, ctx: JobContext) -> tuple[str, Path]:
@@ -288,6 +291,52 @@ class Runners:
         if len(found) < 0.8 * len(requests):
             raise PygmalionError("failed", "reviews_server_mute", n=len(requests) - len(found), total=len(requests))
         return found
+
+    # ------------------------------------------------------------------ the model that chooses the tools
+    def router_train(self, ctx: JobContext) -> dict[str, Any]:
+        """Teach the model in use (or, the first time, the public base) what was asked since, measure both and keep the new one; put it in the
+        assistant's folder when it is better and that was asked. The person's requests are only copied for as long as the job runs."""
+        lab, p = self.d.router, ctx.params
+        ctx.message(text("progress_router_read"), step=0)
+        got = lab.material(ctx.dir)
+        lessons, written = got["lessons"], self._router_lessons(ctx, got["without"][: int(p.get("write") or 0)])
+        lessons += written
+        router_source.write_rows(ctx.dir / "lessons.jsonl", lessons)
+        place, out, name = got["place"], ctx.dir / "model", lab.free_name()
+        args = {"tools": str(ctx.dir / router_source.TOOLS), "asked": str(ctx.dir / "asked.jsonl"), "lessons": str(ctx.dir / "lessons.jsonl"), "out": str(out), "id": f"tool-router-{name}",
+                "epochs": p["epochs"], "lr": p["lr"], "batch": p["batch"], "device": p["device"], "max_temp": self.d.settings.int("gpus.max_temp")}
+        if p.get("base"):
+            args.update(base=self._hf_model(p["base"])["path"], graph=str(router_lab.GRAPH), settings=str(router_lab.START))
+        else:
+            args.update(start=str(place), settings=str(place / "router.json"))
+        grant = None if p["device"] == "cpu" else ctx.acquire_gpu(ROUTER_MB, "pygmalion tool router")
+        try:
+            ctx.message(text("progress_router_teach"))
+            found = ctx.run_worker("train_router", args, gpus=grant.gpus if grant else None).result
+        finally:
+            if grant:
+                grant.release()
+            for left in ("asked.jsonl", "lessons.jsonl"):
+                (ctx.dir / left).unlink(missing_ok=True)
+        lab.root.mkdir(parents=True, exist_ok=True)
+        shutil.move(str(out), str(lab.root / name))
+        kept = lab.keep(name, {**found, "from": router_lab.BASE if p.get("base") else str(router_source.read_json(place / "encoder.json", {}).get("id") or ""), "wrote": len(written)}, lessons)
+        placed = bool(p.get("use") and found.get("better"))
+        if placed:
+            lab.use(name)
+        return {**kept, "placed": placed}
+
+    def _router_lessons(self, ctx: JobContext, tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+        """Requests for the tools that have none, written by the teacher model; none when there is no teacher."""
+        chat = self.d.datasets.teacher_factory() if tools and self.d.datasets.teacher_factory else None
+        if chat is None:
+            return []
+
+        def note(done: int, total: int) -> None:
+            ctx.check_cancel()
+            ctx.message(text("progress_router_write"), step=done, total=total)
+
+        return router_writer.write(tools, chat, note=note, failed=lambda why: ctx.log(f"teacher: {why}"))
 
     # ------------------------------------------------------------------ merges
     def merge_lora(self, ctx: JobContext) -> dict[str, Any]:

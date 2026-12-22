@@ -1662,6 +1662,122 @@
     "module": "training"
   },
   {
+    "name": "router_view",
+    "description": "The model that chooses the assistant's tools, and its trainings. Ver el modelo que elige herramientas.\nWhich one is in use, what each training learned from and its figures before and after; how many tools it knows and how many solved requests there are to learn from.\nSinónimos: enrutador, qué herramienta usar, selección de herramientas, aciertos, entrenamientos",
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "description": "A tool without arguments.",
+      "properties": {},
+      "title": "Empty",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "router_train",
+    "description": "Teach the model that chooses the assistant's tools again. Reentrenar el que elige herramientas.\nStarts from the model in use, learns what was asked since, measures both on the newest requests, which it does not learn from, and puts the new one in place if it is better (use).\nSinónimos: enrutador, aprender de mis encargos, mejorar la elección de herramientas, herramientas nuevas",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "use": {
+          "default": true,
+          "description": "Put the new model in place when it does better with the requests kept apart. The one there was can always come back.",
+          "title": "Use",
+          "type": "boolean"
+        },
+        "write": {
+          "default": 200,
+          "description": "Most tools without any request for which the teacher model writes some first (0: none; skipped without a teacher).",
+          "maximum": 6000,
+          "minimum": 0,
+          "title": "Write",
+          "type": "integer"
+        },
+        "epochs": {
+          "default": 0,
+          "description": "Passes over everything; 0 chooses: 2 from the model in use, 6 from the public base.",
+          "maximum": 30,
+          "minimum": 0,
+          "title": "Epochs",
+          "type": "integer"
+        },
+        "lr": {
+          "default": 0,
+          "description": "Learning rate; 0 chooses.",
+          "maximum": 0.01,
+          "minimum": 0,
+          "title": "Lr",
+          "type": "number"
+        },
+        "batch": {
+          "default": 256,
+          "maximum": 1024,
+          "minimum": 8,
+          "title": "Batch",
+          "type": "integer"
+        },
+        "device": {
+          "default": "auto",
+          "description": "cpu: without a GPU (hours instead of minutes).",
+          "enum": [
+            "auto",
+            "cpu"
+          ],
+          "title": "Device",
+          "type": "string"
+        },
+        "wait_s": {
+          "default": 0,
+          "description": "Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get.",
+          "maximum": 600,
+          "minimum": 0,
+          "title": "Wait S",
+          "type": "number"
+        }
+      },
+      "title": "RouterTrainArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
+    "name": "router_use",
+    "description": "Change the model that chooses the assistant's tools, or go back. Cambiar el modelo que elige herramientas.\nThe assistant notices within a minute and keeps answering meanwhile.\nSinónimos: enrutador, volver al anterior, usar este modelo",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "training": {
+          "description": "Name of a training of router_view, or 'before' for the model that was in place before the first change.",
+          "maxLength": 60,
+          "minLength": 1,
+          "title": "Training",
+          "type": "string"
+        }
+      },
+      "required": [
+        "training"
+      ],
+      "title": "RouterUseArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
     "name": "reviews_view",
     "description": "The reviewer: its experiment, what each system said and the table. Ver el revisor.\nA reviewer learned from the reviews of the family's board: which delivery will come back with changes. Also lists deliveries by score or shows one in full.\nSinónimos: revisor pequeño, entregas, veredictos, Ágora, aciertos, quién contesta",
     "annotations": {
@@ -3172,7 +3288,7 @@
         },
         "kind": {
           "default": "",
-          "description": "One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score.",
+          "description": "One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score, router_train.",
           "maxLength": 30,
           "title": "Kind",
           "type": "string"

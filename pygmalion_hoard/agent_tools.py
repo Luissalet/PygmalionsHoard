@@ -722,6 +722,20 @@ def run_capture_delete(svc: Services, a: CaptureDeleteArgs) -> dict[str, Any]:
     return svc.capture.delete(a.sessions, a.all)
 
 
+class RouterTrainArgs(BaseModel):
+    use: bool = Field(True, description="Put the new model in place when it does better with the requests kept apart. The one there was can always come back.")
+    write: int = Field(200, ge=0, le=6000, description="Most tools without any request for which the teacher model writes some first (0: none; skipped without a teacher).")
+    epochs: int = Field(0, ge=0, le=30, description="Passes over everything; 0 chooses: 2 from the model in use, 6 from the public base.")
+    lr: float = Field(0, ge=0, le=0.01, description="Learning rate; 0 chooses.")
+    batch: int = Field(256, ge=8, le=1024)
+    device: Literal["auto", "cpu"] = Field("auto", description="cpu: without a GPU (hours instead of minutes).")
+    wait_s: float = Field(0, ge=0, le=600, description=WAIT_DOC)
+
+
+class RouterUseArgs(BaseModel):
+    training: str = Field(..., min_length=1, max_length=60, description="Name of a training of router_view, or 'before' for the model that was in place before the first change.")
+
+
 class ReviewsViewArgs(BaseModel):
     experiment: str = Field("", max_length=80, description="Experiment name; the newest when empty.")
     case: str = Field("", max_length=40, description="A delivery id (task and revision, e.g. '512r2'): its text, its answer and what every system said.")
@@ -798,6 +812,18 @@ class ReviewsForgetArgs(BaseModel):
 def _brief_verdicts(report: dict[str, Any]) -> dict[str, Any]:
     from galton_hoard.verdicts.metrics import brief
     return brief(report)
+
+
+def run_router_view(svc: Services, a: Empty) -> dict[str, Any]:
+    return svc.router.view()
+
+
+def run_router_train(svc: Services, a: RouterTrainArgs) -> dict[str, Any]:
+    return _ops(svc).router_train(epochs=a.epochs, lr=a.lr, batch=a.batch, write=a.write, use=a.use, device=a.device, wait_s=a.wait_s)
+
+
+def run_router_use(svc: Services, a: RouterUseArgs) -> dict[str, Any]:
+    return svc.router.use(a.training)
 
 
 def run_reviews_view(svc: Services, a: ReviewsViewArgs) -> dict[str, Any]:
@@ -903,6 +929,15 @@ TOOLS: list[Tool] = [
     Tool("train_start", _d("Start a LoRA/QLoRA fine-tune (optionally the full recipe after it). Entrenar un modelo.",
                            "Queues a pipeline: train, then the steps in `after` (merge, convert, quantize, publish, evaluate). Waits for an allowed GPU lease.",
                            "ajustar, afinar, fine-tune, LoRA, QLoRA, enseñar mi estilo, receta completa"), TrainStartArgs, ann(False, idempotent=False), run_train_start),
+    Tool("router_view", _d("The model that chooses the assistant's tools, and its trainings. Ver el modelo que elige herramientas.",
+                           "Which one is in use, what each training learned from and its figures before and after; how many tools it knows and how many solved requests there are to learn from.",
+                           "enrutador, qué herramienta usar, selección de herramientas, aciertos, entrenamientos"), Empty, ann(True), run_router_view),
+    Tool("router_train", _d("Teach the model that chooses the assistant's tools again. Reentrenar el que elige herramientas.",
+                            "Starts from the model in use, learns what was asked since, measures both on the newest requests, which it does not learn from, and puts the new one in place if it is better (use).",
+                            "enrutador, aprender de mis encargos, mejorar la elección de herramientas, herramientas nuevas"), RouterTrainArgs, ann(False, idempotent=False), run_router_train),
+    Tool("router_use", _d("Change the model that chooses the assistant's tools, or go back. Cambiar el modelo que elige herramientas.",
+                          "The assistant notices within a minute and keeps answering meanwhile.",
+                          "enrutador, volver al anterior, usar este modelo"), RouterUseArgs, ann(False, idempotent=True), run_router_use),
     Tool("reviews_view", _d("The reviewer: its experiment, what each system said and the table. Ver el revisor.",
                             "A reviewer learned from the reviews of the family's board: which delivery will come back with changes. Also lists deliveries by score or shows one in full.",
                             "revisor pequeño, entregas, veredictos, Ágora, aciertos, quién contesta"), ReviewsViewArgs, ann(True), run_reviews_view),

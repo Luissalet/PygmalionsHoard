@@ -16,6 +16,7 @@ import Contexto from "./pages/Contexto.jsx";
 import Linaje from "./pages/Linaje.jsx";
 import Captura from "./pages/Captura.jsx";
 import Revisor from "./pages/Revisor.jsx";
+import Herramientas from "./pages/Herramientas.jsx";
 import Ajustes from "./pages/Ajustes.jsx";
 
 export { useApp } from "./context.js";
@@ -32,6 +33,7 @@ const PAGES = [
   { path: "linaje", key: "nav_lineage", icon: ICONS.tree, component: Linaje },
   { path: "captura", key: "nav_capture", icon: ICONS.record, component: Captura },
   { path: "revisor", key: "nav_reviewer", icon: ICONS.check, component: Revisor },
+  { path: "herramientas", key: "nav_router", icon: ICONS.search, component: Herramientas },
   { path: "ajustes", key: "nav_settings", icon: ICONS.gear, component: Ajustes },
 ];
 

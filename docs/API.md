@@ -345,6 +345,47 @@ Annotations: none.
 | `force` (boolean) | no | Queue it even when the estimate does not fit the allowed GPUs. |
 | `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
 
+## `router_view`
+
+The model that chooses the assistant's tools, and its trainings. Ver el modelo que elige herramientas.
+
+Which one is in use, what each training learned from and its figures before and after; how many tools it knows and how many solved requests there are to learn from.
+Sinónimos: enrutador, qué herramienta usar, selección de herramientas, aciertos, entrenamientos
+
+Annotations: readOnlyHint, idempotentHint.
+
+## `router_train`
+
+Teach the model that chooses the assistant's tools again. Reentrenar el que elige herramientas.
+
+Starts from the model in use, learns what was asked since, measures both on the newest requests, which it does not learn from, and puts the new one in place if it is better (use).
+Sinónimos: enrutador, aprender de mis encargos, mejorar la elección de herramientas, herramientas nuevas
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `use` (boolean) | no | Put the new model in place when it does better with the requests kept apart. The one there was can always come back. |
+| `write` (integer) | no | Most tools without any request for which the teacher model writes some first (0: none; skipped without a teacher). |
+| `epochs` (integer) | no | Passes over everything; 0 chooses: 2 from the model in use, 6 from the public base. |
+| `lr` (number) | no | Learning rate; 0 chooses. |
+| `batch` (integer) | no |  |
+| `device` (auto \| cpu) | no | cpu: without a GPU (hours instead of minutes). |
+| `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
+
+## `router_use`
+
+Change the model that chooses the assistant's tools, or go back. Cambiar el modelo que elige herramientas.
+
+The assistant notices within a minute and keeps answering meanwhile.
+Sinónimos: enrutador, volver al anterior, usar este modelo
+
+Annotations: idempotentHint.
+
+| Argument | Required | Description |
+|---|---|---|
+| `training` (string) | yes | Name of a training of router_view, or 'before' for the model that was in place before the first change. |
+
 ## `reviews_view`
 
 The reviewer: its experiment, what each system said and the table. Ver el revisor.
@@ -667,7 +708,7 @@ Annotations: readOnlyHint, idempotentHint.
 | Argument | Required | Description |
 |---|---|---|
 | `states` (array/null) | no | Any of queued, waiting_gpu, running, done, failed, cancelled, interrupted. |
-| `kind` (string) | no | One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score. |
+| `kind` (string) | no | One of download, dataset_build, train, merge_lora, merge_models, convert, imatrix, quantize, perplexity, ctx_extend, publish, evaluate, reviews_build, reviews_baselines, reviews_score, router_train. |
 | `limit` (integer) | no |  |
 
 ## `job_get`

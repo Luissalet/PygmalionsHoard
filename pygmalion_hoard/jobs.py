@@ -33,7 +33,7 @@ log = logging.getLogger("pygmalion.jobs")
 
 LANE_OF = {"download": "cpu", "dataset_build": "cpu", "train": "gpu", "merge_lora": "cpu", "merge_models": "cpu", "convert": "cpu",
            "imatrix": "gpu", "quantize": "cpu", "perplexity": "gpu", "ctx_extend": "cpu", "publish": "cpu", "evaluate": "gpu",
-           "reviews_build": "cpu", "reviews_baselines": "gpu", "reviews_score": "gpu"}
+           "reviews_build": "cpu", "reviews_baselines": "gpu", "reviews_score": "gpu", "router_train": "gpu"}
 KINDS = tuple(LANE_OF)
 LANES = ("gpu", "cpu")
 RESUMABLE = ("interrupted", "failed", "cancelled")
@@ -260,6 +260,7 @@ class Deps:
     evaluator: Any
     hub: Any
     reviews: Any = field(default=None, kw_only=True)
+    router: Any = field(default=None, kw_only=True)
     config: Any
 
 

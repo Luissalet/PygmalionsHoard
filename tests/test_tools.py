@@ -193,6 +193,14 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert t("artifact_delete", artifact=variant["id"], delete_files=True, confirm=True)["files_removed"] is True
     assert t("dataset_delete", dataset="Familia", confirm=True)["deleted"] == "Familia"
 
+    # --- the model that chooses the tools (an invented assistant; the teaching is the stand-in's)
+    from tests.test_router import assistant
+    t("settings_set", values={"router.folder": str(assistant(tmp_path / "faustus"))})
+    chooser = t("router_train", write=0)
+    t.wait()
+    assert t("router_view")["in_use"]["training"] == ctx.svc.store.job(chooser["job"]["id"])["result"]["name"]
+    assert t("router_use", training="before")["in_use"]["id"] == "first"
+
     # --- the reviewer (an invented board; the comparison is the evaluation module's own arithmetic)
     from galton_hoard.verdicts import metrics
     from tests.boards import make_board

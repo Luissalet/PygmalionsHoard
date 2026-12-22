@@ -15,6 +15,8 @@ from .hf import check_repo
 from .hoard_link.waiting import clamp_wait
 from .jobs import KINDS
 from .messages import text as msg
+from .router.lab import BASE
+from .router.source import has_model
 from .store import ACTIVE_STATES
 from .util import slug
 from .workers import _stio as stio
@@ -141,6 +143,21 @@ class Operations:
                 steps += self.svc.planner.post_steps(hf="$merged", gguf=None, baseline_model=plan["base"]["id"], after=after, name=label)
                 steps = self.svc.planner.with_baseline(steps, plan["base"]["id"], after)
         return self._pipeline(steps, wait_s, plan={"vram": plan["vram"], "time": plan["time"], "warnings": plan["warnings"], "pick": plan["pick"]})
+
+    # ------------------------------------------------------------------ the model that chooses the tools
+    def router_train(self, *, epochs: float = 0, lr: float = 0, batch: int = 256, write: int = 0, use: bool = True, device: str = "auto", wait_s: float = 0.0) -> dict[str, Any]:
+        """One training from the model in use; from the public base when there is none (it needs more passes and a longer step)."""
+        self._require_env()
+        lab = self.svc.router
+        place = lab.ready()
+        base = ""
+        if not has_model(place):
+            try:
+                base = self.lineage.resolve(BASE, ("base",))["id"]
+            except PygmalionError as exc:
+                raise PygmalionError("not_found", "router_no_base", name=BASE) from exc
+        params = {"epochs": epochs or (6 if base else 2), "lr": lr or (2e-4 if base else 5e-5), "batch": batch, "write": write, "use": use, "device": device, "base": base}
+        return self._answer(self.jobs.submit("router_train", params, title=msg("title_router_train")), wait_s)
 
     # ------------------------------------------------------------------ the reviewer
     def reviews_build(self, spec: dict[str, Any], wait_s: float) -> dict[str, Any]:

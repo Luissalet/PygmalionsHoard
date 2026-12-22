@@ -88,6 +88,7 @@ SPECS: dict[str, Spec] = {
     "reviews.board": _s("path", "", "reviews", "The board's database (agora.db of the family hub). It is opened read-only. Empty: the one of the hub installed beside this app."),
     "reviews.model_url": _s("str", "", "reviews", "Chat server that has the trained reviewer loaded, e.g. http://127.0.0.1:8100 (only when a trained system answers)."),
     "reviews.model_name": _s("str", "", "reviews", "Name of the trained reviewer in that server (empty: the one it serves)."),
+    "router.folder": _s("path", "", "router", "The assistant's data folder (or its tool_router folder): its tools and solved requests are read there and a new model goes there. Empty: the assistant installed beside this app."),
     "reviews.repos": _s("str", "", "reviews", "Folders with the repositories the deliveries cite, separated by ';' (a repository, or a folder of repositories). Empty, with the hub beside this app: the folder of the family."),
 }
 

@@ -35,6 +35,7 @@ from .planner import Planner
 from .publish import Publisher
 from .reviews.lab import ReviewLab
 from .reviews.serving import ReviewServer
+from .router.lab import RouterLab
 from .runners import Runners
 from .settings import SECRET_KEYS, SPECS, Settings
 from .store import Store
@@ -109,7 +110,8 @@ class Services:
         self.reviews = ReviewLab(config.data_dir, self.settings, clock=clock_fn, near=REPO_ROOT.parent)
         self.datasets.reviews = self.reviews
         self.reviewer = ReviewServer(self.reviews, self.settings, clock=clock_fn)
-        deps = Deps(reviews=self.reviews, store=self.store, work=self.work, settings=self.settings, gpus=self.gpus, lineage=self.lineage, datasets=self.datasets,
+        self.router = RouterLab(config.data_dir, self.settings, clock=clock_fn, near=REPO_ROOT.parent)
+        deps = Deps(reviews=self.reviews, router=self.router, store=self.store, work=self.work, settings=self.settings, gpus=self.gpus, lineage=self.lineage, datasets=self.datasets,
                     publisher=self.publisher, evaluator=self.evaluator, hub=self.hub, config=config)
         self.events = EventPump(self._send_event, wanted=self._events_wanted)
         self._stopped = False

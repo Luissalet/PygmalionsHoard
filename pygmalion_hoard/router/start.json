@@ -1,0 +1,30 @@
+{
+ "weights": {
+  "meaning": 1.0,
+  "words": 0.1559,
+  "name": 0.0575,
+  "app_best": 0.2127,
+  "app_mean": -0.0967,
+  "topic": 0.0754,
+  "open_app": 0.1176,
+  "recent_app": 0.133,
+  "recent_tool": 0.0326,
+  "past": 0.22,
+  "named_app": 0.0059,
+  "own": 0.1255
+ },
+ "sure": {
+  "near": -4.7035,
+  "top": 9.6354,
+  "margin": 11.1671,
+  "talk": -1.238,
+  "bias": -3.9763
+ },
+ "talk_text": "Faustus · solo conversar · Contestar hablando, sin herramientas: saludos, agradecimientos, opiniones, explicaciones, dudas generales, traducir o reescribir una frase del mensaje, bromas. Just talk: greetings, thanks, opinions, explanations, general knowledge, rephrasing.",
+ "subjects": {
+  "floor": 0.4,
+  "margin": 0.08,
+  "doubt": 0.0,
+  "words": 0.2
+ }
+}
