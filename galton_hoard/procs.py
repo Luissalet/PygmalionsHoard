@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Optional
 
 from .hoard_link import proc as shared
+from .hoard_link.launch import process_created
 
 IS_WINDOWS = sys.platform.startswith("win")
 
@@ -30,7 +31,7 @@ def kill_tree(proc: Optional[subprocess.Popen], *, wait_s: float = 5.0) -> None:
 def kill_pid_tree(pid: int) -> None:
     """Kill a process we only know by pid (a leftover of a crashed run)."""
     try:
-        shared.kill_tree(int(pid), grace_s=0)
+        shared.kill_tree(int(pid), created_at=process_created(int(pid)), grace_s=0)     # Windows stops nothing by its number alone
     except Exception:  # noqa: BLE001
         pass
 

@@ -204,6 +204,15 @@ def test_kill_tree_kills_the_children_too(tmp_path):
     assert "sleep" not in process_name(child)
 
 
+def test_a_leftover_known_only_by_its_pid_is_stopped():
+    left = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"], start_new_session=not IS_WINDOWS)
+    try:
+        kill_pid_tree(left.pid)
+        assert left.wait(5) is not None
+    finally:
+        left.kill()
+
+
 def test_kill_tree_of_nothing_or_an_ended_process_is_harmless():
     kill_tree(None)
     kill_pid_tree(2 ** 22 + 12345)          # a pid that does not exist
