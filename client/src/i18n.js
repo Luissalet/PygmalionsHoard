@@ -775,6 +775,19 @@ const D = {
   sethint_galton_token_file: ["La evaluación integrada utiliza el motor del propio estudio; conserva este ajuste para clientes anteriores.", "Integrated evaluation uses this studio’s own engine; this setting is retained for previous clients."],
   sethint_teacher_model: ["Vacío = el que resuelva la familia.", "Empty = whichever the family resolves."],
   sethint_publish_ollama_exe: ["Vacío = el del PATH.", "Empty = the one on the PATH."],
+  group_router: ["Elección de herramientas", "Tool choice"],
+  set_router_folder: ["Carpeta de datos del asistente", "The assistant's data folder"],
+  sethint_router_folder: ["De ahí lee sus herramientas y tus encargos, y ahí deja el modelo nuevo. Vacía, la del asistente de al lado.", "Its tools and your requests are read there, and the new model goes there. Empty, the one of the assistant beside this app."],
+  group_reviews: ["Revisor", "Reviewer"],
+  set_gpus_max_temp: ["Descansar al llegar a (°C)", "Rest at (°C)"],
+  sethint_gpus_max_temp: ["El entrenamiento se detiene entre lotes hasta que la GPU baja 6 grados. 0, nunca.", "The training stops between batches until the GPU cools 6 degrees. 0 is never."],
+  set_reviews_board: ["Base de datos del Ágora", "Board database"],
+  set_reviews_model_url: ["Servidor del revisor entrenado", "Server of the trained reviewer"],
+  set_reviews_model_name: ["Su nombre en ese servidor", "Its name in that server"],
+  sethint_reviews_model_url: ["Solo si contesta un modelo entrenado. Los números no lo necesitan.", "Only when a trained model answers. The numbers do not need it."],
+  set_reviews_repos: ["Repositorios de las entregas", "Repositories of the deliveries"],
+  sethint_reviews_board: ["El agora.db del Hub. Solo se lee. Vacío, el del Hub de al lado.", "The hub's agora.db. It is only read. Empty, the one of the hub beside this app."],
+  sethint_reviews_repos: ["Carpetas separadas por punto y coma. Vale una carpeta con varios repositorios dentro.", "Folders separated by semicolons. A folder with several repositories inside works too."],
 };
 
 export function initialLang() {

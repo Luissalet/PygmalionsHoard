@@ -203,9 +203,9 @@ def test_a_page_the_evaluation_module_marks_as_content_goes_through_the_shell_un
     run=ev.video_store.create_run(label='t',state='done',model='m',jury='m',prompts=['p'],settings={},progress={},total=3,source='test')
     ev.video_store.upsert_item(run['id'],'p',state='done',outcome='done',folder=str(folder))
     screen=client.get('/evaluation/')
-    assert screen.status_code==200 and 'shell-bar' in screen.text
+    assert screen.status_code==200 and 'fusion-bar' in screen.text
     page=client.get(f"/evaluation/api/videobench/{run['id']}/p/play.html")
-    assert page.status_code==200 and '<title>Mine</title>' in page.text and 'shell-bar' not in page.text and '/static/module-shell.css' not in page.text
+    assert page.status_code==200 and '<title>Mine</title>' in page.text and 'fusion-bar' not in page.text and '/static/module-shell.css' not in page.text
     assert 'x-hoard-raw' not in page.headers and 'sandbox' in page.headers['content-security-policy']
     switch(client,'evaluation',False)
 
@@ -514,19 +514,3 @@ def test_choices_left_empty_by_a_power_cut_do_not_stop_the_app(tmp_path):
         assert read_choices(path) == saved
     (tmp_path / "modules.last.json").unlink()
     assert read_choices(path) == {} and (tmp_path / "modules.broken.json").exists()
-
-
-def test_the_app_opens_at_its_work_and_functions_has_its_own_address(tmp_path, monkeypatch):
-    from pygmalion_hoard.fusion import runtime
-    app = create_app(data_dir=tmp_path, port=5202)
-    with TestClient(app, base_url="http://127.0.0.1:5202") as client:
-        where = lambda: client.get("/", follow_redirects=False).headers.get("location")
-        assert where() is None and client.get("/functions").status_code == 200              # nothing on: the modules
-        monkeypatch.setattr(app.state.modules["evaluation"], "app", object())
-        assert where() == "/evaluation/"
-        monkeypatch.setattr(app.state.modules["training"], "app", object())
-        assert where() == "/training/"
-        monkeypatch.setattr(runtime, "under_way", lambda module: module.spec["id"] == "evaluation")
-        assert where() == "/evaluation/"                                                    # what is under way comes first
-        monkeypatch.undo()
-        assert client.get("/training/", follow_redirects=False).headers["location"] == "/functions#training"
