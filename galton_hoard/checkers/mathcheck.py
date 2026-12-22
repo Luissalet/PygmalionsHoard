@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import ast
 import cmath
+import importlib.util
 import math
 import re
 from typing import Any, Optional
@@ -17,13 +18,10 @@ from typing import Any, Optional
 from .textutil import split_reasoning
 from .types import CheckContext, ModelOutput, bad_spec, verdict
 
-try:  # sympy is an optional dependency ([math] extra); without it the numeric evaluator below does the work
-    import sympy
-    from sympy.parsing.sympy_parser import convert_xor, implicit_multiplication_application, parse_expr, standard_transformations
-    HAVE_SYMPY = True
-except Exception:  # noqa: BLE001
-    sympy = None  # type: ignore[assignment]
-    HAVE_SYMPY = False
+# sympy is an optional dependency ([math] extra); without it the numeric evaluator below does the work. It is read the
+# first time a formula needs it: hundreds of files that every start of the app would otherwise pay for.
+HAVE_SYMPY = importlib.util.find_spec("sympy") is not None
+sympy: Any = None
 
 MAX_EXPR_CHARS = 300
 FUNCTIONS = {"sqrt", "sin", "cos", "tan", "asin", "acos", "atan", "sinh", "cosh", "tanh", "exp", "ln", "log", "abs", "sen", "tg", "arcsen",
@@ -292,6 +290,19 @@ def _numeric_equal(a: str, b: str, constants: tuple[str, ...]) -> Optional[bool]
 
 
 # ---------------------------------------------------------------------------------------------------- sympy
+def _read_sympy() -> bool:
+    global sympy, convert_xor, implicit_multiplication_application, parse_expr, standard_transformations, HAVE_SYMPY
+    if sympy is None and HAVE_SYMPY:
+        try:
+            import sympy as loaded
+            from sympy.parsing.sympy_parser import (convert_xor, implicit_multiplication_application, parse_expr,
+                                                    standard_transformations)
+            sympy = loaded
+        except Exception:  # noqa: BLE001 - a broken installation counts as none
+            HAVE_SYMPY = False
+    return HAVE_SYMPY
+
+
 def _sympy_namespace() -> dict[str, Any]:
     s = sympy
     return {"Integer": s.Integer, "Float": s.Float, "Rational": s.Rational, "Symbol": s.Symbol, "Function": s.Function, "sqrt": s.sqrt,
@@ -342,7 +353,7 @@ def equivalent(answer: str, expected: str, constants: tuple[str, ...] = ()) -> t
         return False, "unparsed"
     if a.replace(" ", "") == b.replace(" ", ""):
         return True, "text"
-    if HAVE_SYMPY:
+    if _read_sympy():
         result = _sympy_equal(a, b, constants)
         if result is not None:
             return result, "sympy"
