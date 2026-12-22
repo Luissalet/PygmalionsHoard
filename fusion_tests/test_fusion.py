@@ -203,9 +203,9 @@ def test_a_page_the_evaluation_module_marks_as_content_goes_through_the_shell_un
     run=ev.video_store.create_run(label='t',state='done',model='m',jury='m',prompts=['p'],settings={},progress={},total=3,source='test')
     ev.video_store.upsert_item(run['id'],'p',state='done',outcome='done',folder=str(folder))
     screen=client.get('/evaluation/')
-    assert screen.status_code==200 and 'fusion-bar' in screen.text
+    assert screen.status_code==200 and 'shell-bar' in screen.text
     page=client.get(f"/evaluation/api/videobench/{run['id']}/p/play.html")
-    assert page.status_code==200 and '<title>Mine</title>' in page.text and 'fusion-bar' not in page.text and '/static/module-shell.css' not in page.text
+    assert page.status_code==200 and '<title>Mine</title>' in page.text and 'shell-bar' not in page.text and '/static/module-shell.css' not in page.text
     assert 'x-hoard-raw' not in page.headers and 'sandbox' in page.headers['content-security-policy']
     switch(client,'evaluation',False)
 

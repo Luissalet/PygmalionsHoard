@@ -55,6 +55,8 @@ def test_what_the_studio_has_is_listed_previewed_and_exported(client, ctx, tmp_p
     seen = client.get("/api/family/things/preview", params={"uri": uri}).json()
     assert seen.get("ok"), seen
     assert seen["blocks"][0]["columns"] and seen["blocks"][0]["total"] == 24
+    version = client.get("/api/family/things/preview", params={"uri": f"hoard://pygmalion/dataset/{made['version']['id']}"}).json()
+    assert version["blocks"][0]["total"] == 24, "the page of a version looks at its dataset"
     got = client.get("/api/family/material", params={"uri": uri, "type": "table/csv"})
     assert got.status_code == 200, got.text
     path = got.json().get("path")

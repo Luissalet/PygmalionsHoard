@@ -39,9 +39,10 @@ def test_webs_locales(tmp_path, monkeypatch):
                     setup = browser.new_page()
                     setup.goto(base)
                     switch = setup.locator("#evaluation [role=switch]")
-                    playwright.expect(switch).to_have_attribute("aria-checked", "false")
+                    playwright.expect(switch).not_to_be_checked()
                     switch.click()
-                    playwright.expect(switch).to_have_attribute("aria-checked", "true")
+                    playwright.expect(switch).to_be_checked()
+                    playwright.expect(setup.locator("#summary")).to_contain_text("1 ")       # on in the server, not only in the switch
                     setup.close()
 
                     for width, height in ((1280, 800), (390, 844)):
@@ -70,7 +71,7 @@ def test_webs_locales(tmp_path, monkeypatch):
                             playwright.expect(link).to_have_attribute("href", "/")
                             if width == 1280:
                                 module_name = "Evaluation" if locale == "en" else "Evaluación"
-                                playwright.expect(page.locator(".fusion-bar").get_by_text(module_name, exact=True)).to_be_visible()
+                                playwright.expect(page.locator(".shell-bar").get_by_text(module_name, exact=True)).to_be_visible()
                             rows = page.locator("label.panel:has(input[type=checkbox])")
                             playwright.expect(rows).to_have_count(4)
                             for index, (title, description, level) in enumerate(cards):

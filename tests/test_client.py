@@ -60,8 +60,9 @@ def test_pages_and_identity():
     assert all(f"./pages/{p}.jsx" in app for p in PAGES)
     html = (ROOT / "client" / "index.html").read_text(encoding="utf-8")
     assert 'data-hoard-app="pygmalion"' in html and "Pygmalion's Hoard" in html
-    css = (SRC / "index.css").read_text(encoding="utf-8")
-    assert 'html[data-hoard-app="pygmalion"]' in css and "#c46a8a" in css
+    look = (SRC / "look.css").read_text(encoding="utf-8")
+    assert "--accent: var(--hoard-acento)" in look, "the colours are the family's, not this app's"
+    assert all("look.css" in (ROOT / c / "src" / "main.jsx").read_text(encoding="utf-8") for c in ("client", "evaluation-client"))
     assert "pygmalion-lang" in I18N
 
 
@@ -90,10 +91,9 @@ def test_pages_that_poll_for_their_first_data_ask_for_the_immediate_tick():
             assert "useLoad(" in text or "true" in call.group(1), path.name
 
 
-def test_the_brand_mark_is_the_app_icon_not_a_letter():
+def test_the_app_icon_is_there_and_the_name_is_only_in_the_bar_of_the_shell():
     app = (SRC / "App.jsx").read_text(encoding="utf-8")
-    brand = app[app.index("<aside"):app.index("</aside>")]
-    assert re.search(r'<img src="/training/icon-192\.png"', brand) and ">P<" not in brand and "brand-mark" not in brand
+    assert "Pygmalion's Hoard</div>" not in app[app.index("<aside"):app.index("</aside>")]
     assert (ROOT / "client" / "public" / "icon-192.png").is_file() and (ROOT / "pygmalion_hoard" / "static" / "icon-192.png").is_file()
 
 

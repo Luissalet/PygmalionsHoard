@@ -138,6 +138,9 @@ def install(app: Any) -> None:
     svc = lambda: app.state.services  # noqa: E731
 
     def dataset(ident: str) -> Optional[dict[str, Any]]:
+        if str(ident).startswith("dv_"):                       # the page of a version has the version's address
+            row = svc().store.db.one("SELECT dataset_id FROM dataset_versions WHERE id = ?", (str(ident),))
+            ident = row["dataset_id"] if row else ident
         return next((d for d in svc().datasets.list() if d["id"] == str(ident) and d["latest"]), None)
 
     def model(ident: str) -> Optional[dict[str, Any]]:

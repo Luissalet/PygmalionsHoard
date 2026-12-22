@@ -121,10 +121,9 @@ export function Section({ title, count, actions, children, id }) {
 
 export function PageHead({ title, subtitle, actions }) {
   return (
-    <header className="mb-4 flex flex-wrap items-end gap-3">
+    <header className="mb-4 flex flex-wrap items-center gap-3">
       <div className="min-w-0 flex-1 basis-72">
-        <h1>{title}</h1>
-        {subtitle && <p className="help mt-1">{subtitle}</p>}
+        <h1 title={subtitle}>{title}</h1>
       </div>
       {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
     </header>

@@ -521,10 +521,10 @@ export default function Datasets({ param }) {
   useEffect(() => { if (!selected && list.length) setSelected(list[0].id); }, [list.length]);
   return (
     <div className="space-y-6">
-      <PageHead title={t("nav_datasets")} subtitle={t("datasets_sub")} actions={<button type="button" className="btn btn-primary" onClick={() => setBuilding(true)}><Icon d={ICONS.plus} size={14} />{t("new_dataset")}</button>} />
+      <PageHead title={t("nav_datasets")} subtitle={t("datasets_sub")} actions={<button type="button" className={`btn${list.length ? "" : " btn-primary"}`} onClick={() => setBuilding(true)}><Icon d={ICONS.plus} size={14} />{t("new_dataset")}</button>} />
       <ErrorBox error={error} />
       {loading && !data ? <div className="help">{t("loading")}</div> : (list.length || param) ? (
-        <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-[260px_minmax(0,1fr)] lg:gap-7">
           <div className="space-y-2">
             {list.map((d) => (
               <button key={d.id} type="button" data-hoard-thing={`hoard://pygmalion/dataset/${d.id}`} data-hoard-type="table" data-hoard-title={d.name} className="panel pick space-y-1" aria-pressed={selected === d.id} onClick={() => { window.location.hash = "#/datasets/" + encodeURIComponent(d.id); }}>
@@ -533,7 +533,7 @@ export default function Datasets({ param }) {
                   <span>{d.kind}</span>
                   {d.latest && <span className="num">{num(d.latest.usable, 0, lang)} {t("records_short")}</span>}
                   {d.latest && <span className="num">{compact(d.latest.tokens, lang)} tok</span>}
-                  <span>{d.versions} {t("versions_short")}</span>
+                  {d.versions > 1 && <span>{d.versions} {t("versions_short")}</span>}
                 </div>
                 {d.latest?.pending > 0 && <Chip className="chip-amber">{t("pending_n", { n: d.latest.pending })}</Chip>}
               </button>

@@ -16,20 +16,20 @@ class NativeResponse(Response):
         key, path, product, name = self.module.spec["id"], self.path, self.product, self.name
         ctype = headers.get("content-type", "")
         if "text/html" in ctype:
-            module_name = self.module.spec["name"]
-            name_en = {"training": "Training", "evaluation": "Evaluation"}.get(key, module_name)
-            body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + name + " · " + self.module.spec["name"] + "</title>").encode(), body, count=1)
+            short = re.split("['’]", name)[0]
+            body = re.sub(rb'<title>.*?</title>', lambda m: ("<title>" + short + ", " + self.module.spec["name"] + "</title>").encode(), body, count=1)
             body = re.sub(rb'data-hoard-app="[^"]*"', f'data-hoard-app="{product}"'.encode(), body)
-            extra = b'<link rel="stylesheet" href="/static/product-theme.css"><link rel="stylesheet" href="/static/module-shell.css">'
+            extra = b'<link rel="stylesheet" href="/static/module-shell.css">'
             body = body.replace(b"</head>", extra + b"</head>", 1)
-            bar = (f'<nav class="fusion-bar" aria-label="{name}"><a href="/"><img src="/static/icon-192.png" width="28" height="28" alt="">{name}</a>'
-                   f'<span lang="es">{module_name}</span><span lang="en">{name_en}</span><a class="fusion-functions" href="/">'
-                   '<span lang="es">Funciones</span><span lang="en">Functions</span></a></nav>').encode()
+            tabs = "".join(f'<a href="{href}"{" aria-current=true" if ident == key else ""}><span lang="es">{es}</span><span lang="en">{en}</span></a>'
+                           for ident, href, es, en in (("training", "/training/", "Entrenamiento", "Training"), ("evaluation", "/evaluation/", "Evaluación", "Evaluation"), ("", "/", "Funciones", "Functions")))
+            bar = (f'<header class="h-barra shell-bar"><a class="shell-brand" href="/"><i class="h-canal"></i><b>{short}</b></a>'
+                   f'<nav aria-label="{name}">{tabs}</nav></header>').encode()
             body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)
             body = body.replace(b'"/api/copilot/', f'"/{key}/api/copilot/'.encode()).replace(b"'/api/copilot/", f"'/{key}/api/copilot/".encode())
         if path == "manifest.webmanifest" and "json" in ctype:
             manifest = json.loads(body)
-            manifest.update(name=name + " · " + self.module.spec["name"], short_name=name.split("'")[0],
+            manifest.update(name=name + " · " + self.module.spec["name"], short_name=re.split("['’]", name)[0],
                             start_url=f"/{key}/", scope=f"/{key}/")
             manifest["icons"] = [{"src": "/static/icon-192.png", "sizes": "192x192", "type": "image/png"},
                                  {"src": "/static/icon-512.png", "sizes": "512x512", "type": "image/png"}]

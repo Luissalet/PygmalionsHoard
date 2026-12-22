@@ -165,11 +165,7 @@ export default function App() {
     <AppContext.Provider value={value}>
       <a href="#main" onClick={(event) => { event.preventDefault(); document.getElementById("main").focus(); }} className="sr-only focus:not-sr-only focus:absolute focus:z-50 skip-link focus:p-2">{t("skip")}</a>
       <div className="min-h-dvh md:grid md:grid-cols-[210px_minmax(0,1fr)]">
-        <aside className="sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r" style={{ background: "var(--sidebar)", borderColor: "var(--line)" }}>
-          <div className="flex items-center gap-3 px-4 py-3 md:py-4">
-            <img src="/evaluation/icon-192.png" alt="" width="30" height="30" className="rounded-lg" />
-            <div>Galton's Hoard<small>{t("subtitle")}</small></div>
-          </div>
+        <aside className="h-panel sticky top-0 z-10 border-b md:flex md:h-dvh md:flex-col md:self-start md:border-b-0 md:border-r">
           <nav aria-label={t("sections")} className="flex gap-1 overflow-x-auto px-3 pb-2 md:flex-col">
             {PAGES.map((p) => {
               const n = p.badge ? badges[p.badge] : 0;
