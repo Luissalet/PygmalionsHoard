@@ -115,6 +115,11 @@ class DatasetCreateArgs(BaseModel):
     wait_s: float = Field(30, ge=0, le=600, description=WAIT_DOC)
 
 
+class DatasetFromFileArgs(BaseModel):
+    path: str = Field(..., min_length=1, max_length=2000, description="Absolute path of the file: csv, tsv, jsonl, json, txt or md.")
+    title: str = Field("", max_length=300, description="Name for the dataset; the file's own when omitted. A taken name gets a number.")
+
+
 class DatasetRecordsArgs(BaseModel):
     dataset: str = Field(..., min_length=1, max_length=120)
     n: Optional[int] = Field(None, ge=1)
@@ -532,6 +537,11 @@ def run_dataset_create(svc: Services, a: DatasetCreateArgs) -> dict[str, Any]:
     return _ops(svc).dataset_create({k: v for k, v in spec.items() if v not in (None, "", [], {})}, a.wait_s)
 
 
+def run_dataset_from_file(svc: Services, a: DatasetFromFileArgs) -> dict[str, Any]:
+    from .family_materials import dataset_from_file
+    return dataset_from_file(svc, a.path, a.title)
+
+
 def run_dataset_records(svc: Services, a: DatasetRecordsArgs) -> dict[str, Any]:
     return svc.datasets.records(a.dataset, a.n, offset=a.offset, limit=a.limit, status=a.status, text=a.text, source=a.source, synthetic=a.synthetic,
                                 split=a.split, lang=a.lang, min_chars=a.min_chars, max_chars=a.max_chars, has_pii=a.has_pii)
@@ -912,6 +922,9 @@ TOOLS: list[Tool] = [
     Tool("dataset_create", _d("Build a dataset version from files, folders, JSONL/CSV, family apps or a teacher model. Crear dataset.",
                               "Sources combine in one build; operations (dedupe, length, language, PII) run in order; the split is seeded. Immutable versions.",
                               "preparar datos, juntar textos, destilar, sintético, importar JSONL, usar mis escritos"), DatasetCreateArgs, ann(False, idempotent=False), run_dataset_create),
+    Tool("dataset_from_file", _d("Turn one file into a dataset, with no settings to choose. Crear un dataset con un archivo.",
+                                 "A table is read by its column names (prompt and response, question and answer, or text); a text is cut into passages.",
+                                 "importar una tabla, tarjetas, preguntas y respuestas, un texto mío"), DatasetFromFileArgs, ann(False, idempotent=False), run_dataset_from_file),
     Tool("dataset_records", _d("Page through a dataset version's records with filters. Registros de un dataset.",
                                synonyms="ver ejemplos, filtrar por estado, buscar en el dataset, sintéticos pendientes"), DatasetRecordsArgs, ann(True), run_dataset_records),
     Tool("dataset_review", _d("Accept, reject or edit records; the result is a new version. Revisar dataset.",

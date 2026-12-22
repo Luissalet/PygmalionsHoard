@@ -554,6 +554,40 @@
     "module": "training"
   },
   {
+    "name": "dataset_from_file",
+    "description": "Turn one file into a dataset, with no settings to choose. Crear un dataset con un archivo.\nA table is read by its column names (prompt and response, question and answer, or text); a text is cut into passages.\nSinónimos: importar una tabla, tarjetas, preguntas y respuestas, un texto mío",
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    },
+    "inputSchema": {
+      "properties": {
+        "path": {
+          "description": "Absolute path of the file: csv, tsv, jsonl, json, txt or md.",
+          "maxLength": 2000,
+          "minLength": 1,
+          "title": "Path",
+          "type": "string"
+        },
+        "title": {
+          "default": "",
+          "description": "Name for the dataset; the file's own when omitted. A taken name gets a number.",
+          "maxLength": 300,
+          "title": "Title",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path"
+      ],
+      "title": "DatasetFromFileArgs",
+      "type": "object"
+    },
+    "module": "training"
+  },
+  {
     "name": "dataset_records",
     "description": "Page through a dataset version's records with filters. Registros de un dataset.\nSinónimos: ver ejemplos, filtrar por estado, buscar en el dataset, sintéticos pendientes",
     "annotations": {

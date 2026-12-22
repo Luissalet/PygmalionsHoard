@@ -26,6 +26,20 @@ def test_family_scripts_and_disabled_modules(client, app, monkeypatch):
     assert client.post("/api/family/open", json={"uri": "javascript:alert(1)"}).status_code == 400
 
 
+def test_the_shell_serves_the_things_of_the_training_side_and_a_file_sent_here_opens_it(client, app, tmp_path):
+    headers = {"Authorization": "Bearer " + app.state.token}
+    assert client.get("/api/family/things").status_code == 409                       # nothing is started by looking
+    table = tmp_path / "tarjetas.csv"
+    table.write_text("pregunta,respuesta\n" + "".join(f"p{i},r{i}\n" for i in range(5)), encoding="utf-8")
+    made = client.post("/api/agent/call", json={"name": "dataset_from_file", "arguments": {"path": str(table)}}, headers=headers)
+    assert made.status_code == 200, made.text
+    uri = f"hoard://pygmalion/dataset/{made.json()['dataset']['id']}"
+    assert [t["uri"] for t in client.get("/api/family/things").json()["things"]] == [uri]
+    assert client.get("/api/family/things/preview", params={"uri": uri}).json()["blocks"][0]["total"] == 5
+    assert client.get("/api/family/material", params={"uri": uri, "type": "table/csv", "raw": 1}).text.startswith("prompt,response")
+    assert client.get("/api/family/gestures.js").status_code == 200
+
+
 def test_related_reads_only_the_stored_title_and_declines_private_items(client, app, monkeypatch):
     calls = []
 

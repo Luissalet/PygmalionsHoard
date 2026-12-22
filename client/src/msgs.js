@@ -277,6 +277,8 @@ export const MESSAGES = {
   err_csv_columns_needed: ["Un origen CSV necesita indicar las columnas, por ejemplo {{\"prompt\": \"pregunta\", \"response\": \"respuesta\"}} o {{\"text\": \"texto\"}}.", "A CSV source needs `columns`, e.g. {{\"prompt\": \"pregunta\", \"response\": \"respuesta\"}} or {{\"text\": \"texto\"}}."],
   err_csv_column_missing: ["El CSV no tiene la columna {missing}.", "The CSV has no column {missing}."],
   hint_csv_column_missing: ["Sus columnas son: {columns}.", "Its columns are: {columns}."],
+  err_file_columns_unclear: ["La tabla no tiene un par de columnas del que aprender.", "The table has no pair of columns to learn from."],
+  hint_file_columns_unclear: ["Llámalas pregunta y respuesta, o texto. Tiene: {columns}.", "Name them prompt and response, or text. It has: {columns}."],
   err_files_source_needs: ["Un origen de archivos necesita textos con nombre o rutas.", "A files source needs `items` (name and text) or `paths`."],
   err_folder_forbidden: ["No se puede leer {path}: {reason}.", "Cannot read {path}: {reason}."],
   hint_folder_forbidden: ["Elige una carpeta dentro de tus documentos.", "Pick a folder inside your own documents."],

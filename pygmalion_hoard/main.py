@@ -12,6 +12,7 @@ from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
 from . import SERVICE, __version__
+from . import family_materials
 from .api import ROUTERS
 from .config import Config
 from .errors import PygmalionError
@@ -66,6 +67,7 @@ def create_app(config: Config | None = None, services: Services | None = None) -
     for router in ROUTERS:
         app.include_router(router)
 
+    family_materials.install(app)
     install_pwa(app, name="Pygmalion's Hoard", short_name="Pygmalion", theme="#1d1417", background="#1d1417", cache="pygmalion-hoard", lang="es",
                 static_dir=STATIC_DIR, version=__version__)
     install_spa(app, STATIC_DIR)  # last: everything that is not an API route or a real file is the single page app

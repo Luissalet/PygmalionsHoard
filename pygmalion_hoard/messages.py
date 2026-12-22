@@ -217,6 +217,7 @@ ERRORS: dict[str, tuple[str, str]] = {
     "csv_columns_needed": ("A CSV source needs `columns`, e.g. {{\"prompt\": \"pregunta\", \"response\": \"respuesta\"}} or {{\"text\": \"texto\"}}.",
         ""),
     "csv_column_missing": ("The CSV has no column {missing}.", "Its columns are: {columns}."),
+    "file_columns_unclear": ("The table has no pair of columns to learn from.", "Name them prompt and response, or text. It has: {columns}."),
     "files_source_needs": ("A files source needs `items` (name and text) or `paths`.", ""),
     "folder_forbidden": ("Cannot read {path}: {reason}.", "Pick a folder inside your own documents."),
     "family_offline": ("The family hub is not available.", "Start Hoard Hub, or use another source."),

@@ -114,7 +114,7 @@ export function ArtifactRow({ a, onOpen, compact = false }) {
   const { t, lang } = useApp();
   const open = onOpen ? () => onOpen(a) : undefined;
   return (
-    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1" tabIndex={0} data-hoard-thing={`hoard://pygmalion/model/${a.id}`} data-hoard-type="model" data-hoard-title={a.name}>
       <div className="min-w-0 flex-1 basis-56">
         {open ? <button type="button" className="btn-link text-left" style={{ overflowWrap: "anywhere" }} onClick={open}>{a.name}</button> : <span className="font-semibold">{a.name}</span>}
         <div className="help flex flex-wrap gap-x-3">

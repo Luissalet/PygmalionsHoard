@@ -527,7 +527,7 @@ export default function Datasets({ param }) {
         <div className="grid gap-4 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="space-y-2">
             {list.map((d) => (
-              <button key={d.id} type="button" className="panel pick space-y-1" aria-pressed={selected === d.id} onClick={() => { window.location.hash = "#/datasets/" + encodeURIComponent(d.id); }}>
+              <button key={d.id} type="button" data-hoard-thing={`hoard://pygmalion/dataset/${d.id}`} data-hoard-type="table" data-hoard-title={d.name} className="panel pick space-y-1" aria-pressed={selected === d.id} onClick={() => { window.location.hash = "#/datasets/" + encodeURIComponent(d.id); }}>
                 <div className="font-semibold" style={{ overflowWrap: "anywhere" }}>{d.name}</div>
                 <div className="help flex flex-wrap gap-x-3">
                   <span>{d.kind}</span>

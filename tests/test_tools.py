@@ -93,6 +93,9 @@ def test_every_tool_works_in_a_realistic_session(ctx, base_model, tmp_path):
     assert t("dataset_get", dataset="Familia")["version"]["records"] == 60
     assert t("dataset_records", dataset="Familia", limit=3)["total"] == 60
     assert t("dataset_review", dataset="Familia", reject=[0])["version"]["n"] == 2
+    cards = tmp_path / "tarjetas.csv"
+    cards.write_text("pregunta,respuesta\nuno,1\ndos,2\n", encoding="utf-8")
+    assert t("dataset_from_file", path=str(cards))["dataset"]["name"] == "tarjetas"
     assert t("dataset_apply", dataset="Familia", operations=[{"op": "dedupe_exact"}])["version"]["n"] == 3
 
     # --- training and what follows

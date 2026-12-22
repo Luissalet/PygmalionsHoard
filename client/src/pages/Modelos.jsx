@@ -174,7 +174,7 @@ export default function Modelos({ param }) {
         {loading && !data ? <div className="help">{t("loading")}</div> : bases.length ? (
           <div className="card-grid">
             {bases.map((b) => (
-              <button key={b.path} type="button" className="panel pick space-y-2" aria-pressed={open === b.artifact} onClick={() => setOpen(b.artifact || b.name)}>
+              <button key={b.path} type="button" {...(b.artifact ? { "data-hoard-thing": `hoard://pygmalion/model/${b.artifact}`, "data-hoard-type": "model", "data-hoard-title": b.repo_id || b.name } : {})} className="panel pick space-y-2" aria-pressed={open === b.artifact} onClick={() => setOpen(b.artifact || b.name)}>
                 <div className="font-semibold" style={{ overflowWrap: "anywhere" }}>{b.repo_id || b.name}</div>
                 <div className="help flex flex-wrap gap-x-3">
                   <span>{b.architecture}</span>

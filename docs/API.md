@@ -182,6 +182,20 @@ Annotations: none.
 | `split` (object) | no | {eval_pct, min_eval, seed}; defaults 5 %, 20 records, seed 42. |
 | `wait_s` (number) | no | Seconds to wait for the job before answering (at most 150; a larger value is cut to 150). The job keeps running in the background: when the answer says still_running, poll job_get. |
 
+## `dataset_from_file`
+
+Turn one file into a dataset, with no settings to choose. Crear un dataset con un archivo.
+
+A table is read by its column names (prompt and response, question and answer, or text); a text is cut into passages.
+Sinónimos: importar una tabla, tarjetas, preguntas y respuestas, un texto mío
+
+Annotations: none.
+
+| Argument | Required | Description |
+|---|---|---|
+| `path` (string) | yes | Absolute path of the file: csv, tsv, jsonl, json, txt or md. |
+| `title` (string) | no | Name for the dataset; the file's own when omitted. A taken name gets a number. |
+
 ## `dataset_records`
 
 Page through a dataset version's records with filters. Registros de un dataset.

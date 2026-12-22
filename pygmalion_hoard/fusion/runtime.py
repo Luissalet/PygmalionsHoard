@@ -365,6 +365,8 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         if tool not in by_name:
             raise HTTPException(404, "Unknown tool")
         module = modules[by_name[tool]["module"]]
+        if tool == "dataset_from_file" and module.app is None:  # a file sent here is a request to open the training side
+            await toggle_module(by_name[tool]["module"], Toggle(enabled=True))
         module_token_file = module.data_dir / "mcp-token"
         module_token = module_token_file.read_text(encoding="utf-8").strip() if module_token_file.exists() else ""
         response = await module.request("POST", "/api/agent/call", json={**payload, "name": by_name[tool].get("native_name", tool)},
@@ -381,6 +383,16 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     from .family import install_family
     install_family(app, modules)
+
+    # The family looks for an app's things at its root; here they belong to the training module.
+    from ..hoard_link import fam_gestures, fam_materials
+    fam_gestures.install_fastapi(app, app_id=product, name=name, root=root.parent)
+
+    async def family_things(request: Request):
+        from .native_response import NativeResponse
+        return NativeResponse(module_for("training"), request.url.path.lstrip("/"), name=name, product=product, on_quit=persist)
+    for family_path in (fam_materials.THINGS_PATH, fam_materials.PREVIEW_PATH, fam_materials.ASSET_PATH, fam_materials.MATERIAL_PATH):
+        app.add_api_route(family_path, family_things, methods=["GET"], include_in_schema=False)
 
     from .native import install_copilot
     install_copilot(app, product, str(data_dir), app_name=name, inject=False)
