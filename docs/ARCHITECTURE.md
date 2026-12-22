@@ -32,7 +32,7 @@ Stored evaluation downloads reuse Store.results and Services.result_card without
 | `ops.py` | The operations the tools call: downloads, dataset builds, pipelines |
 | `agent_tools.py` | The tool catalogue: name, description, pydantic arguments, annotations, handler; `Tool`, the catalogue, `call_tool` and the result cap are the shared `agentkit` |
 | `api/` | REST: `agent.py` (the shared agent router: assistants, Bearer token), `ui.py` (dashboard, UI calls), `health.py` (`/api/status`; `/api/health` is the shared route) |
-| `jobs.py` | Job manager: two lanes, states, pipelines with `$ref` resolution, cancel, resume, interrupted-on-restart |
+| `jobs.py` | Job manager: two lanes, states, pipelines with `$ref` resolution, cancel, resume, close a training early (`finish`: a `FINISH` file in the job's folder that the trainer looks for at every step), interrupted-on-restart |
 | `runners.py` | One runner per job kind; builds the worker arguments and registers the artifacts |
 | `workers/` | Run in the trainer environment: `train_lora`, `merge_lora`, `merge_models`, `ctx_extend`, `download`, `probe_env`; shared `_common`, `_stio` (safetensors streaming) and `_atomic` (loads the vendored `hoard_link/atomic.py` by its path, so state files, checkpoints and safetensors are replaced with the Windows-safe retry) |
 | `procs.py` | Subprocesses on the shared `hoard_link.proc` (start, Ctrl+Break request, tree kill): the stop file, log file, environment, redaction; the output reader never outlives the program (a child that keeps the pipe open gets its group killed) |
