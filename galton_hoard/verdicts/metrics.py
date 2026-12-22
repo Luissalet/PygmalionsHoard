@@ -100,12 +100,21 @@ def fit_calibration(y: Sequence[Any], p: Sequence[Any]) -> dict[str, float]:
     y, p = _arrays(y, p)
     x = np.log(np.clip(p, 1e-6, 1 - 1e-6) / (1 - np.clip(p, 1e-6, 1 - 1e-6)))
     beta, prior = np.array([1.0, 0.0]), np.diag([1.0, 0.05])
+
+    def cost(b: np.ndarray, pull: bool) -> float:
+        z = b[0] * x + b[1]
+        d = b - np.array([1.0, 0.0])
+        return float(np.sum(np.logaddexp(0.0, z) - y * z)) + (0.5 * float(d @ prior @ d) if pull else 0.0)
+
     for fixed in (False, True):
         X = np.stack([x * (0.0 if fixed else 1.0), np.ones(len(x))], 1)
         for _ in range(60):
             q = 1 / (1 + np.exp(-np.clip(x * beta[0] + beta[1], -40, 40)))
             grad = X.T @ (q - y) + (0.0 if fixed else prior @ (beta - np.array([1.0, 0.0])))
             step = np.linalg.solve(X.T @ (X * (q * (1 - q))[:, None]) + (np.diag([1.0, 1e-9]) if fixed else prior), grad)
+            before = cost(beta, not fixed)
+            while cost(beta - step, not fixed) > before and np.abs(step).max() > 1e-10:      # far from the answer a whole step overshoots and never comes back
+                step = step / 2
             beta = beta - step
             if np.abs(step).max() < 1e-8:
                 break

@@ -41,6 +41,20 @@ def test_calibration_corrects_an_overconfident_score():
     assert M.brier(truth, M.calibrated(said, how)) < M.brier(truth, said) - 0.1
 
 
+def test_calibration_of_a_score_that_is_always_low_does_not_run_away():
+    """A model that says 2 to 20 % of everything while a third is true: the first full step lands so far that the fit used to explode."""
+    rng = random.Random(4)
+    y, p = [], []
+    for _ in range(900):
+        truth = rng.random() < 0.36
+        y.append(int(truth))
+        p.append(min(0.6, max(0.008, rng.lognormvariate(-2.6 if truth else -2.9, 0.75))))
+    how = M.fit_calibration(y, p)
+    fixed = M.calibrated(p, how)
+    assert 0.05 <= how["slope"] < 3 and abs(float(fixed.mean()) - sum(y) / len(y)) < 0.02
+    assert abs(M.auroc(y, fixed) - M.auroc(y, p)) < 1e-9
+
+
 def test_calibration_never_turns_a_ranking_round():
     truth = [1 if i % 4 == 0 else 0 for i in range(200)]
     said = [0.2 if t else 0.6 + (i % 7) / 100 for i, t in enumerate(truth)]
