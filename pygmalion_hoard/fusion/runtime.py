@@ -125,6 +125,26 @@ class Module:
                 return await client.request(method, path, **kwargs)
 
 
+def read_choices(path):
+    """Which modules are on and where each one keeps its data. A power cut can leave this file empty: then its twin is read,
+    and without one the app opens with everything off instead of not opening."""
+    for one in (path, path.with_name("modules.last.json")):
+        try:
+            saved = json.loads(one.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(saved, dict):
+            return saved
+    if path.exists():
+        path.replace(path.with_name("modules.broken.json"))
+    return {}
+
+
+def keep_choices(path, payload):
+    write_json_atomic(path, payload)
+    write_json_atomic(path.with_name("modules.last.json"), payload)
+
+
 def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     root, data_dir = Path(root), Path(data_dir)
     data_dir.mkdir(parents=True, exist_ok=True)
@@ -133,7 +153,9 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         token_path.write_text(secrets.token_hex(32), encoding="utf-8")
     token = token_path.read_text(encoding="utf-8").strip()
     settings_path = data_dir / "modules.json"
-    saved = json.loads(settings_path.read_text(encoding="utf-8")) if settings_path.exists() else {}
+    saved = read_choices(settings_path)
+    if saved:
+        keep_choices(settings_path, saved)
     paths = saved.get("data_paths", {})
     paths.setdefault("training", str(data_dir))
     paths.setdefault("evaluation", str(data_dir / "evaluation"))
@@ -162,7 +184,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
 
     def persist():
         payload = {"enabled": [k for k, m in modules.items() if m.desired], "data_paths": paths}
-        write_json_atomic(settings_path, payload)
+        keep_choices(settings_path, payload)
 
     @asynccontextmanager
     async def lifespan(app):
