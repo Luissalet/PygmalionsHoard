@@ -105,8 +105,8 @@ function JobDetail({ id }) {
               <React.Fragment key={s.id || `planned-${s.step}`}>
                 {i > 0 && <Icon d={ICONS.chevron} size={13} />}
                 {s.id
-                  ? <a href={`#/trabajos/${s.id}`} className={`chip ${s.id === job.id ? "chip-accent" : JOB_STATE_CLASS[s.state] || ""}`} style={{ textDecoration: "none" }}>{jobTitle(t, s)} · {t(`state_${s.state}`)}</a>
-                  : <span className="chip" style={{ opacity: 0.7 }}>{jobTitle(t, s)} · {t(`state_${s.state}`)}</span>}
+                  ? <a href={`#/trabajos/${s.id}`} className={`chip ${s.id === job.id ? "chip-accent" : JOB_STATE_CLASS[s.state] || ""}`} style={{ textDecoration: "none" }}>{jobTitle(t, s)}, {t(`state_${s.state}`)}</a>
+                  : <span className="chip" style={{ opacity: 0.7 }}>{jobTitle(t, s)}, {t(`state_${s.state}`)}</span>}
               </React.Fragment>
             ))}
           </div>
@@ -170,7 +170,7 @@ export default function Trabajos({ param }) {
       <ErrorBox error={error} />
       {data?.scheduler && (
         <div className="help">
-          {Object.entries(data.scheduler.lanes || {}).map(([lane, s]) => <span key={lane} className="mr-4">{t(`lane_${lane}`)}: {s.current ? t("busy") : t("idle")} · {t("sched_queue", { n: s.queued })}</span>)}
+          {Object.entries(data.scheduler.lanes || {}).map(([lane, s]) => <span key={lane} className="mr-4">{t(`lane_${lane}`)}: {s.current ? t("busy") : t("idle")}, {t("sched_queue", { n: s.queued })}</span>)}
         </div>
       )}
       <Section id="queue" title={t("queue")} count={active.length}>

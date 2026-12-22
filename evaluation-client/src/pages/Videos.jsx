@@ -45,7 +45,7 @@ function Briefs({ catalog }) {
                 <b className="mono" style={{ overflowWrap: "anywhere" }}>{p.id}</b>
                 <Chip>{t(`vb_cat_${p.category}`)}</Chip>
                 {p.tech_tags.map((x) => <Chip key={x}>{x}</Chip>)}
-                <span className="help ml-auto">{t("vb_by")} <a href={p.author_url} target="_blank" rel="noreferrer">{p.author}</a> · <a href={p.post_url} target="_blank" rel="noreferrer">{t("vb_post")}</a></span>
+                <span className="help ml-auto">{t("vb_by")} <a href={p.author_url} target="_blank" rel="noreferrer">{p.author}</a>, <a href={p.post_url} target="_blank" rel="noreferrer">{t("vb_post")}</a></span>
               </div>
               <div className="help" style={{ overflowWrap: "anywhere" }}>{p.excerpt}…</div>
               <button type="button" className="btn btn-sm" onClick={() => setOpen(open === p.id ? null : p.id)}>{open === p.id ? t("close") : t("vb_whole_prompt")}</button>
@@ -201,7 +201,7 @@ function ItemDetail({ run, prompt, onClose }) {
       {loading && !data && <Spinner />}
       {data && (
         <>
-          <div className="help">{t("vb_by")} <a href={data.brief.author_url} target="_blank" rel="noreferrer">{data.brief.author}</a> · <a href={data.brief.post_url} target="_blank" rel="noreferrer">{t("vb_post")}</a> · {t(`vb_cat_${data.brief.category}`)}</div>
+          <div className="help">{t("vb_by")} <a href={data.brief.author_url} target="_blank" rel="noreferrer">{data.brief.author}</a> · <a href={data.brief.post_url} target="_blank" rel="noreferrer">{t("vb_post")}</a>, {t(`vb_cat_${data.brief.category}`)}</div>
           {data.outcome && data.outcome !== "done" && <div className="banner banner-warn"><Chip className={OUTCOME_CHIP[data.outcome]}>{t(`vb_out_${data.outcome}`)}</Chip> {data.reason && <Chip>{t(`vb_reason_${data.reason}`)}</Chip>} {t.msg(data.detail)}</div>}
           {data.files?.["sheet.png"] && <img src={fileUrl(run, prompt, "sheet.png")} alt={t("vb_sheet")} style={{ width: "100%", borderRadius: 8, border: "1px solid var(--border)" }} />}
           {data.files?.["index.html"] && data.files?.["sheet.png"] && <Player run={run} prompt={prompt} duration={render.duration} />}
@@ -316,7 +316,7 @@ function RunDetail({ id }) {
               {data.items.map((r) => (
                 <tr key={r.prompt} onClick={() => setPick(pick === r.prompt ? null : r.prompt)} style={{ cursor: "pointer", background: pick === r.prompt ? "var(--hoard-elevated)" : undefined }}>
                   <td style={{ width: 110 }}>{r.has_sheet && <img src={fileUrl(id, r.prompt, "sheet.png")} alt="" loading="lazy" style={{ width: 100, borderRadius: 4 }} />}</td>
-                  <td style={{ overflowWrap: "anywhere", minWidth: 180 }}><button type="button" className="btn btn-sm" aria-expanded={pick === r.prompt}>{r.prompt}</button><div className="help">{t(`vb_cat_${r.category}`)} · {r.author}</div></td>
+                  <td style={{ overflowWrap: "anywhere", minWidth: 180 }}><button type="button" className="btn btn-sm" aria-expanded={pick === r.prompt}>{r.prompt}</button><div className="help">{t(`vb_cat_${r.category}`)}, {r.author}</div></td>
                   <td><Chip className={OUTCOME_CHIP[r.outcome]}>{t(`vb_out_${r.outcome || "queued"}`)}</Chip>{r.reason && <div className="help">{t(`vb_reason_${r.reason}`)}</div>}</td>
                   <td className="r num">{fmt(r.mean, lang)}</td>
                   <td>{r.moves == null ? "—" : r.usable ? t("vb_usable") : r.moves ? t("vb_moves_ok") : t("no")}</td>

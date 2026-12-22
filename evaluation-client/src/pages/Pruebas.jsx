@@ -31,10 +31,10 @@ function TryPanel({ caseId, draft }) {
       {out && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">
-            {out.verdict ? <Chip className={out.verdict.passed ? "chip-ok" : "chip-danger"}>{out.verdict.passed ? t("passed") : t("not_passed")} · {num(out.verdict.score, 2, lang)}</Chip> : <Chip>{t("unscored")}</Chip>}
+            {out.verdict ? <Chip className={out.verdict.passed ? "chip-ok" : "chip-danger"}>{out.verdict.passed ? t("passed") : t("not_passed")}, {num(out.verdict.score, 2, lang)}</Chip> : <Chip>{t("unscored")}</Chip>}
             {out.judge_pending && <Chip className="chip-amber">{t("judge_pending")}</Chip>}
             <Chip>{out.checker}</Chip>
-            <span className="help num">{duration(out.latency_ms)} · {out.decode_tps ? `${num(out.decode_tps, 1, lang)} tok/s` : "—"}</span>{out.cpu && out.decode_tps ? <CpuBadge /> : null}
+            <span className="help num">{duration(out.latency_ms)}, {out.decode_tps ? `${num(out.decode_tps, 1, lang)} tok/s` : "—"}</span>{out.cpu && out.decode_tps ? <CpuBadge /> : null}
           </div>
           {out.notes?.map((n, i) => <div key={i} className="banner banner-warn">{t.msg(n)}</div>)}
           <div className="pre">{out.output || t("empty_output")}</div>
@@ -361,7 +361,7 @@ function AnswerCheckModal({ onClose }) {
         <div className="mt-3 space-y-2" data-testid="answer-check-result">
           <div className="flex flex-wrap items-center gap-2">
             {out.verdict?.unavailable ? <Chip className="chip-amber">{t("unscored")}</Chip>
-              : <Chip className={out.verdict?.passed ? "chip-ok" : "chip-danger"}>{out.verdict?.passed ? t("passed") : t("not_passed")} · {num(out.verdict?.score, 2, lang)}</Chip>}
+              : <Chip className={out.verdict?.passed ? "chip-ok" : "chip-danger"}>{out.verdict?.passed ? t("passed") : t("not_passed")}, {num(out.verdict?.score, 2, lang)}</Chip>}
             <Chip>{out.checker}</Chip>
             {out.judge && <Chip className="chip-info">{out.judge}</Chip>}
           </div>

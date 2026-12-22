@@ -71,7 +71,7 @@ function AggregateTable({ rubric, sets }) {
               {sets.map((s) => {
                 const a = s.aggregate[q.id];
                 if (!a) return <td key={s.label}>—</td>;
-                return <td key={s.label} className="num">{q.type === "score" ? num(a.mean_expected, 2, lang) : q.labels.map((l) => `${l} ${num(a.mean_probs[l] * 100, 0, lang)} %`).join(" · ")}</td>;
+                return <td key={s.label} className="num">{q.type === "score" ? num(a.mean_expected, 2, lang) : q.labels.map((l) => `${l} ${num(a.mean_probs[l] * 100, 0, lang)} %`).join(", ")}</td>;
               })}
             </tr>
           ))}

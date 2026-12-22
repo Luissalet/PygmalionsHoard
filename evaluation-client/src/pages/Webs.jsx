@@ -148,7 +148,7 @@ function WebsiteBench() {
                     <td style={{ overflowWrap: "anywhere" }}>{r.id}{r.details?.description && <div className="help">{r.details.description}</div>}</td>
                     <td>{r.details?.difficulty || "—"}</td>
                     <td className="r num">{r.details ? num(r.details.cases, 0, lang) : "—"}</td>
-                    <td className="help">{r.details ? Object.entries(r.details.by_kind || {}).map(([k, v]) => `${k} ${v}`).join(" · ") : ""}</td>
+                    <td className="help">{r.details ? Object.entries(r.details.by_kind || {}).map(([k, v]) => `${k} ${v}`).join(", ") : ""}</td>
                   </tr>
                 ))}
               </tbody>
@@ -178,7 +178,7 @@ function History() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/webs/${r.id}`}>{t.msg(r.label)}</a><div className="help">{r.models.join(" · ")} — {r.tasks.join(", ")}</div></td>
+                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/webs/${r.id}`}>{t.msg(r.label)}</a><div className="help">{r.models.join(", ")} — {r.tasks.join(", ")}</div></td>
                   <td><StateChip state={r.state} /></td>
                   <td style={{ minWidth: 120 }}><div className="help num">{r.done}/{r.total}</div><Progress done={r.done} total={r.total} /></td>
                   <td className="help"><Rel ts={r.created_ts} /></td>
@@ -201,7 +201,7 @@ function Checkpoint({ run, site, slot, cp }) {
     <div className="panel panel-tight space-y-2">
       <div className="flex flex-wrap items-center gap-2">
         <b style={{ overflowWrap: "anywhere" }}>{cp.name}</b>
-        <span className="help">{cp.route} · {cp.width} px</span>
+        <span className="help">{cp.route}, {cp.width} px</span>
         <Chip className={pass ? "chip-ok" : "chip-danger"}>{t("wr_ssim")} {cp.score == null ? "—" : num(cp.score, 4, lang)}</Chip>
         {cp.regions?.length > 0 && <Chip>{t("wr_zones", { n: cp.regions.length })}</Chip>}
       </div>
@@ -236,7 +236,7 @@ function ItemDetail({ run, site, slot, threshold, onClose }) {
   return (
     <div className="panel space-y-3" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.model_name || slot} · {site}</h2>
+        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.model_name || slot}, {site}</h2>
         <label className="flex items-center gap-2 help"><input type="checkbox" checked={onlyFailed} onChange={(e) => setOnlyFailed(e.target.checked)} />{t("wr_only_failed")}</label>
         <button type="button" className="btn btn-sm" onClick={onClose}><Icon d={ICONS.close} size={14} />{t("close")}</button>
       </div>
@@ -265,7 +265,7 @@ function ItemDetail({ run, site, slot, threshold, onClose }) {
                 <span className="help num">{t("wr_checks_count", { ok: c.checks_passed, n: c.checks })}</span>
               </div>
               {c.failed_checks?.length > 0 && (
-                <ul className="help">{c.failed_checks.map((f, i) => <li key={i} style={{ overflowWrap: "anywhere" }}>{t("wr_step")} {f.step} · {f.kind}: {f.detail}</li>)}</ul>
+                <ul className="help">{c.failed_checks.map((f, i) => <li key={i} style={{ overflowWrap: "anywhere" }}>{t("wr_step")} {f.step}, {f.kind}: {f.detail}</li>)}</ul>
               )}
               {c.checkpoints.map((cp) => <Checkpoint key={cp.name} run={run} site={site} slot={slot} cp={{ ...cp, threshold }} />)}
             </div>
@@ -305,7 +305,7 @@ function RunDetail({ id }) {
           <span>{run.done}/{run.total}</span>
           <span>{t(`wr_phase_${run.progress.phase || "queued"}`)}</span>
           {run.progress.current && active && <span>{t("bk_now")}: {run.progress.current}</span>}
-          <span>{t("wr_threshold")}: {num(run.threshold, 2, lang)} · {run.widths.join(" / ")} px</span>
+          <span>{t("wr_threshold")}: {num(run.threshold, 2, lang)}, {run.widths.join(" / ")} px</span>
         </div>
         {(run.progress.warnings || []).map((w, i) => <div key={i} className="banner banner-warn">{t.msg(w)}</div>)}
       </div>

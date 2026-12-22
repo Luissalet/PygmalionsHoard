@@ -161,7 +161,7 @@ function History() {
             <tbody>
               {rows.map((r) => (
                 <tr key={r.id}>
-                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/encargos/${r.id}`}>{t.msg(r.label)}</a><div className="help">{r.models.map((m) => m.name).join(" · ")}</div></td>
+                  <td style={{ overflowWrap: "anywhere" }}><a href={`#/encargos/${r.id}`}>{t.msg(r.label)}</a><div className="help">{r.models.map((m) => m.name).join(", ")}</div></td>
                   <td><StateChip state={r.state} /></td>
                   <td style={{ minWidth: 120 }}><div className="help num">{r.done}/{r.total}</div><Progress done={r.done} total={r.total} /></td>
                   <td className="help"><Rel ts={r.created_ts} /></td>
@@ -196,7 +196,7 @@ function ItemDetail({ run, brief, kind, slot, currency, onClose }) {
   return (
     <div className="panel space-y-3" aria-live="polite">
       <div className="flex flex-wrap items-center gap-2">
-        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.model_name || slot} · {data?.brief?.title || brief}</h2>
+        <h2 className="mr-auto" style={{ overflowWrap: "anywhere" }}>{data?.model_name || slot}, {data?.brief?.title || brief}</h2>
         <button type="button" className="btn btn-sm" onClick={onClose}><Icon d={ICONS.close} size={14} />{t("close")}</button>
       </div>
       <ErrorBox error={error} />

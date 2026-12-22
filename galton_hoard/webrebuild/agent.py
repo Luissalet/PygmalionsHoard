@@ -36,11 +36,11 @@ TOOLS = [
     ("browse", "Abre una ruta de la referencia y devuelve lo que muestra.", {"path": ("string", "Ruta, p. ej. / o /articulo-1.html"), "width": ("integer", "1280 o 390")}, ["path"]),
     ("click", "Pulsa un elemento de la página de referencia abierta.", {"target": ("string", "Selector de Playwright: CSS (#id, .clase, button) o text=Texto visible"), "width": ("integer", "1280 o 390")}, ["target"]),
     ("fill", "Escribe en un campo de la página de referencia abierta.", {"target": ("string", "Selector del campo"), "text": ("string", "Texto"), "width": ("integer", "1280 o 390")}, ["target", "text"]),
-    ("press", "Pulsa una tecla en la página de referencia abierta.", {"key": ("string", "Enter, Tab, Escape..."), "target": ("string", "Selector donde pulsarla (opcional)"), "width": ("integer", "1280 o 390")}, ["key"]),
+    ("press", "Pulsa una tecla en la página de referencia abierta.", {"key": ("string", "Enter, Tab, Escape…"), "target": ("string", "Selector donde pulsarla (opcional)"), "width": ("integer", "1280 o 390")}, ["key"]),
     ("back", "Vuelve a la página anterior de la referencia.", {"width": ("integer", "1280 o 390")}, []),
-    ("write_file", "Escribe (o sustituye) un fichero de tu sitio.", {"path": ("string", "Ruta relativa: index.html, estilo.css, app.js..."), "content": ("string", "Contenido completo")}, ["path", "content"]),
-    ("read_file", "Lee un fichero de tu sitio.", {"path": ("string", "Ruta relativa")}, ["path"]),
-    ("list_files", "Lista los ficheros de tu sitio.", {}, []),
+    ("write_file", "Escribe (o sustituye) un archivo de tu sitio.", {"path": ("string", "Ruta relativa: index.html, estilo.css, app.js…"), "content": ("string", "Contenido completo")}, ["path", "content"]),
+    ("read_file", "Lee un archivo de tu sitio.", {"path": ("string", "Ruta relativa")}, ["path"]),
+    ("list_files", "Lista los archivos de tu sitio.", {}, []),
     ("preview", "Abre una ruta de TU sitio y devuelve lo que muestra, igual que browse.", {"path": ("string", "Ruta"), "width": ("integer", "1280 o 390")}, ["path"]),
     ("finish", "Termina: tu sitio está listo.", {"note": ("string", "Una frase sobre lo que has hecho")}, []),
 ]
@@ -138,9 +138,9 @@ class RebuildAgent:
             if path is None:
                 return f"ruta no válida: {args.get('path')!r} (relativa, sin '..', con extensión {', '.join(SUFFIXES)})", False
             if len(content.encode("utf-8")) > MAX_FILE:
-                return f"fichero demasiado grande (máximo {MAX_FILE // 1000} KB)", False
+                return f"archivo demasiado grande (máximo {MAX_FILE // 1000} KB)", False
             if not path.exists() and len(self.files()) >= MAX_FILES:
-                return f"demasiados ficheros (máximo {MAX_FILES})", False
+                return f"demasiados archivos (máximo {MAX_FILES})", False
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_text(content, encoding="utf-8", newline="")
             return f"escrito {path.relative_to(self.site).as_posix()} ({len(content)} caracteres)", False

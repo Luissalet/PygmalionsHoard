@@ -463,7 +463,7 @@ function DatasetDetail({ id, onGone }) {
             const next = ds.version_list.find((entry) => entry.n === Number(e.target.value));
             if (next) window.location.hash = "#/datasets/" + encodeURIComponent(next.id);
           }} aria-label={t("version")}>
-            {ds.version_list.map((x) => <option key={x.id} value={x.n}>v{x.n} · {x.usable} {t("records_short")}</option>)}
+            {ds.version_list.map((x) => <option key={x.id} value={x.n}>v{x.n}, {x.usable} {t("records_short")}</option>)}
           </select>}
           <button type="button" className="btn btn-sm" onClick={() => setNewVersion(true)}><Icon d={ICONS.plus} size={13} />{t("new_version")}</button>
           {v && <>

@@ -13,11 +13,11 @@ function RunningCard({ run }) {
       <div className="flex flex-wrap items-center gap-2">
         <StateChip state={run.state} />
         <b className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{t.msg(run.label)}</b>
-        <span className="num help">{run.progress.done}/{run.progress.total} · {num(run.progress.pct, 0)} %</span>
+        <span className="num help">{run.progress.done}/{run.progress.total}, {num(run.progress.pct, 0)} %</span>
       </div>
       <Progress done={run.progress.done} total={run.progress.total} />
       <div className="help">
-        {run.contestants.map((c) => `${c.name} ${c.done}/${c.total}`).join(" · ")}
+        {run.contestants.map((c) => `${c.name} ${c.done}/${c.total}`).join(", ")}
       </div>
     </a>
   );
@@ -95,7 +95,7 @@ export default function Panel() {
       {dash.demo && <div className="banner banner-info">{t("demo_banner")}</div>}
 
       <RunningCard run={dash.running} />
-      {dash.queued?.length > 0 && <div className="help">{t("queued_runs", { n: dash.queued.length })}: {dash.queued.map((r) => t.msg(r.label)).join(" · ")}</div>}
+      {dash.queued?.length > 0 && <div className="help">{t("queued_runs", { n: dash.queued.length })}: {dash.queued.map((r) => t.msg(r.label)).join(", ")}</div>}
 
       <Notices notices={dash.notices || []} onSeen={seen} />
 

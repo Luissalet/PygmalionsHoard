@@ -72,7 +72,7 @@ export function GpuStrip({ gpus }) {
             <div className="help trunc" title={g.name}>{g.name}</div>
             <div className="bar" role="progressbar" aria-valuenow={Math.round(used)} aria-valuemin={0} aria-valuemax={100} aria-label={`GPU ${g.index}`}><span style={{ width: `${used}%` }} /></div>
             <div className="help num">{t("gpu_free", { free: gb(g.free_mb, lang), total: gb(g.total_mb, lang) })}</div>
-            {(g.leases || []).map((l, i) => <div key={i} className="help trunc">{l.owner || l.who || "—"} · {gb(l.mb ?? l.vram_mb, lang)}</div>)}
+            {(g.leases || []).map((l, i) => <div key={i} className="help trunc">{l.owner || l.who || "—"}, {gb(l.mb ?? l.vram_mb, lang)}</div>)}
           </div>
         );
       })}

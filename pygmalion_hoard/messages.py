@@ -158,7 +158,7 @@ ERRORS: dict[str, tuple[str, str]] = {
         "Check the judge model in Galton's Hoard (setting judge.contestant); once it works, run judge_run there and evaluate again."),
     "galton_suite_empty": ("Galton imported no case into the suite {name}: {detail}", "Open the suite in Galton's Hoard."),
     "eval_no_records": ("{name} comes from no dataset version with held-out records.",
-        "Evaluate with another intent (style, code, general...) or pass suites."),
+        "Evaluate with another intent (style, code, general…) or pass suites."),
     "eval_reference_missing": ("The base model {model} at {quant} does not exist, so there is nothing to compare with.",
         "Evaluate through evaluate_start, which prepares it first, or pass against= with a file to compare with."),
     # -- misc

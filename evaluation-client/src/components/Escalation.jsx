@@ -56,7 +56,7 @@ export default function EscalationPanel() {
               <li key={x.id} className="flex flex-wrap items-center gap-2">
                 <button type="button" className="btn btn-sm" onClick={() => setOpen(x.id)}>{x.model}</button>
                 <Chip className={x.state === "done" ? "chip-ok" : x.state === "running" ? "chip-amber" : ""}>{t(`esc_state_${x.state}`)}</Chip>
-                <span className="help">{t("esc_progress", { done: x.done, total: x.total })} · AUROC {x.summary?.auroc != null ? num(x.summary.auroc, 2, lang) : "—"} · <Rel ts={x.started} /></span>
+                <span className="help">{t("esc_progress", { done: x.done, total: x.total })} · AUROC {x.summary?.auroc != null ? num(x.summary.auroc, 2, lang) : "—"}, <Rel ts={x.started} /></span>
               </li>
             ))}
           </ul>
@@ -65,7 +65,7 @@ export default function EscalationPanel() {
         {s && (
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
-              <b>{s.model}</b><span className="help">k={s.k} · T={num(s.temperature, 1, lang)} · {t("esc_progress", { done: s.done, total: s.total })}</span>
+              <b>{s.model}</b><span className="help">k={s.k} · T={num(s.temperature, 1, lang)}, {t("esc_progress", { done: s.done, total: s.total })}</span>
               {s.error && <span className="banner banner-danger">{s.error}</span>}
               {s.state === "running" && <button type="button" className="btn btn-sm" onClick={() => api.call("escalation_get", { id: s.id, cancel: true }).then(study.reload)}>{t("esc_cancel")}</button>}
             </div>

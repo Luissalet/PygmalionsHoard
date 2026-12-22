@@ -39,7 +39,7 @@ T: dict[str, tuple[str, str]] = {
     "standings": ("Duelos ganados seguidos", "Duels won in a row"), "out_word": ("eliminado", "out"),
     "method": ("Cómo se ha medido", "How it was measured"), "notes": ("Incidencias anotadas", "Noted incidents"),
     "m_tasks": ("{n} tareas fijas: {parts}. Deciden las pruebas ocultas de cada tarea, no otro modelo.", "{n} fixed tasks: {parts}. The hidden tests of each task decide, not another model."),
-    "m_same": ("Los ficheros de las tareas son idénticos en los dos lados en {same} de {shared} emparejamientos (huella comparada); mismo límite de tiempo, {limit} veces el de la tarea.",
+    "m_same": ("Los archivos de las tareas son idénticos en los dos lados en {same} de {shared} emparejamientos (huella comparada); mismo límite de tiempo, {limit} veces el de la tarea.",
                "The task files are identical on both sides in {same} of {shared} pairings (hash compared); same time limit, {limit} times the task's own."),
     "m_limits": ("Los límites de tiempo no son iguales en todos los ensayos: {limits} veces el de la tarea.", "Time limits are not equal in every trial: {limits} times the task's own."),
     "m_once": ("Un ensayo por tarea y pasada. Cada rival corre una sola pasada, que vale para todos sus duelos; {focus} repite las {n} tareas en cada duelo.",

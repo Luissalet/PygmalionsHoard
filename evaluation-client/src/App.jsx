@@ -82,7 +82,7 @@ function SchedulerLight({ scheduler, t }) {
         <span className="dot" style={{ background: color }} />
         {t(`sched_${state}`)}
       </div>
-      <div className="help">{t("sched_queue", { n: queue })} · {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</div>
+      <div className="help">{t("sched_queue", { n: queue })}, {t("sched_done", { n: scheduler.jobs_done ?? 0 })}</div>
     </div>
   );
 }
