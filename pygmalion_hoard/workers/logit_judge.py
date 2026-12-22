@@ -1,7 +1,8 @@
 """Read the probability a Hugging Face model (with or without a LoRA adapter) gives to each option label as the next token.
 
 Arguments (args.json): ``base_path``, ``adapter_path`` (optional), ``variants`` (``["base"]``, ``["adapter"]`` or both, in the order to report),
-``requests`` = ``[{key, messages, labels}]``, ``device`` (``auto`` | ``cpu``), ``batch`` (default 8).
+``requests`` = ``[{key, messages, labels}]``, ``device`` (``auto`` | ``cpu``), ``batch`` (default 8), ``max_temp`` (rest between batches when the GPU
+reaches these degrees; 0 = never).
 
 Result: ``{variant: {key: {label: log-probability over the whole vocabulary}}}``. The chat template of the model turns ``messages`` into the
 prompt (with the generation prompt appended), the forward pass runs once per batch of prompts and only the last position is read.
@@ -112,12 +113,14 @@ def run_requests(engine: Any, args: dict[str, Any]) -> dict[str, Any]:
     batch = max(1, int(args.get("batch") or 8))
     result: dict[str, Any] = {}
     variants = args.get("variants") or ["base"]
+    cooler = C.Cooler(int(args.get("max_temp") or 0))
     for number, variant in enumerate(variants):
         rows: list[dict[int, float]] = []
         with engine.variant(variant):
             for start in range(0, len(texts), batch):
                 if C.STOP.is_set():
                     raise KeyboardInterrupt
+                cooler.rest()
                 rows += engine.last_logprobs(texts[start:start + batch], wanted_ids)
                 C.emit("progress", step=number * len(texts) + min(len(texts), start + batch), total=len(texts) * len(variants))
         result[variant] = {r["key"]: fold({lb: ids_by_label[lb] for lb in r["labels"]}, row) for r, row in zip(requests, rows)}

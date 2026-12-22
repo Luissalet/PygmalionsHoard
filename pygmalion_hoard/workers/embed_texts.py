@@ -1,7 +1,8 @@
 """Turn texts into vectors with a local embedding model (last-token or mean pooling, normalised).
 
 Arguments (``args.json``): ``model_path``, ``input_path`` (JSONL with ``id`` and ``text``), ``output_path`` (``.npz`` with ``ids`` and
-``vectors``), ``max_tokens`` (default 4096), ``batch_tokens`` (default 32768), ``pooling`` (``last`` | ``mean``), ``instruction``, ``device``.
+``vectors``), ``max_tokens`` (default 4096), ``batch_tokens`` (default 32768), ``pooling`` (``last`` | ``mean``), ``instruction``, ``device``,
+``max_temp`` (rest between batches when the GPU reaches these degrees; 0 = never).
 """
 
 from __future__ import annotations
@@ -43,10 +44,11 @@ def embed(args: dict[str, Any]) -> None:
     ids = [tok(lead + r["text"], truncation=True, max_length=limit, add_special_tokens=True)["input_ids"] for r in rows]
     pad = tok.pad_token_id if tok.pad_token_id is not None else (tok.eos_token_id or 0)
     vectors: list[Any] = [None] * len(rows)
-    done = 0
+    done, cooler = 0, C.Cooler(int(args.get("max_temp") or 0))
     for group in batches([len(x) for x in ids], int(args.get("batch_tokens") or 32768)):
         if C.STOP.is_set():
             raise KeyboardInterrupt
+        cooler.rest()
         width = max(len(ids[i]) for i in group)
         tokens = torch.tensor([ids[i] + [pad] * (width - len(ids[i])) for i in group], device=device)
         mask = torch.tensor([[1] * len(ids[i]) + [0] * (width - len(ids[i])) for i in group], device=device)

@@ -37,6 +37,34 @@ def test_a_hot_gpu_rests_until_it_cools():
     assert Cooler(0, read=lambda: 200).rest() == 0
 
 
+def test_asking_many_questions_rests_too(monkeypatch):
+    import contextlib
+
+    from pygmalion_hoard.workers import logit_judge
+
+    made = []
+
+    class Rest:
+        def __init__(self, limit):
+            made.append([limit, 0])
+
+        def rest(self):
+            made[-1][1] += 1
+
+    class Tokenizer:
+        chat_template = None
+
+        def encode(self, text, add_special_tokens=False):
+            return [ord(text.strip()[0])]
+
+    engine = type("Engine", (), {"tokenizer": Tokenizer(), "variant": lambda self, name: contextlib.nullcontext(),
+                                 "last_logprobs": lambda self, texts, ids: [{i: -1.0 for i in ids} for _ in texts]})()
+    monkeypatch.setattr(logit_judge.C, "Cooler", Rest)
+    asked = [{"key": str(n), "messages": [{"role": "user", "content": "?"}], "labels": ["A", "B"]} for n in range(10)]
+    out = logit_judge.run_requests(engine, {"requests": asked, "batch": 4, "max_temp": 80})
+    assert made == [[80, 3]] and len(out["base"]) == 10
+
+
 def test_a_cut_evaluation_still_covers_the_whole_period():
     assert T.spread(list(range(100)), 4) == [0, 25, 50, 75] and T.spread([1, 2], 5) == [1, 2]
 

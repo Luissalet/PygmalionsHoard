@@ -203,7 +203,8 @@ class Runners:
         grant = ctx.acquire_gpu(int((model["size"] or 0) / 1048576 * 1.2) + 6000, "pygmalion review vectors")
         try:
             ctx.message(text("progress_reviews_vectors"), step=0)
-            ctx.run_worker("embed_texts", {"model_path": model["path"], "input_path": str(source), "output_path": str(out), "instruction": VECTOR_TASK, "batch_tokens": 16384},
+            ctx.run_worker("embed_texts", {"model_path": model["path"], "input_path": str(source), "output_path": str(out), "instruction": VECTOR_TASK, "batch_tokens": 16384,
+                                            "max_temp": self.d.settings.int("gpus.max_temp")},
                            gpus=grant.gpus)
         finally:
             grant.release()
@@ -237,7 +238,8 @@ class Runners:
         grant = ctx.acquire_gpu(int((base["size"] or 0) / 1048576 * 1.15) + 8000, f"pygmalion review scores {short(art['name'])}")
         try:
             outcome = ctx.run_worker("logit_judge", {"base_path": base["path"], "adapter_path": art["path"] if art["kind"] == "adapter" else "", "variants": variants,
-                                                     "requests": requests, "batch": int(p.get("batch") or 4)}, gpus=grant.gpus)
+                                                     "requests": requests, "batch": int(p.get("batch") or 4),
+                                                     "max_temp": self.d.settings.int("gpus.max_temp")}, gpus=grant.gpus)
         finally:
             grant.release()
         kept = []
