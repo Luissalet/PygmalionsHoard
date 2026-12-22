@@ -148,5 +148,5 @@ class RouterLab:
         for name in names:
             shutil.copyfile(origin / name, target / f"{name}.new")
         for name in names:
-            os.replace(target / f"{name}.new", target / name)
+            atomic.replace_with_retry(target / f"{name}.new", target / name)
         os.utime(target / "router.json")
