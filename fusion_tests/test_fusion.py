@@ -348,6 +348,14 @@ def test_native_errors_keep_the_training_evaluator_contract(client,app):
     with pytest.raises(PygmalionError) as caught:bridge.call('model_get',{'model':'missing-native'})
     assert caught.value.code=='galton_unavailable' and 'missing-native' in caught.value.message
 
+def test_the_shared_scripts_and_fonts_reach_each_module(client):
+    import re
+    for key in ('training','evaluation'):
+        switch(client,key)
+        shared=re.findall(r'src="([^"]*api/family/[^"]+)"',client.get('/'+key+'/').text)
+        assert shared and len(shared)==len(set(shared)) and all(client.get(path).status_code==200 for path in shared)
+        assert client.get('/api/family/fonts/radio-canada.woff2').status_code==200
+
 def test_native_pwa_workers_and_caches_stay_inside_each_module(client):
     import re
     for key in ('training','evaluation'):

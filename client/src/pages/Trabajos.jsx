@@ -41,7 +41,7 @@ function JobDetail({ id }) {
   };
   const resume = () => run("r", async () => { await api.call("job_resume", { job: job.id }); notify(t("resumed")); changed(); reload(); });
   const finish = async () => {
-    if (!(await confirm({ title: t("finish_now"), message: t("finish_now_msg"), confirmLabel: t("finish_now") }))) return;
+    if (!(await confirm({ title: t("finish_now"), message: t("finish_now_msg"), confirmLabel: t("finish_now"), danger: false }))) return;
     run("f", async () => { await api.call("job_finish", { job: job.id }); notify(t("finish_asked")); changed(); reload(); });
   };
   const remove = async () => {
