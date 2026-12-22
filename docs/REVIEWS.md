@@ -50,6 +50,8 @@ Everything is kept in `<data>/reviews/`. The texts are private work: they never 
 
 A trained model does not beat the numbers, so the numbers are what answers. They are more useful to sort than to warn: of the 30 % of deliveries they trust most, 8 % came back; of the 20 % they trust least, 56 %; the usual is 28 %. With a threshold chosen for 60 % precision they flag 6 % of the deliveries and are right on 65 % of them [50, 76], which is 14 % of the ones that came back.
 
+The reasons the trained model writes are not worth showing: on 70 deliveries that came back they read like a review but name defects of their own making. The kind of change it asks for was among those of the real review in 60 % of them; always saying «behaviour» is right in 57 %.
+
 Why more training is unlikely to change it: two agents who reviewed the same delivery agreed 76 % of the times (104 deliveries, kappa 0.37), so the answers themselves are noisy; and most reasons to send one back speak of how it behaves or of something that stopped working, which is seen by running it and not in the author's message. What would help is evidence in the delivery itself (which suite ran, on which commit, with what result), verdicts with a reason chosen from a list, and a share of deliveries reviewed twice.
 
 ## Answering about new deliveries
