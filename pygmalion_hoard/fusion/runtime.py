@@ -21,6 +21,8 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, StrictBool, ValidationError
 from pygmalion_hoard.hoard_link.atomic import write_json_atomic
 
+from pygmalion_hoard.hoard_link.where import hub_url
+
 
 class Toggle(BaseModel):
     enabled: StrictBool
@@ -256,9 +258,18 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
                 "hoard_link": {}, "counts": {},
                 "scheduler": modules["training"].app.state.services.jobs.alive() if modules["training"].app else False}
 
+    async def running_hub() -> str:
+        """The address of the Hub when it is there, for the link of the side bar; "" without one."""
+        url = hub_url()
+        try:
+            async with httpx.AsyncClient(timeout=0.5) as client:
+                return url if (await client.get(url + "/api/health")).is_success else ""
+        except httpx.HTTPError:
+            return ""
+
     @app.get("/api/modules")
     async def module_list():
-        return {"name": name, "modules": [m.status() for m in modules.values()]}
+        return {"name": name, "modules": [m.status() for m in modules.values()], "hub": await running_hub()}
 
     @app.put("/api/modules/{key}")
     async def toggle_module(key: str, body: Toggle):
