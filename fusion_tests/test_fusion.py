@@ -362,6 +362,11 @@ def test_native_pwa_workers_and_caches_stay_inside_each_module(client):
         assert worker.status_code==200 and worker.headers['service-worker-allowed']=='/'+key+'/'
         assert 'name.startsWith("'+key+'-")' in worker.text
         assert 'pathname.startsWith("/'+key+'/api/")' in worker.text
+        # another machine (a phone) gets the same page, compressed once and by the shell
+        phone=client.get('/'+key+'/',headers={'accept-encoding':'gzip','x-forwarded-for':'10.0.0.9'})
+        assert phone.headers['content-encoding']=='gzip' and phone.text==page.text and '<body' in phone.text
+        near=client.get('/'+key+'/',headers={'accept-encoding':'identity'})
+        assert 'content-encoding' not in near.headers and near.text==page.text
 
 @pytest.fixture
 def fake_copilot(monkeypatch):
