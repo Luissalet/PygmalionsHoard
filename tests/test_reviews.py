@@ -172,6 +172,22 @@ def test_from_the_board_to_a_note_on_a_new_delivery(lab):
     assert blended["kind"] == "blend"
 
 
+def test_the_board_of_the_hub_beside_is_used_when_none_is_set(ctx, tmp_path):
+    family = tmp_path / "family"
+    (family / "Hoard Hub" / "data").mkdir(parents=True)
+    made = make_board(family / "Hoard Hub" / "data" / "agora.db")
+    lab = ctx.svc.reviews
+    lab.near = family
+    assert lab.places() == {"board": str(made), "repos": [str(family)]}
+    assert call_tool(ctx.svc, "reviews_view", {})["places"]["board"] == str(made), "the screen fills the form in before anything is read"
+    ctx.svc.settings.set({"reviews.board": str(tmp_path / "other.db")})
+    assert lab.places() == {"board": "", "repos": []}
+    lab.near = None
+    ctx.svc.settings.set({"reviews.board": ""})
+    with pytest.raises(PygmalionError):
+        lab.build({"name": "x"})
+
+
 def test_a_large_model_is_asked_about_a_fixed_sample(lab, monkeypatch):
     import httpx
 

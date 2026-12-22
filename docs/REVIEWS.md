@@ -6,7 +6,7 @@ Code: `pygmalion_hoard/reviews/`. Screen: **Revisor** in Training. Tools: `revie
 
 ## Data
 
-`reviews_build` opens the board's database read-only (`reviews.board`), and reads the commits each delivery cites from the local repositories (`reviews.repos`: repositories or folders of repositories, one `git log` per repository, bounded per file and per commit). Hashes from before a history rewrite are looked up in the map `git filter-repo` leaves. The changes are cached in `<data>/reviews/diffs.jsonl.gz`; a cache made on another computer can be passed in `diffs`.
+`reviews_build` opens the board's database read-only (`reviews.board`; when it is empty, the one of the hub installed beside this app), and reads the commits each delivery cites from the local repositories (`reviews.repos`: repositories or folders of repositories, one `git log` per repository, bounded per file and per commit). Hashes from before a history rewrite are looked up in the map `git filter-repo` leaves. The changes are cached in `<data>/reviews/diffs.jsonl.gz`; a cache made on another computer can be passed in `diffs`.
 
 One record is one delivery: a task and a submission revision.
 

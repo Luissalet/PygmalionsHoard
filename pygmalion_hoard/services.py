@@ -13,7 +13,7 @@ from typing import Any, Callable, Optional
 import httpx
 
 from . import SERVICE, __version__
-from .config import PREFIX, Config, load_dotenv
+from .config import PREFIX, REPO_ROOT, Config, load_dotenv
 from .capture.proxy import CaptureProxy
 from .capture.service import CaptureService
 from .capture.store import CaptureStore
@@ -106,7 +106,7 @@ class Services:
         self.publisher = Publisher(self.store, self.lineage, self.settings, self.work, **({"launcher": launcher} if launcher else {}),
                                    **({"is_free": port_is_free} if port_is_free else {}))
         self.planner = Planner(self.store, self.lineage, self.settings, self.gpus, references=self.references)
-        self.reviews = ReviewLab(config.data_dir, self.settings, clock=clock_fn)
+        self.reviews = ReviewLab(config.data_dir, self.settings, clock=clock_fn, near=REPO_ROOT.parent)
         self.datasets.reviews = self.reviews
         self.reviewer = ReviewServer(self.reviews, self.settings, clock=clock_fn)
         deps = Deps(reviews=self.reviews, store=self.store, work=self.work, settings=self.settings, gpus=self.gpus, lineage=self.lineage, datasets=self.datasets,

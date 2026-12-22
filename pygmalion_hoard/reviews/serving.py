@@ -120,7 +120,7 @@ class ReviewServer:
                     said.setdefault((row["task"], row["revision"]), row)
         except (OSError, ValueError):
             pass
-        board = Path(self.settings.get("reviews.board").strip().strip('"'))
+        board = self.lab.board()
         if not said or not board.is_file():
             return {"answers": len(said), "reviewed": 0}
         db = source.connect(board)
@@ -136,7 +136,7 @@ class ReviewServer:
 
     # ------------------------------------------------------------------ one answer
     def _delivery(self, task: int, revision: int) -> tuple[dict[str, Any], list[dict[str, Any]]]:
-        board = Path(self.settings.get("reviews.board").strip().strip('"'))
+        board = self.lab.board()
         if not board.is_file():
             raise PygmalionError("not_found", "reviews_no_board", path=str(board))
         db = source.connect(board)
@@ -159,7 +159,7 @@ class ReviewServer:
         state = self._state()
         with self._lock:                                        # one reading of the board at a time: several deliveries can arrive together
             r, rows = self._delivery(task, revision)
-            folders = [x for x in str(self.settings.get("reviews.repos") or "").split(";") if x.strip()]
+            folders = self.lab.folders()
             cache = self.lab.root / "diffs.jsonl.gz"
             if folders and r["commits"]:
                 diffs.collect(r["commits"], repositories(folders), cache)

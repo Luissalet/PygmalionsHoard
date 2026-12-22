@@ -110,7 +110,7 @@ const D = {
   set_reviews_model_name: ["Su nombre en ese servidor", "Its name in that server"],
   sethint_reviews_model_url: ["Solo si contesta un modelo entrenado. Los números no lo necesitan.", "Only when a trained model answers. The numbers do not need it."],
   set_reviews_repos: ["Repositorios de las entregas", "Repositories of the deliveries"],
-  sethint_reviews_board: ["El agora.db del Hub. Solo se lee.", "The hub's agora.db. It is only read."],
+  sethint_reviews_board: ["El agora.db del Hub. Solo se lee. Vacío, el del Hub de al lado.", "The hub's agora.db. It is only read. Empty, the one of the hub beside this app."],
   sethint_reviews_repos: ["Carpetas separadas por punto y coma. Vale una carpeta con varios repositorios dentro.", "Folders separated by semicolons. A folder with several repositories inside works too."],
   sections: ["Secciones", "Sections"],
   skip: ["Saltar al contenido", "Skip to content"],

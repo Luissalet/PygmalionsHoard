@@ -802,11 +802,11 @@ def run_reviews_view(svc: Services, a: ReviewsViewArgs) -> dict[str, Any]:
     if a.system or a.cases:
         return svc.reviews.look(a.experiment, system=a.system, part=a.part, only=a.only, offset=a.offset, limit=a.limit)
     if not svc.reviews.names():
-        return {"experiments": [], "serving": svc.reviewer.status()}
+        return {"experiments": [], "serving": svc.reviewer.status(), "places": svc.reviews.places()}
     view = svc.reviews.view(a.experiment)
     if view["report"] and not a.detail:
         view["report"] = _brief_verdicts(view["report"])
-    return {**view, "serving": svc.reviewer.status(), "in_use": svc.reviewer.track()}
+    return {**view, "serving": svc.reviewer.status(), "in_use": svc.reviewer.track(), "places": svc.reviews.places()}
 
 
 def run_reviews_build(svc: Services, a: ReviewsBuildArgs) -> dict[str, Any]:

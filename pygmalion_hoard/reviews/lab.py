@@ -27,6 +27,7 @@ from . import diffs, features, linear, reasons, render, source
 
 ANSWERS = ("A", "B")
 ROUTINE_WEIGHT = 0.3                       # a formula or a batch says little about the delivery, so it teaches little
+HUB_FOLDERS = ("Hoard Hub", "hoard-hub", "HoardHub")          # the hub installed beside this app: its board is used when none is set
 VECTOR_TASK = "Given a code delivery written by an agent, find what decides whether its review will ask for changes"
 Note = Callable[[str, int, int], None]
 
@@ -56,14 +57,28 @@ def repositories(paths: Iterable[str]) -> list[Path]:
 
 
 class ReviewLab:
-    def __init__(self, data_dir: Path, settings: Any, *, clock: Callable[[], float] = time.time):
+    def __init__(self, data_dir: Path, settings: Any, *, clock: Callable[[], float] = time.time, near: Optional[Path] = None):
         self.root = Path(data_dir) / "reviews"
         self.settings = settings
+        self.near = near
         self.clock = clock
         self._lock = threading.Lock()
         self._served: Optional[tuple[str, float, dict[str, Any]]] = None
 
     # ------------------------------------------------------------------ folders
+    def _beside(self) -> Optional[Path]:
+        rows = [self.near / name / "data" / "agora.db" for name in HUB_FOLDERS] if self.near else []
+        return next((p for p in rows if p.is_file()), None)
+
+    def board(self, given: str = "") -> Path:
+        """The board asked for, the one in the settings, or the one of the hub installed beside this app."""
+        raw = str(given or self.settings.get("reviews.board") or "").strip().strip('"')
+        return Path(raw) if raw else self._beside() or Path("agora.db")
+
+    def folders(self, given: Iterable[str] = ()) -> list[str]:
+        """The folders of repositories; with neither these nor a board set, the folder where the apps of the family live."""
+        rows = list(given) or [x.strip() for x in str(self.settings.get("reviews.repos") or "").split(";") if x.strip()]
+        return rows or ([str(self.near)] if not self.settings.get("reviews.board") and self._beside() else [])
     def folder(self, name: str, must_exist: bool = True) -> Path:
         key = slug(name, 60) if name else ""
         if not key and must_exist:
@@ -92,7 +107,7 @@ class ReviewLab:
     # ------------------------------------------------------------------ building
     def build(self, spec: dict[str, Any], note: Note = _quiet) -> dict[str, Any]:
         """Read the board and the repositories and write the experiment. ``spec``: name, board, repos, diffs, valid, test, chars, skip_spaces."""
-        board = Path(str(spec.get("board") or self.settings.get("reviews.board") or "").strip().strip('"'))
+        board = self.board(spec.get("board") or "")
         if not board.is_file():
             raise PygmalionError("not_found", "reviews_no_board", path=str(board))
         note("read", 0, 4)
@@ -105,7 +120,7 @@ class ReviewLab:
             raise PygmalionError("invalid", "reviews_too_few", n=len(rows))
         note("changes", 1, 4)
         caches = [Path(p) for p in spec.get("diffs") or []]
-        folders = spec.get("repos") or [x for x in str(self.settings.get("reviews.repos") or "").split(";") if x.strip()]
+        folders = self.folders(spec.get("repos") or ())
         read: dict[str, Any] = {}
         cache = self.root / "diffs.jsonl.gz"
         if folders:
@@ -241,6 +256,10 @@ class ReviewLab:
     def keep_report(self, name: str, report: dict[str, Any]) -> dict[str, Any]:
         atomic.write_text_atomic(self.folder(name) / "report.json", json.dumps({**report, "made": self.clock()}, ensure_ascii=False))
         return report
+
+    def places(self) -> dict[str, Any]:
+        board = self.board()
+        return {"board": str(board) if board.is_file() else "", "repos": self.folders()}
 
     def view(self, name: str = "") -> dict[str, Any]:
         folder = self.folder(name)

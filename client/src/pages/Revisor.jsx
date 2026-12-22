@@ -285,7 +285,7 @@ export default function Revisor() {
         </>
       )}
       {open && <CaseDrawer experiment={summary.name} id={open} onClose={() => setOpen("")} />}
-      {building && <BuildDialog onClose={() => setBuilding(false)} onBuild={build} busy={busy.build} defaults={{ board: settings?.values?.["reviews.board"] || "", repos: settings?.values?.["reviews.repos"] || "" }} />}
+      {building && <BuildDialog onClose={() => setBuilding(false)} onBuild={build} busy={busy.build} defaults={{ board: view?.places?.board || settings?.values?.["reviews.board"] || "", repos: (view?.places?.repos || []).join("; ") }} />}
     </div>
   );
 }

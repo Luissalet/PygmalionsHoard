@@ -39,7 +39,7 @@ SPECS: dict[str, Spec] = {
     "scheduler.paused": _s("bool", 0, "jobs", "Stop starting queued jobs."),
     "gpus.allowed": _s("intlist", "2,3", "gpus", "GPU indices the apps may use. Anything else is never touched."),
     "gpus.reserved": _s("intlist", "0,1", "gpus", "GPUs that belong to the owner of the computer. Allowing one needs a confirmation."),
-    "gpus.max_temp": _s("int", 0, "gpus", "A training rests between batches when its GPU reaches these degrees, until it cools down. 0: never.", low=0, high=110),
+    "gpus.max_temp": _s("int", 0, "gpus", "A training, and a model that is being asked about many deliveries, rest between batches when their GPU reaches these degrees, until it cools down. 0: never.", low=0, high=110),
     "env.python": _s("path", "", "paths", "Python of the trainer environment (torch, transformers, peft, bitsandbytes, trl)."),
     "paths.work": _s("path", "", "paths", "Work folder: hf/, outputs/, jobs/, calib/."),
     "llama.bin_dir": _s("path", "", "paths", "Folder with llama-quantize, llama-imatrix, llama-perplexity and llama-server (empty: the PATH; on Windows E:\\Development\\Tools\\llama.cpp first)."),
@@ -85,10 +85,10 @@ SPECS: dict[str, Spec] = {
     "capture.faithful_sampling": _s("bool", 0, "capture", "Neutralise top_k, top_p and min_p so the logged log-probabilities describe the distribution the token was drawn from (for RL)."),
     "capture.timeout_s": _s("int", 900, "capture", "Seconds a forwarded call may take.", low=10, high=7200),
     "jobs.stop_grace_s": _s("int", 30, "jobs", "Seconds a worker gets to save a checkpoint after a stop request.", low=1, high=600),
-    "reviews.board": _s("path", "", "reviews", "The board's database (agora.db of the family hub). It is opened read-only."),
+    "reviews.board": _s("path", "", "reviews", "The board's database (agora.db of the family hub). It is opened read-only. Empty: the one of the hub installed beside this app."),
     "reviews.model_url": _s("str", "", "reviews", "Chat server that has the trained reviewer loaded, e.g. http://127.0.0.1:8100 (only when a trained system answers)."),
     "reviews.model_name": _s("str", "", "reviews", "Name of the trained reviewer in that server (empty: the one it serves)."),
-    "reviews.repos": _s("str", "", "reviews", "Folders with the repositories the deliveries cite, separated by ';' (a repository, or a folder of repositories)."),
+    "reviews.repos": _s("str", "", "reviews", "Folders with the repositories the deliveries cite, separated by ';' (a repository, or a folder of repositories). Empty, with the hub beside this app: the folder of the family."),
 }
 
 SECRET_KEYS = ("hf.token",)
