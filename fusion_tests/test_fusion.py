@@ -514,3 +514,19 @@ def test_choices_left_empty_by_a_power_cut_do_not_stop_the_app(tmp_path):
         assert read_choices(path) == saved
     (tmp_path / "modules.last.json").unlink()
     assert read_choices(path) == {} and (tmp_path / "modules.broken.json").exists()
+
+
+def test_the_app_opens_at_its_work_and_functions_has_its_own_address(tmp_path, monkeypatch):
+    from pygmalion_hoard.fusion import runtime
+    app = create_app(data_dir=tmp_path, port=5202)
+    with TestClient(app, base_url="http://127.0.0.1:5202") as client:
+        where = lambda: client.get("/", follow_redirects=False).headers.get("location")
+        assert where() is None and client.get("/functions").status_code == 200              # nothing on: the modules
+        monkeypatch.setattr(app.state.modules["evaluation"], "app", object())
+        assert where() == "/evaluation/"
+        monkeypatch.setattr(app.state.modules["training"], "app", object())
+        assert where() == "/training/"
+        monkeypatch.setattr(runtime, "under_way", lambda module: module.spec["id"] == "evaluation")
+        assert where() == "/evaluation/"                                                    # what is under way comes first
+        monkeypatch.undo()
+        assert client.get("/training/", follow_redirects=False).headers["location"] == "/functions#training"

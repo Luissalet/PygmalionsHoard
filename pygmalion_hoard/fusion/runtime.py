@@ -24,6 +24,18 @@ from pygmalion_hoard.hoard_link.atomic import write_json_atomic
 from pygmalion_hoard.hoard_link.where import hub_url
 
 
+def under_way(module):
+    """Whether a module that is on has something queued or running."""
+    try:
+        store = module.app.state.services.store
+        if module.spec["id"] == "training":
+            from pygmalion_hoard.store import ACTIVE_STATES
+            return bool(store.jobs(states=list(ACTIVE_STATES), limit=1))
+        return store.db.one("SELECT 1 FROM runs WHERE state IN ('queued', 'waiting_gpu', 'waiting_server', 'running') LIMIT 1") is not None
+    except Exception:  # noqa: BLE001 - which page opens first is never a reason to fail
+        return False
+
+
 class Toggle(BaseModel):
     enabled: StrictBool
 
@@ -379,6 +391,16 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
         return NativeResponse(modules["training"], "capture/" + path, name=name, product=product, on_quit=persist)
     @app.get("/")
     async def index():
+        """The work comes first: training, or evaluation when training is off or only evaluation has something under way. The
+        page of the modules opens here only when both are off."""
+        on = [key for key in ("training", "evaluation") if modules[key].app is not None]
+        if not on:
+            return FileResponse(root / "web" / "index.html")
+        busy = [key for key in on if await asyncio.to_thread(under_way, modules[key])]
+        return RedirectResponse(f"/{(busy or on)[0]}/", status_code=307)
+
+    @app.get("/functions")
+    async def functions():
         return FileResponse(root / "web" / "index.html")
 
     from .family import install_family
@@ -403,7 +425,7 @@ def create_runtime(*, name, product, root, data_dir, specs, factory, port):
     async def module_route(key: str, path: str, request: Request):
         module = module_for(key)
         if module.app is None and not path.startswith("api/"):
-            return RedirectResponse("/#" + key, status_code=303)
+            return RedirectResponse("/functions#" + key, status_code=303)
         from .native_response import NativeResponse
         return NativeResponse(module, path, name=name, product=product, on_quit=persist)
 

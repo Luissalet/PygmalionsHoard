@@ -16,7 +16,7 @@ OFF is saved before waiting. Native API requests share a lifetime and tracked st
 
 ## Surfaces
 
-- `/`: Functions; `/api/modules`, `/api/modules/{id}`, `/api/modules/stop-all`.
+- `/`: Training or Evaluation, whichever is on (first the one with something under way), or Functions when both are off; `/functions`: Functions; `/api/modules`, `/api/modules/{id}`, `/api/modules/stop-all`.
 - `/training/`: native training SPA/API; `/evaluation/`: native evaluation SPA/API. Same origin, one ASGI process, no iframes. Source clients are compiled with explicit bases and API prefixes.
 - `/capture/...`: compatibility route into training, OFF when training is disabled.
 - Root `/api/agent/tools` and `/api/agent/call`: 197 tools, including independent-module controls.

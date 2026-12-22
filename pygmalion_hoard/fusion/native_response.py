@@ -22,7 +22,7 @@ class NativeResponse(Response):
             extra = b'<link rel="stylesheet" href="/static/module-shell.css">'
             body = body.replace(b"</head>", extra + b"</head>", 1)
             tabs = "".join(f'<a href="{href}"{" aria-current=true" if ident == key else ""}><span lang="es">{es}</span><span lang="en">{en}</span></a>'
-                           for ident, href, es, en in (("training", "/training/", "Entrenamiento", "Training"), ("evaluation", "/evaluation/", "Evaluación", "Evaluation"), ("", "/", "Funciones", "Functions")))
+                           for ident, href, es, en in (("training", "/training/", "Entrenamiento", "Training"), ("evaluation", "/evaluation/", "Evaluación", "Evaluation"), ("", "/functions", "Funciones", "Functions")))
             bar = (f'<header class="h-barra shell-bar"><a class="shell-brand" href="/"><i class="h-canal"></i><b>{short}</b></a>'
                    f'<nav aria-label="{name}">{tabs}</nav></header>').encode()
             body = re.sub(rb'(<body[^>]*>)', lambda m: m[0] + bar, body, count=1)

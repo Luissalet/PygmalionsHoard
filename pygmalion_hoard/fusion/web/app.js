@@ -57,7 +57,7 @@ function render(data) {
     };
     row.append(content, page ? open : element('span'), toggle); list.append(row);
   }
-  const here = element('a', es ? 'Funciones' : 'Functions'); here.href = '/'; here.setAttribute('aria-current', 'page'); nav.append(here);
+  const here = element('a', es ? 'Funciones' : 'Functions'); here.href = '/functions'; here.setAttribute('aria-current', 'page'); nav.append(here);
   list.setAttribute('aria-busy', 'false');
 }
 
