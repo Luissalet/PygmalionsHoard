@@ -76,7 +76,7 @@ export function JobRow({ job, onCancel, onResume }) {
   const title = jobTitle(t, job);
   const timing = job.timing;
   return (
-    <div className="panel panel-tight space-y-1.5">
+    <div className="panel panel-tight space-y-1.5" data-hoard-thing={`hoard://pygmalion/job/${job.id}`} data-hoard-type="task" data-hoard-title={title}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
         <a href={`#/trabajos/${job.id}`} className="min-w-0 flex-1 basis-48 font-semibold" style={{ overflowWrap: "anywhere" }}>{title}</a>
         <Chip>{t(`job_${job.kind}`)}</Chip>
@@ -114,7 +114,7 @@ export function ArtifactRow({ a, onOpen, compact = false }) {
   const { t, lang } = useApp();
   const open = onOpen ? () => onOpen(a) : undefined;
   return (
-    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1">
+    <div className="panel panel-tight flex flex-wrap items-center gap-x-3 gap-y-1" data-hoard-thing={`hoard://pygmalion/model/${a.id}`} data-hoard-type="model" data-hoard-title={a.name}>
       <div className="min-w-0 flex-1 basis-56">
         {open ? <button type="button" className="btn-link text-left" style={{ overflowWrap: "anywhere" }} onClick={open}>{a.name}</button> : <span className="font-semibold">{a.name}</span>}
         <div className="help flex flex-wrap gap-x-3">

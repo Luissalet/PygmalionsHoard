@@ -442,7 +442,7 @@ function SuiteDetail({ id, focusCase, resultHref }) {
                 <thead><tr><th>{t("title")}</th><th>{t("prompt")}</th><th>{t("checker")}</th><th className="r">{t("weight")}</th><th>{t("tags")}</th></tr></thead>
                 <tbody>
                   {cases.map((k) => (
-                    <tr key={k.id}>
+                    <tr key={k.id} data-hoard-thing={`hoard://galton/case/${k.id}`} data-hoard-type="document" data-hoard-title={k.title}>
                       <td style={{ minWidth: 140 }}><button type="button" className="btn-link" style={{ textAlign: "left" }} onClick={() => setEditing(k.id)}>{k.title}</button></td>
                       <td className="help" style={{ maxWidth: 420 }}><span className="clamp2">{k.prompt_preview}</span></td>
                       <td><Chip>{k.checker_label}</Chip>{k.has_tools && <Chip>tools</Chip>}{k.has_images && <Chip className="chip-info">img</Chip>}</td>
@@ -508,7 +508,7 @@ export default function Pruebas({ param, query }) {
       {loading && !data && <Spinner />}
       <div className="card-grid">
         {suites.map((s) => (
-          <a key={s.id} href={`#/pruebas/${s.id}`} className="panel card block space-y-1.5" style={{ textDecoration: "none", color: "inherit" }}>
+          <a key={s.id} data-hoard-thing={`hoard://galton/suite/${s.id}`} data-hoard-type="table" data-hoard-title={s.name} href={`#/pruebas/${s.id}`} className="panel card block space-y-1.5" style={{ textDecoration: "none", color: "inherit" }}>
             <div className="flex flex-wrap items-center gap-2">
               <b className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{s.name}</b>
               {!s.builtin && <Chip className="chip-ok">{t("yours")}</Chip>}

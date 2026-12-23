@@ -107,7 +107,7 @@ function History() {
             <thead><tr><th>{t("run")}</th><th>{t("status")}</th><th>{t("progress")}</th><th>{t("model")}</th><th>{t("created")}</th></tr></thead>
             <tbody>
               {rows.map((c) => (
-                <tr key={c.id}>
+                <tr key={c.id} data-hoard-thing={`hoard://galton/agent-campaign/${c.id}`} data-hoard-type="table" data-hoard-title={c.label || c.name}>
                   <td style={{ overflowWrap: "anywhere" }}><a href={`#/agentes/${c.id}`}>{c.label || c.name}</a><div className="help">{c.benchmarks.join(", ")} · {c.harnesses.length} {t("ab_harnesses_n")}</div></td>
                   <td><StateChip state={c.state} /></td>
                   <td style={{ minWidth: 140 }}><div className="help num">{c.trials.verified}/{c.trials.expected}{c.trials.none ? ` · None ${c.trials.none}` : ""}</div><Progress done={c.trials.verified} total={c.trials.expected} /></td>

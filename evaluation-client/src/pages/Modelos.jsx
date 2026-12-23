@@ -281,7 +281,7 @@ export default function Modelos({ param }) {
             </thead>
             <tbody>
               {models.map((m) => (
-                <tr key={m.id} style={m.enabled ? undefined : { opacity: 0.6 }}>
+                <tr key={m.id} data-hoard-thing={`hoard://galton/model/${m.id}`} data-hoard-type="model" data-hoard-title={m.name} style={m.enabled ? undefined : { opacity: 0.6 }}>
                   <td style={{ overflowWrap: "anywhere" }}><button type="button" className="btn-link" style={{ textAlign: "left" }} onClick={() => setOpen(m.id)}>{m.name}</button></td>
                   <td>{m.kind === "gguf" ? "GGUF" : m.provider}</td>
                   <td>{m.family || "—"}</td>

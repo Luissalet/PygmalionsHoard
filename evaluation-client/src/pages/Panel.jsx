@@ -152,7 +152,7 @@ export default function Panel() {
         <Section title={t("recent_runs")} actions={<a className="btn-link" href="#/ejecutar">{t("all_runs")}</a>}>
           <div className="space-y-1">
             {dash.recent_runs.map((r) => (
-              <a key={r.id} href={`#/ejecutar/${r.id}`} className="panel panel-tight flex flex-wrap items-center gap-2" style={{ textDecoration: "none", color: "inherit" }}>
+              <a key={r.id} data-hoard-thing={`hoard://galton/run/${r.id}`} data-hoard-type="table" data-hoard-title={t.msg(r.label)} href={`#/ejecutar/${r.id}`} className="panel panel-tight flex flex-wrap items-center gap-2" style={{ textDecoration: "none", color: "inherit" }}>
                 <StateChip state={r.state} />
                 <span className="min-w-0 flex-1" style={{ overflowWrap: "anywhere" }}>{t.msg(r.label)}</span>
                 <span className="help num">{r.progress.done}/{r.progress.total}</span>

@@ -265,7 +265,7 @@ export default function Trajes({ param }) {
         {!list.loading && !rows.length && <Empty>{t("suit_none")}</Empty>}
         <div className="space-y-2">
           {rows.map((r) => (
-            <button key={r.id} type="button" className="panel" onClick={() => setSel(r.id)} style={{ textAlign: "left", width: "100%", outline: sel === r.id ? "2px solid var(--accent)" : "none" }}>
+            <button key={r.id} data-hoard-thing={`hoard://galton/suit-evaluation/${r.id}`} data-hoard-type="table" data-hoard-title={r.name} type="button" className="panel" onClick={() => setSel(r.id)} style={{ textAlign: "left", width: "100%", outline: sel === r.id ? "2px solid var(--accent)" : "none" }}>
               <b>{r.name}</b> <span className="help mono">{r.suit}</span>
               <span className="help"> · {t("suit_scored", { n: r.cases_scored, total: r.cases })}</span>
               {r.excluded.length ? <Chip className="chip-amber">{t("suit_excluded")}: {r.excluded.join(", ")}</Chip> : null}

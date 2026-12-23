@@ -541,7 +541,7 @@ function SetDetail({ id, onGone, onChanged }) {
           {!data.runs.length && <Empty>{t("rag_no_runs")}</Empty>}
           <div className="space-y-2">
             {data.runs.map((r) => (
-              <button key={r.id} type="button" className="panel flex flex-wrap items-center gap-2" data-run-card={r.id} onClick={() => setRunId(r.id)}
+              <button key={r.id} type="button" className="panel flex flex-wrap items-center gap-2" data-run-card={r.id} data-hoard-thing={`hoard://galton/rag-run/${r.id}`} data-hoard-type="table" data-hoard-title={r.label} onClick={() => setRunId(r.id)}
                 style={{ textAlign: "left", width: "100%", outline: runId === r.id ? "2px solid var(--accent)" : "none" }}>
                 <b className="mr-auto">{r.label}</b>
                 <StateChip state={r.state} />
@@ -581,7 +581,7 @@ export default function Rag({ param, query }) {
         {!list.loading && !rows.length && <Empty>{t("rag_no_sets")}</Empty>}
         <div className="space-y-2">
           {rows.map((r) => (
-            <button key={r.id} type="button" className="panel flex flex-wrap items-center gap-2" data-set-card={r.id} onClick={() => setSel(r.id)}
+            <button key={r.id} type="button" className="panel flex flex-wrap items-center gap-2" data-set-card={r.id} data-hoard-thing={`hoard://galton/rag-set/${r.id}`} data-hoard-type="table" data-hoard-title={r.name} onClick={() => setSel(r.id)}
               style={{ textAlign: "left", width: "100%", outline: sel === r.id ? "2px solid var(--accent)" : "none" }}>
               <b className="mr-auto">{r.name}</b>
               <span className="help">{t("rag_set_docs", { n: r.documents.length, chars: r.chars })}</span>

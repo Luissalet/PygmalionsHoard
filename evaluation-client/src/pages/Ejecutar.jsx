@@ -183,7 +183,7 @@ function History() {
             <thead><tr><th>{t("run")}</th><th>{t("status")}</th><th>{t("progress")}</th><th>{t("models")}</th><th>{t("created")}</th><th /></tr></thead>
             <tbody>
               {runs.map((r) => (
-                <tr key={r.id} style={r.discarded ? { opacity: 0.65 } : undefined}>
+                <tr key={r.id} data-hoard-thing={`hoard://galton/run/${r.id}`} data-hoard-type="table" data-hoard-title={t.msg(r.label)} style={r.discarded ? { opacity: 0.65 } : undefined}>
                   <td style={{ overflowWrap: "anywhere" }}><a href={`#/ejecutar/${r.id}`}>{t.msg(r.label)}</a></td>
                   <td><StateChip state={r.state} />{r.discarded && <Chip className="chip-danger" title={r.discard_reason}>{t("discarded_run")}</Chip>}{r.pending_judge > 0 && <Chip className="chip-amber">{t("judge_pending_n", { n: r.pending_judge })}</Chip>}</td>
                   <td style={{ minWidth: 120 }}><div className="help num">{r.progress.done}/{r.progress.total}</div><Progress done={r.progress.done} total={r.progress.total} /></td>

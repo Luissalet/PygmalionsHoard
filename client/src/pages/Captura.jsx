@@ -116,7 +116,7 @@ function Sessions({ harnesses, enabled }) {
             <thead><tr><th>{t("cap_session")}</th><th>{t("cap_harness")}</th><th className="r">{t("cap_calls")}</th><th className="r">{t("cap_paths")}</th><th className="r">{t("cap_sampled")}</th><th>{t("cap_unverified")}</th><th>{t("cap_reward")}</th><th>{t("updated")}</th></tr></thead>
             <tbody>
               {rows.map((s) => (
-                <tr key={s.id}>
+                <tr key={s.id} data-hoard-thing={`hoard://pygmalion/capture/${s.id}`} data-hoard-type="table" data-hoard-title={s.id}>
                   <td><a href={`#/captura/${encodeURIComponent(s.id)}`} className="btn-link mono">{s.id}</a><div className="help">{s.model}</div></td>
                   <td>{s.harness || "—"}</td>
                   <td className="r num">{num(s.calls)}</td>

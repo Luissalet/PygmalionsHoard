@@ -177,7 +177,7 @@ function History() {
             <thead><tr><th>{t("run")}</th><th>{t("status")}</th><th>{t("progress")}</th><th>{t("created")}</th></tr></thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id}>
+                <tr key={r.id} data-hoard-thing={`hoard://galton/web-run/${r.id}`} data-hoard-type="table" data-hoard-title={t.msg(r.label)}>
                   <td style={{ overflowWrap: "anywhere" }}><a href={`#/webs/${r.id}`}>{t.msg(r.label)}</a><div className="help">{r.models.join(" · ")} — {r.tasks.join(", ")}</div></td>
                   <td><StateChip state={r.state} /></td>
                   <td style={{ minWidth: 120 }}><div className="help num">{r.done}/{r.total}</div><Progress done={r.done} total={r.total} /></td>
