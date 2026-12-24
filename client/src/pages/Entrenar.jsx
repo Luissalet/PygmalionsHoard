@@ -87,7 +87,7 @@ export default function Entrenar({ query }) {
 
   return (
     <div className="space-y-4">
-      <PageHead title={t("nav_train")} subtitle={t("train_sub")} />
+      <PageHead title={t("nav_train")} subtitle={t("train_sub")} actions={<><a className="btn" href="#/revisor">{t("nav_reviewer")}</a><a className="btn" href="#/herramientas">{t("rt_title")}</a></>} />
       <Step n={1} title={t("step_base")}>
         <ArtifactSelect label={t("base_model")} kinds={["base"]} value={base} onChange={setBase} hint={t("base_hint")} />
       </Step>

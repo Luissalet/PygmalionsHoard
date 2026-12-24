@@ -44,7 +44,7 @@ It runs on your PC, uses `data/` by default, works in the browser and can be dri
 - Training evaluations call the enabled Evaluation module in the same process. Manual evaluation remains available with Automatic evaluations off. See [docs/evaluation/API.md](docs/evaluation/API.md) for tool arguments.
 
 ### Screens
-The Functions page is in Spanish. Training and Evaluation have Spanish by default, an English switch, a dark theme and layouts for desktop and phone. Training pages cover the dashboard, base models (with Hugging Face search and download), datasets, training, jobs, merging, quantization, context, lineage, capture, reviewer, tool choice and settings.
+The Functions page is in Spanish. Training and Evaluation have Spanish by default, an English switch, a dark theme and layouts for desktop and phone. Training pages cover the dashboard, base models (with Hugging Face search and download), datasets, training, jobs, merging, quantization, context, lineage, capture and settings; Train opens the Reviewer and the model that chooses tools.
 
 ### Limits
 - It does not install PyTorch or llama.cpp. The training, merge and probe workers run in a separate Python environment you prepare; the app tells you what is missing and the command to fix it.

@@ -224,3 +224,20 @@ aside .brand-sub { font-family: var(--hoard-font-sans); font-weight: 400; font-s
 .verdict-worse { color: var(--hoard-danger); }
 main { overflow-x: clip; }
 @media (max-width: 767px) { main h1 { font-size: 24px; } .drawer { padding: 12px; } }
+
+/* The reviewer of deliveries and the model that chooses tools. */
+.rv-scroll { overflow-x: auto; }
+.rv-table caption { text-align: left; font-weight: 600; font-size: 12.5px; padding: 0 8px 6px; color: var(--hoard-text); }
+.rv-table td { vertical-align: middle; padding-block: 4px; }
+.rv-table tr[aria-selected="true"] td { background: var(--hoard-accent-soft); }
+.rv-table .rv-wide { width: 180px; min-width: 110px; }
+.rv-table .rv-title { max-width: 420px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rv-actions .btn + .btn { margin-left: 6px; }
+.rv-link { background: none; border: 0; padding: 0; margin-right: 8px; font: inherit; color: var(--hoard-text); cursor: pointer; text-align: left; }
+.rv-link:hover { text-decoration: underline; }
+.rv-span { display: block; width: 100%; height: 14px; }
+.rv-track { stroke: var(--hoard-border); stroke-width: 1; }
+.rv-interval { stroke: var(--hoard-text-dim); stroke-width: 3; }
+.rv-mark { stroke: var(--hoard-text-muted); stroke-width: 1; stroke-dasharray: 2 2; vector-effect: non-scaling-stroke; }
+.rv-value { fill: var(--hoard-text); }
+.rv-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; line-height: 1.5; }

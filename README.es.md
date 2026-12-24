@@ -44,7 +44,7 @@ Funciona en tu PC, usa `data/` por defecto, se maneja en el navegador y un asist
 - Las evaluaciones de entrenamiento llaman al módulo Evaluación activo dentro del mismo proceso. La evaluación manual está disponible con el interruptor de Evaluaciones automáticas desactivado. Los argumentos de las herramientas están en [docs/evaluation/API.md](docs/evaluation/API.md).
 
 ### Pantallas
-La pantalla Funciones está en castellano. Entrenamiento y Evaluación tienen castellano por defecto, un selector de inglés, tema oscuro y vistas para ordenador y móvil. Entrenamiento incluye panel, modelos base (con búsqueda y descarga en Hugging Face), datasets, entrenamiento, trabajos, fusión, cuantización, contexto, linaje, captura, revisor, herramientas y ajustes.
+La pantalla Funciones está en castellano. Entrenamiento y Evaluación tienen castellano por defecto, un selector de inglés, tema oscuro y vistas para ordenador y móvil. Entrenamiento incluye panel, modelos base (con búsqueda y descarga en Hugging Face), datasets, entrenamiento, trabajos, fusión, cuantización, contexto, linaje, captura y ajustes; desde Entrenar se abren el Revisor y el modelo que elige herramientas.
 
 ### Límites
 - No instala PyTorch ni llama.cpp. Los trabajadores de entrenamiento, fusión y sondeo corren en un entorno Python aparte que preparas tú; la app dice qué falta y el comando para arreglarlo.

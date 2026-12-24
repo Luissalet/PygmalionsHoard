@@ -9,6 +9,8 @@ import Panel from "./pages/Panel.jsx";
 import Modelos from "./pages/Modelos.jsx";
 import Datasets from "./pages/Datasets.jsx";
 import Entrenar from "./pages/Entrenar.jsx";
+import Revisor from "./pages/Revisor.jsx";
+import Herramientas from "./pages/Herramientas.jsx";
 import Trabajos from "./pages/Trabajos.jsx";
 import Fusionar from "./pages/Fusionar.jsx";
 import Cuantizar from "./pages/Cuantizar.jsx";
@@ -32,6 +34,9 @@ const PAGES = [
   { path: "captura", key: "nav_capture", icon: ICONS.record, component: Captura },
   { path: "ajustes", key: "nav_settings", icon: ICONS.gear, component: Ajustes },
 ];
+
+// Not in the menu: reached from Train.
+const HIDDEN = [{ path: "revisor", parent: "entrenar", component: Revisor }, { path: "herramientas", parent: "entrenar", component: Herramientas }];
 
 function useHashRoute() {
   const [route, setRoute] = useState(readFamilyRoute);
@@ -147,7 +152,7 @@ export default function App() {
     t, lang, setLang: changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, route,
   }), [t, lang, changeLang, health, dash, dashError, refreshDash, changed, version, notify, toastError, confirm, route]);
 
-  const page = PAGES.find((p) => p.path === route.page) || PAGES[0];
+  const page = [...PAGES, ...HIDDEN].find((p) => p.path === route.page) || PAGES[0];
   const Component = page.component;
   // The badge counts what is running or waiting, nothing else: failed jobs stay in the list and on the panel.
   const badges = { jobs: dash?.counts?.jobs_active || 0 };
@@ -168,7 +173,7 @@ export default function App() {
             {PAGES.map((p) => {
               const n = p.badge ? badges[p.badge] : 0;
               return (
-                <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === page.path ? "page" : undefined}>
+                <a key={p.path} href={`#/${p.path}`} className="nav-link shrink-0 text-[13px]" aria-current={p.path === (page.parent || page.path) ? "page" : undefined}>
                   <Icon d={p.icon} />
                   {t(p.key)}
                   {n > 0 && <span className="nav-badge" aria-label={t("badge_n", { n })}>{n > 99 ? "99+" : n}</span>}
