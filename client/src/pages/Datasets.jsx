@@ -533,7 +533,7 @@ export default function Datasets({ param }) {
                   <span>{d.kind}</span>
                   {d.latest && <span className="num">{num(d.latest.usable, 0, lang)} {t("records_short")}</span>}
                   {d.latest && <span className="num">{compact(d.latest.tokens, lang)} tok</span>}
-                  <span>{d.versions} {t("versions_short")}</span>
+                  <span>{d.versions} {t(d.versions === 1 ? "version_one" : "versions_short")}</span>
                 </div>
                 {d.latest?.pending > 0 && <Chip className="chip-amber">{t("pending_n", { n: d.latest.pending })}</Chip>}
               </button>

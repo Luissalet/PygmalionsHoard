@@ -94,6 +94,7 @@ const D = {
   records: ["Registros", "Records"],
   records_short: ["registros", "records"],
   versions_short: ["versiones", "versions"],
+  version_one: ["versión", "version"],
   parameters: ["Parámetros", "Parameters"],
   context: ["Contexto", "Context"],
   ctx: ["ctx", "ctx"],
